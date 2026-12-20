@@ -81,3 +81,10 @@ def test_build_narration_exact_length(tmp_path: Path):
     build_narration([clip, clip], [1.4, 1.2], out, tail=0.5)
     with wave.open(str(out)) as w:
         assert abs(w.getnframes() / RATE - 3.1) < 0.001
+
+
+def test_script_roundtrip():
+    cfg = load_config()
+    s = script.offline_script(cfg, research.offline_fixture(), "long")
+    again = script.from_dict(s.to_dict())
+    assert again.kind == "long" and [x.narration for x in again.scenes] == [x.narration for x in s.scenes]

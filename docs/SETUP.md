@@ -60,4 +60,10 @@ python -m autodoc --offline --format short --tts piper      # no keys, no networ
 GEMINI_API_KEY=... python -m autodoc --format both --topic "Halifax Explosion" --no-upload
 ```
 
+To fix a line in a script and rebuild, edit `long_script.json` from the run's artifact, then:
+
+```bash
+python -m autodoc --topic "Halifax Explosion" --script long_script.json --no-upload
+```
+
 Output goes to `out/<date>-<topic>/`: `long.mp4`, `short.mp4`, thumbnails, `.srt` captions, the scripts and `REVIEW.md`.
