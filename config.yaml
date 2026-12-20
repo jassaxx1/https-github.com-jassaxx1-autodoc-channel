@@ -72,7 +72,7 @@ formats:
     target_seconds: 48
     max_seconds: 58            # stay under 60 s so it's a Short in every region and surface
     burn_captions: true
-    caption_words: 3
+    caption_words: 2
 
 tts:
   engine: edge                 # edge (free neural voices, no key) | piper (offline) | espeak

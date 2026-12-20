@@ -16,13 +16,15 @@ import subprocess
 import cairo
 
 from . import actors as A
+from . import cartoon as C
+from . import sets as SETS
 from .gfx import *  # noqa: F401,F403 - theme + drawing helpers
 from .gfx import BG_TOP, BG_BOTTOM, BLUE, CORAL, MUTED, PALETTE, TEAL, TEXT, YELLOW, FONT  # noqa: F401
 from .gfx import (arrow, back_out, checkmark, clamp, cross, ease_in_out, ease_out, ellipse, glow, rgba,  # noqa: F401
                   rounded_rect, seg, short_text, text, wrap)
 
 TYPES = ("title", "big_number", "timeline", "flow", "chart", "body", "particles", "compare", "list",
-         "scene", "person", "dock")
+         "scene", "person", "dock", "story")
 MOTIONS = ("arrow", "travel", "none")
 ORGANS = ("brain", "eyes", "mouth", "lungs", "heart", "liver", "stomach", "pancreas", "kidneys",
           "intestines", "bladder", "muscles", "fat", "skin", "blood")
@@ -124,6 +126,37 @@ def validate(spec) -> dict | None:
         out["thought"] = _actor_name(spec.get("thought"))
         out["label"] = short_text(spec.get("label", ""), 70)
         return out
+    if t == "story":
+        chars = []
+        for c in (spec.get("characters") or spec.get("cast") or [])[:3]:
+            if isinstance(c, str):
+                c = {"who": c}
+            if not isinstance(c, dict):
+                continue
+            who = str(c.get("who") or c.get("outfit") or "you").strip().lower()
+            act = str(c.get("action", "idle")).strip().lower()
+            expr = str(c.get("expression", "") or "").strip().lower()
+            item = str(c.get("item", "") or "").strip().lower()
+            chars.append({"who": who if who in C.OUTFITS else "you",
+                          "action": act if act in C.ACTIONS else "idle",
+                          "expression": expr if expr in C.EXPRESSIONS else "",
+                          "item": item if item in C.PROPS or item in A.ACTORS else "",
+                          "talking": bool(c.get("talking", False))})
+        if not chars:
+            chars = [{"who": "you", "action": "idle", "expression": "", "item": "", "talking": False}]
+        setting = SETS.normalise(spec.get("setting"))
+        if not setting:
+            setting = "bedroom" if any(c["action"] in ("sleep", "lie") for c in chars) else "living_room"
+        if any(c["action"] in ("sleep", "lie") for c in chars) and not setting.startswith("bedroom"):
+            for c in chars:
+                if c["action"] in ("sleep", "lie"):
+                    c["action"] = "yawn"
+        out["setting"] = setting
+        out["characters"] = chars
+        th = str(spec.get("thought", "") or "").strip().lower()
+        out["thought"] = th if th in C.PROPS or th in A.ACTORS else ""
+        out["sign"] = short_text(spec.get("sign", ""), 24)
+        return out
     if t == "dock":
         out["key"] = short_text(spec.get("key", "") or "Signal", 22)
         out["blocker"] = short_text(spec.get("blocker", ""), 22)
@@ -164,7 +197,7 @@ def visible_text(spec: dict) -> str:
         elif isinstance(v, dict):
             for k, x in v.items():
                 if k not in ("type", "shape", "mode", "decimals", "organ", "actor", "action", "motion", "item",
-                             "thought"):
+                             "thought", "setting", "who", "expression", "talking"):
                     walk(x)
         elif isinstance(v, list):
             for x in v:
@@ -190,6 +223,12 @@ class Scene:
         self.particles = [(self.rng.random(), self.rng.random(), self.rng.random()) for _ in range(46)]
         self.cam = self.rng.random() * 6.28
         self.bg = self._background()
+        self.story_bg, self.anchors = None, {}
+        if spec.get("type") == "story":
+            self.floor_y = h * (0.66 if self.vertical else 0.80)
+            self.story_bg = cairo.ImageSurface(cairo.FORMAT_RGB24, w, h)
+            self.anchors = SETS.draw(cairo.Context(self.story_bg), spec["setting"], w, h, self.floor_y,
+                                     min(w, h) / 1080.0, seed)
 
     def _background(self):
         surf = cairo.ImageSurface(cairo.FORMAT_RGB24, self.w, self.h)
@@ -229,7 +268,7 @@ class Scene:
             ctx.arc(x, y, (1.5 + sp * 2.5) * self.u, 0, 2 * math.pi)
             rgba(ctx, TEXT, 0.08 + 0.1 * sp)
             ctx.fill()
-        fade = ease_out(seg(t, 0, 0.35))
+        fade = 1.0   # scene changes are handled by the video transitions
         ctx.push_group()
         ctx.save()
         # slow camera push-in with a slight drift, so nothing is ever a still frame
@@ -897,6 +936,85 @@ class Scene:
             ctx.fill()
             text(ctx, self.spec["blocker"], x0 + aw * 0.98 - 40 * self.u, ly, 38 * self.u, CORAL, la, align="right",
                  max_w=aw * 0.45, max_lines=1)
+
+    # ── stick-figure story scenes ───────────────────────────────
+    def _story(self, ctx, t, p):
+        w, h, u = self.w, self.h, min(self.w, self.h) / 1080.0
+        ctx.set_source_surface(self.story_bg, 0, 0)
+        ctx.paint()
+        chars = self.spec["characters"]
+        n = len(chars)
+        H = h * (0.40 if self.vertical else 0.56)
+        if n == 1:
+            xs = [w * (0.42 if self.spec.get("thought") else 0.5)]
+        elif n == 2:
+            xs = [w * 0.28, w * 0.72]
+        else:
+            xs = [w * 0.18, w * 0.5, w * 0.82]
+        heads = []
+        for i, c in enumerate(chars):
+            act = c["action"]
+            seed = i * 3 + len(c["who"])
+            if act in ("sleep", "lie") and "bed" in self.anchors:
+                bx, by, bw = self.anchors["bed"]
+                ctx.save()
+                ctx.translate(bx, by)
+                C.lying(ctx, bw * 0.85, t, "pajamas", c["expression"] or "tired",
+                        "phone" if c.get("item") == "phone" else "sleep", seed)
+                ctx.restore()
+                heads.append((bx, by - bw * 0.1, bw * 0.1))
+                continue
+            facing = 1 if xs[i] <= w / 2 else -1
+            if n == 1:
+                facing = 1 if self.spec.get("thought") else (1 if (int(self.cam * 10) % 2) else -1)
+            x = xs[i]
+            walk_phase = None
+            if act == "walk":   # walk in from the side, then stop and talk
+                enter = clamp(t / min(2.0, self.dur * 0.5))
+                start = -0.25 * w if facing > 0 else 1.25 * w
+                x = start + (xs[i] - start) * ease_out(enter)
+                if enter < 1:
+                    walk_phase = t
+                else:
+                    act = "talk" if c.get("talking") else "idle"
+            talking = c.get("talking") or act in ("talk", "point")
+            ctx.save()
+            ctx.translate(x, self.floor_y + (self.h - self.floor_y) * 0.12 * (i % 2 if n == 3 else 0))
+            ctx.scale(facing, 1)
+            hc = C.figure(ctx, H, t + i * 0.37, c["who"], act, c["expression"] or None, c.get("item") or None,
+                          talking, seed, walk_phase)
+            ctx.restore()
+            heads.append((x + hc[0] * facing, self.floor_y + hc[1], H * 0.17))
+        if self.spec.get("thought") and heads:
+            hx, hy, R = heads[0]
+            bp = back_out(seg(p, 0.15, 0.55))
+            if bp > 0:
+                bw_ = (w * 0.34 if self.vertical else h * 0.36) * bp
+                bx = min(w - bw_ * 0.6, hx + R * 1.2 + bw_ * 0.45)
+                by = max(bw_ * 0.5 + 20 * u, hy - R * 1.6 - bw_ * 0.3)
+                C.bubble(ctx, bx, by, bw_, bw_ * 0.78, (hx + R * 0.6, hy - R * 0.9), t, max(2, 4 * u))
+                ctx.save()
+                ctx.translate(bx, by)
+                C.prop(ctx, self.spec["thought"], bw_ * 0.45, t)
+                ctx.restore()
+        if self.spec.get("sign"):
+            sp = back_out(seg(p, 0.05, 0.4))
+            if sp > 0:
+                fs = 52 * u
+                ctx.select_font_face(FONT, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
+                ctx.set_font_size(fs)
+                ext = ctx.text_extents(self.spec["sign"])
+                bw_, bh_ = ext.width + 60 * u, fs * 1.6
+                cx, cy = w / 2, h * (0.08 if self.vertical else 0.09)
+                ctx.save()
+                ctx.translate(cx, cy)
+                ctx.scale(sp, sp)
+                C.rrect(ctx, -bw_ / 2, -bh_ / 2, bw_, bh_, 16 * u)
+                C.ink_fill(ctx, (1.0, 0.86, 0.25), 5 * u)
+                ctx.move_to(-ext.width / 2 - ext.x_bearing, -ext.height / 2 - ext.y_bearing)
+                C.col(ctx, C.INK)
+                ctx.show_text(self.spec["sign"])
+                ctx.restore()
 
 
 def render_segment(args) -> str:

@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 from dataclasses import asdict, dataclass, field
 
-from . import actors as A, anim
+from . import actors as A, anim, cartoon as C, sets as SETS
 from .llm import LLM
 from .research import Research
 from .util import log
@@ -70,10 +70,15 @@ DEFAULT_SHORT_STRUCTURE = """- Sentence 1 is the hook: the single most surprisin
 DEFAULT_VISUAL_HINT = 'a REAL photo, painting, map or document (e.g. "Leonid Kulik 1927", "Siberian taiga forest")'
 
 ANIMATION_GUIDE = """{mode_line}
-Think like an animated explainer channel: show cartoon characters DOING things (a person drinking coffee, a tired
-person yawning, molecules locking into receptors, a heart beating, sugar travelling to the brain).
+The video is a stick-figure cartoon STORY: a main character ("you") lives through the topic in everyday places
+(eats a donut in the kitchen, scrolls the phone in bed at 2 AM, the doctor explains at the clinic), and we cut
+"inside the body" to show what happens (molecules docking, sugar travelling to the brain, a beating heart).
+Use "story" for about 65% of scenes, the other types for the inside-the-body moments. Keep the same main character.
 Every word or number shown on screen must come from the SOURCE. Keep on-screen text short.
-Animation types ("visual" objects). Prefer scene, person and dock (at least half of all scenes):
+Animation types ("visual" objects):
+- {{"type":"story","setting":"{settings}","characters":[{{"who":"{outfits}","action":"{story_actions}","expression":"optional: {expressions}","item":"optional prop in hand: {props}","talking":false}}, ... 1-3 characters],"thought":"optional prop/actor shown in a thought bubble","sign":"optional short on-screen tag, e.g. 2:00 AM or 30 minutes later"}}
+    ("sleep"/"lie" put the character in bed: setting must be bedroom or bedroom_night; "walk" walks in from the side;
+     put the main character first; use doctor/scientist characters to explain, "talking": true makes the mouth move)
 - {{"type":"scene","title":"optional, max 6 words","actors":[{{"actor":"name","action":"optional","label":"1-2 words"}}, ... 1-3 actors],"motion":"arrow|travel|none","caption":"optional, max 6 words"}}
     actors: {actors}
     actions: person = {person_actions}; brain = pulse|spark|sleepy; cell = idle|happy|sad|eat
@@ -159,7 +164,10 @@ def _anim_guide(cfg: dict) -> str:
         mode = (f"Each scene shows EITHER a real image OR a 2D animation. Use animations for about {share}% of scenes "
                 '(put it in "visual"; omit "visual" for image scenes).')
     return ANIMATION_GUIDE.format(mode_line=mode, actors=", ".join(A.ACTOR_NAMES),
-                                  person_actions="|".join(A.ACTIONS["person"]))
+                                  person_actions="|".join(A.ACTIONS["person"]), settings="|".join(SETS.SETS),
+                                  outfits="|".join(k for k in C.OUTFITS if k != "casual"),
+                                  story_actions="|".join(C.ACTIONS), expressions="|".join(C.EXPRESSIONS),
+                                  props="|".join(C.PROPS))
 
 
 def _to_script(kind: str, data: dict) -> Script:
@@ -243,7 +251,12 @@ def offline_script(cfg: dict, research: Research, kind: str) -> Script:
         chunk = " ".join(sentences[i:i + per_scene])
         if used + len(chunk.split()) > budget and scenes:
             break
-        demo = [{"type": "person", "action": "drink", "item": "coffee", "label": "Offline test animation"},
+        demo = [{"type": "story", "setting": "kitchen", "characters": [{"who": "you", "action": "drink", "item": "coffee"}],
+                 "thought": "brain", "sign": "Offline test"},
+                {"type": "story", "setting": "bedroom_night", "characters": [{"who": "you", "action": "lie", "item": "phone"}],
+                 "sign": "2:00 AM"},
+                {"type": "story", "setting": "clinic", "characters": [{"who": "doctor", "action": "talk", "talking": True},
+                                                                      {"who": "you", "action": "idle", "expression": "worried"}]},
                 {"type": "scene", "actors": [{"actor": "coffee"}, {"actor": "blood"}, {"actor": "brain", "action": "spark"}]},
                 {"type": "dock", "key": "Adenosine", "blocker": "Caffeine", "receptor": "Receptor"},
                 {"type": "body", "organ": "heart", "label": "Offline test animation"},

@@ -147,6 +147,38 @@ def test_cartoon_actors_and_auto_visual(tmp_path):
     assert anim.validate({"type": "person", "action": "fly"})["action"] == "idle"
     assert actors.guess_actor("Caffeine blocks adenosine in the brain") == "coffee"
     v = pipeline.auto_visual("After a big meal you feel tired and sleepy.", 0, "T")
-    assert v["type"] == "person" and v["action"] == "tired"
-    assert pipeline.auto_visual("Your heart pumps faster.", 1, "T")["type"] == "scene"
-    assert pipeline.auto_visual("Nothing matches here.", 2, "T")["type"] == "person"
+    assert v["type"] == "story" and v["characters"][0]["action"] == "yawn"
+    v = pipeline.auto_visual("You drink a coffee.", 1, "T")
+    assert v["setting"] == "kitchen" and v["characters"][0]["item"] == "coffee"
+    assert pipeline.auto_visual("A doctor checks your blood sugar.", 2, "T")["setting"] == "clinic"
+    assert pipeline.auto_visual("Nothing matches here.", 3, "T")["type"] == "story"
+
+
+def test_stick_figure_story(tmp_path):
+    import cairo
+    from autodoc import anim, cartoon, sets
+    surf = cairo.ImageSurface(cairo.FORMAT_RGB24, 300, 300)
+    ctx = cairo.Context(surf)
+    for outfit in cartoon.OUTFITS:
+        for action in cartoon.ACTIONS:
+            ctx.save()
+            ctx.translate(150, 280)
+            cartoon.figure(ctx, 220, 1.3, outfit, action, None, "coffee", True)
+            ctx.restore()
+    for e in cartoon.EXPRESSIONS:
+        cartoon.face(ctx, 40, 0.5, e, True)
+    for p in cartoon.PROPS:
+        cartoon.prop(ctx, p, 60, 0.5)
+    for name in sets.SETS:
+        sets.draw(ctx, name, 300, 300, 200, 0.3)
+    v = anim.validate({"type": "story", "setting": "hospital",
+                       "characters": [{"who": "doctor", "action": "talk"}, {"who": "alien", "action": "fly"}]})
+    assert v["setting"] == "clinic" and v["characters"][1] == {"who": "you", "action": "idle", "expression": "",
+                                                              "item": "", "talking": False}
+    v = anim.validate({"type": "story", "setting": "kitchen", "characters": [{"action": "sleep"}]})
+    assert v["characters"][0]["action"] == "yawn"   # can't sleep without a bed
+    for i, sp in enumerate([v, anim.validate({"type": "story", "setting": "bedroom",
+                                              "characters": [{"action": "lie", "item": "phone"}], "sign": "2 AM",
+                                              "thought": "sugar"})]):
+        for size in ((320, 180), (180, 320)):
+            anim.still(sp, size, 1.0, str(tmp_path / f"s{i}_{size[0]}.png"))

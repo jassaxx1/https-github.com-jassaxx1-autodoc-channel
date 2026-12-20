@@ -61,7 +61,7 @@ def write_ass(cues, path: Path, size: tuple[int, int], vertical: bool) -> str:
     w, h = size
     family = ImageFont.truetype(find_font()).getname()[0]
     if vertical:   # big, punchy, above the Shorts UI
-        fs, outline, margin_v, upper = int(h * 0.046), 7, int(h * 0.30), True
+        fs, outline, margin_v, upper = int(h * 0.056), 9, int(h * 0.30), True
     else:          # classic subtitle
         fs, outline, margin_v, upper = int(h * 0.046), 3, int(h * 0.06), False
     header = f"""[Script Info]
@@ -81,8 +81,8 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     events = []
     for a, b, text in cues:
         t = text.replace("{", "(").replace("}", ")")
-        if upper:
-            t = t.upper()
+        if upper:   # Shorts: shouty caps that pop in
+            t = r"{\fscx70\fscy70\t(0,110,\fscx106\fscy106)\t(110,180,\fscx100\fscy100)}" + t.upper()
         events.append(f"Dialogue: 0,{_ts_ass(a)},{_ts_ass(b)},Default,,0,0,0,,{t}")
     path.write_text(header + "\n".join(events) + "\n", encoding="utf-8")
     return family

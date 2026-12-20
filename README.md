@@ -18,7 +18,8 @@ topics.txt (40 health questions) / AI-suggested new topics
  Voice ───── Edge neural TTS (free) → Piper offline fallback
         │
         ▼
- Animation ─ every scene is a 2D cartoon animation drawn in code (cairo): characters drinking,
+ Animation ─ stick-figure cartoon stories drawn in code (cairo): outlined round-head characters
+        │    in illustrated sets (bedroom, kitchen, clinic, street, gym...), drinking,
         │    yawning, running; a beating heart, molecules locking into receptors, sugar
         │    travelling to the brain... (photos from Wikimedia/Openverse only if
         │    visuals.animation_share < 1)

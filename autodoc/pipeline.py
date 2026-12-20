@@ -50,21 +50,39 @@ PERSON_WORDS = [(("tired", "sleepy", "exhaust", "fatigue", "crash"), "tired"), (
                 (("happy", "mood", "dopamine", "reward", "pleasure"), "happy"), (("think", "focus", "remember", "learn"), "think")]
 
 
+SETTING_WORDS = [(("doctor", "hospital", "diagnos", "blood test", "patient", "disease", "medicine"), "clinic"),
+                 (("sleep", "night", "bed", "melatonin", "insomnia", "wake"), "bedroom_night"),
+                 (("eat", "meal", "breakfast", "cook", "food", "drink", "kitchen", "sugar", "snack"), "kitchen"),
+                 (("exercise", "muscle", "workout", "gym", "lift"), "gym"),
+                 (("walk", "run", "sun", "outside", "fresh air", "park"), "park"),
+                 (("work", "focus", "office", "desk", "screen", "study"), "office"),
+                 (("restaurant", "fast food", "dinner"), "restaurant"), (("tooth", "teeth", "brush", "shower"), "bathroom")]
+ITEMS = [(("coffee", "caffeine", "espresso"), "coffee"), (("donut", "doughnut", "pastry"), "donut"),
+         (("soda", "soft drink", "cola"), "soda"), (("energy drink",), "energy_drink"), (("water", "hydrat"), "water"),
+         (("phone", "screen", "scroll"), "phone"), (("pill", "drug", "medicine", "painkiller"), "pill"),
+         (("burger", "fast food"), "burger"), (("pizza",), "pizza"), (("candy", "sweets"), "candy"),
+         (("cake", "dessert"), "cake"), (("ice cream",), "icecream"), (("salad", "vegetable", "fibre", "fiber"), "salad"),
+         (("alcohol", "wine", "beer"), "alcohol"), (("apple", "fruit"), "apple"), (("sugar", "glucose"), "sugar")]
+
+
 def auto_visual(narration: str, i: int, title: str) -> dict:
-    """Pick a cartoon animation from the words of a scene (used when the script gave none)."""
+    """Pick a cartoon story scene from the words of a scene (used when the script gave none)."""
     low = narration.lower()
-    actor = A.guess_actor(narration)
     action = next((act for words, act in PERSON_WORDS if any(w in low for w in words)), None)
-    if action:
-        item = actor if action in ("drink", "eat") and actor in ("coffee", "water", "apple", "alcohol", "sugar") else None
-        thought = actor if not item and actor and actor != "person" else None
-        spec = {"type": "person", "action": action, "item": item, "thought": thought}
-    elif actor:
-        spec = {"type": "scene", "actors": [{"actor": actor, "action": "spark" if actor == "brain" else ""}],
-                "motion": "none"}
-    else:
-        spec = {"type": "person", "action": ("think", "talk", "wave", "idle")[i % 4]}
-    return anim.validate(spec) or anim.validate({"type": "title", "text": title})
+    item = next((it for words, it in ITEMS if any(w in low for w in words)), "")
+    setting = next((st for words, st in SETTING_WORDS if any(w in low for w in words)), "living_room")
+    action = {"sleep": "lie", "tired": "yawn"}.get(action, action)
+    if not action:
+        action = "drink" if item in ("coffee", "soda", "water", "energy_drink", "alcohol") else (
+            "eat" if item in ("donut", "burger", "pizza", "candy", "cake", "icecream", "salad", "apple") else
+            ("phone" if item == "phone" else ("think", "talk", "idle", "shrug")[i % 4]))
+    chars = [{"who": "you", "action": action, "item": item if action in ("drink", "eat", "phone", "lie") else ""}]
+    if setting == "clinic":
+        chars = [{"who": "doctor", "action": "talk", "talking": True}, {"who": "you", "action": "idle", "expression": "worried"}]
+    actor = A.guess_actor(narration)
+    thought = actor if action in ("think", "idle", "shrug", "talk") and actor else ""
+    return anim.validate({"type": "story", "setting": setting, "characters": chars, "thought": thought})
+
 
 
 def produce(cfg: dict, script: scripting.Script, res: research.Research, workdir: Path, tts_engine: str | None) -> dict:
@@ -162,7 +180,7 @@ def produce(cfg: dict, script: scripting.Script, res: research.Research, workdir
     if real:
         bg = real[0].path
     else:   # no photo: use a frame of the most visual animation
-        pick = next((sp for t in ("person", "scene", "dock", "body", "particles", "flow", "chart")
+        pick = next((sp for t in ("story", "person", "scene", "dock", "body", "particles", "flow", "chart")
                      for sp in specs if sp and sp["type"] == t), None)
         bg = work / "thumb_bg.png"
         if pick:
