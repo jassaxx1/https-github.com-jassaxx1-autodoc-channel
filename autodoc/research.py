@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import datetime as dt
 import re
+import time
 from dataclasses import dataclass, field
 
 import requests
@@ -23,11 +24,21 @@ class Research:
     sources: list[str] = field(default_factory=list)
 
 
+def polite_get(url: str, params: dict | None = None, tries: int = 4) -> requests.Response:
+    """GET that honours Wikimedia's 429 Retry-After."""
+    for attempt in range(tries):
+        r = requests.get(url, params=params, headers={"User-Agent": user_agent()}, timeout=30)
+        if r.status_code != 429 or attempt == tries - 1:
+            r.raise_for_status()
+            return r
+        wait = min(int(r.headers.get("retry-after") or 0) or 10 * (attempt + 1), 90)
+        log.info("Wikipedia rate limit; waiting %ss", wait)
+        time.sleep(wait)
+    raise RuntimeError("unreachable")
+
+
 def _get(params: dict) -> dict:
-    params = {"format": "json", "formatversion": 2, **params}
-    r = requests.get(API, params=params, headers={"User-Agent": user_agent()}, timeout=30)
-    r.raise_for_status()
-    return r.json()
+    return polite_get(API, {"format": "json", "formatversion": 2, **params}).json()
 
 
 def clean_extract(text: str) -> str:
@@ -75,8 +86,7 @@ def on_this_day(date: dt.date | None = None) -> list[str]:
     """Candidate topics: articles linked from Wikipedia's 'On this day' selection."""
     date = date or dt.date.today()
     url = f"https://en.wikipedia.org/api/rest_v1/feed/onthisday/selected/{date.month:02d}/{date.day:02d}"
-    r = requests.get(url, headers={"User-Agent": user_agent()}, timeout=30)
-    r.raise_for_status()
+    r = polite_get(url)
     titles = []
     for ev in r.json().get("selected", []):
         for p in ev.get("pages", [])[:2]:

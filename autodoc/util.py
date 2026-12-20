@@ -18,8 +18,13 @@ CACHE = Path(os.environ.get("AUTODOC_CACHE", Path.home() / ".cache" / "autodoc")
 
 
 def user_agent() -> str:
-    repo = os.environ.get("GITHUB_REPOSITORY", "local")
-    return f"autodoc-pipeline/1.0 (+https://github.com/{repo})"
+    """Wikimedia's robot policy requires a descriptive UA with a contact URL or email."""
+    import requests
+
+    contact = os.environ.get("AUTODOC_CONTACT") or (
+        f"https://github.com/{os.environ['GITHUB_REPOSITORY']}" if os.environ.get("GITHUB_REPOSITORY")
+        else "https://github.com/topics/autodoc-pipeline")
+    return f"autodoc-pipeline/1.0 ({contact}) python-requests/{requests.__version__}"
 
 
 def load_config(path: str | Path | None = None) -> dict:

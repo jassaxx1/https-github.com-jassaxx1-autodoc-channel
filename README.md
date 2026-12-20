@@ -77,4 +77,8 @@ YouTube demonetizes "inauthentic" (mass-produced, repetitive) content, and a ful
 
 - `edge-tts` is free but unofficial. If Microsoft changes it, the run switches to Piper automatically (a good but less natural voice).
 - New YouTube API projects can only upload private videos until they pass the free audit (see SETUP.md).
+- Wikimedia and Openverse rate-limit busy shared IPs (HTTP 429). The pipeline follows Wikimedia's robot policy
+  (descriptive User-Agent, Retry-After, standard thumbnail sizes) and has a per-video image time budget
+  (`visuals.time_budget_s`). If that runs out, it reuses earlier images or shows text cards instead of failing.
+  `REVIEW.md` reports how many real images each video got.
 - Wikipedia text is CC BY-SA: scripts are rewritten in new words and each description links the source article.

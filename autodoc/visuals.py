@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import io
 import re
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -13,6 +14,8 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 from .util import find_font, log, strip_html, user_agent
 
 Image.MAX_IMAGE_PIXELS = 200_000_000
+_BLOCKED: set[str] = set()   # sources that kept rate-limiting downloads; skipped for the rest of the run
+_FOUND: dict[str, "Visual"] = {}   # query -> image already downloaded this run (lets the Short reuse the long video's images)
 
 
 @dataclass
@@ -51,16 +54,34 @@ class ImageFinder:
         self.dir = workdir / "images"
         self.dir.mkdir(parents=True, exist_ok=True)
         self.used: set[str] = set()
+        self.used_paths: set[Path] = set()
         self.session = requests.Session()
         self.session.headers["User-Agent"] = user_agent()
+        self.disabled: set[str] = _BLOCKED
+        self.fail_streak = 0
+        self.cache: dict[tuple[str, str], list[dict]] = {}
+        self.deadline = time.time() + self.cfg.get("time_budget_s", 600)   # whole video
+
+    def _get(self, url: str, tries: int = 3, **kw) -> requests.Response:
+        """GET that honours 429 Retry-After (Wikimedia/Openverse rate limits) with a couple of polite retries."""
+        for attempt in range(tries):
+            r = self.session.get(url, timeout=60, **kw)
+            if r.status_code != 429 or attempt == tries - 1:
+                r.raise_for_status()
+                return r
+            wait = min(int(r.headers.get("retry-after") or 0) or 5 * (attempt + 1), 30)
+            if time.time() + wait > self.deadline:
+                r.raise_for_status()
+            log.info("Rate limited by %s; waiting %ss", url.split("/")[2], wait)
+            time.sleep(wait)
+        raise RuntimeError("unreachable")
 
     # ── sources ──────────────────────────────────────────────
     def _wikimedia(self, query: str) -> list[dict]:
-        r = self.session.get("https://commons.wikimedia.org/w/api.php", timeout=30, params={
+        r = self._get("https://commons.wikimedia.org/w/api.php", params={
             "action": "query", "format": "json", "formatversion": 2, "generator": "search",
             "gsrsearch": f"{query} filetype:bitmap", "gsrnamespace": 6, "gsrlimit": 20,
-            "prop": "imageinfo", "iiprop": "url|size|mime|extmetadata", "iiurlwidth": 2400})
-        r.raise_for_status()
+            "prop": "imageinfo", "iiprop": "url|size|mime|extmetadata", "iiurlwidth": 1920})
         out = []
         for p in sorted(r.json().get("query", {}).get("pages", []), key=lambda p: p.get("index", 99)):
             ii = (p.get("imageinfo") or [{}])[0]
@@ -72,52 +93,85 @@ class ImageFinder:
                         "license": license_class(meta.get("LicenseShortName", {}).get("value", "")),
                         "author": strip_html(meta.get("Artist", {}).get("value", ""))[:80],
                         "title": p["title"].removeprefix("File:").rsplit(".", 1)[0][:80],
-                        "page": ii.get("descriptionurl", "")})
+                        "page": ii.get("descriptionurl", ""), "source": "wikimedia"})
         return out
 
     def _openverse(self, query: str) -> list[dict]:
-        r = self.session.get("https://api.openverse.org/v1/images/", timeout=30, params={
+        r = self._get("https://api.openverse.org/v1/images/", params={
             "q": query, "license": "cc0,pdm,by", "page_size": 20, "mature": "false"})
-        r.raise_for_status()
         return [{"url": x["url"], "width": x.get("width") or 0, "height": x.get("height") or 0,
                  "license": license_class(f"{x.get('license', '')}"), "author": (x.get("creator") or "")[:80],
-                 "title": (x.get("title") or "Untitled")[:80], "page": x.get("foreign_landing_url") or x["url"]}
+                 "title": (x.get("title") or "Untitled")[:80], "page": x.get("foreign_landing_url") or x["url"],
+                 "source": "openverse"}
                 for x in r.json().get("results", []) if x.get("url")]
 
     # ── selection ────────────────────────────────────────────
-    def find(self, queries: list[str]) -> Visual | None:
-        for q in [q for q in queries if q]:
+    def find(self, queries: list[str], max_downloads: int = 3) -> Visual | None:
+        """Best licensed image for the first query that has one. Bounded by a per-video time budget."""
+        for q in [q for q in dict.fromkeys(queries) if q]:
+            hit = _FOUND.get(q.lower())
+            if hit and hit.path.exists() and hit.path not in self.used_paths:
+                self.used_paths.add(hit.path)
+                return hit
             for source in self.cfg["sources"]:
-                try:
-                    candidates = getattr(self, f"_{source}")(q)
-                except Exception as e:  # noqa: BLE001
-                    log.warning("%s search failed for %r: %s", source, q, e)
+                if source in self.disabled or time.time() > self.deadline:
                     continue
-                for c in candidates:
+                key = (source, q.lower())
+                if key not in self.cache:
+                    try:
+                        self.cache[key] = getattr(self, f"_{source}")(q)
+                    except Exception as e:  # noqa: BLE001
+                        log.warning("%s search failed for %r: %s", source, q, e)
+                        if "429" in str(e):
+                            log.warning("%s is rate limiting us; skipping it for the rest of this video", source)
+                            self.disabled.add(source)
+                        continue
+                tries = 0
+                for c in self.cache[key]:
                     if c["license"] not in self.allowed or c["url"] in self.used:
                         continue
                     if c["width"] and c["width"] < self.cfg["min_width"]:
                         continue
+                    if tries >= max_downloads or time.time() > self.deadline:
+                        break
+                    tries += 1
                     v = self._download(c)
                     if v:
+                        _FOUND.setdefault(q.lower(), v)
+                        self.used_paths.add(v.path)
                         return v
+                    if source in self.disabled:
+                        break
+        if time.time() > self.deadline:
+            log.warning("Image time budget used up; reusing images / text cards for the rest")
         return None
 
     def _download(self, c: dict) -> Visual | None:
-        try:
-            r = self.session.get(c["url"], timeout=60)
-            r.raise_for_status()
-            img = Image.open(io.BytesIO(r.content))
-            img = ImageOps.exif_transpose(img).convert("RGB")
-            if img.width < self.cfg["min_width"] * 0.8:
+        urls = [c["url"]]
+        if "/1920px-" in c["url"]:
+            urls.append(c["url"].replace("/1920px-", "/1280px-"))   # smaller standard size, often already cached
+        for url in urls:
+            try:
+                time.sleep(0.3)  # be polite
+                r = self._get(url, tries=2)
+                img = ImageOps.exif_transpose(Image.open(io.BytesIO(r.content))).convert("RGB")
+            except Exception as e:  # noqa: BLE001
+                log.debug("download failed %s: %s", url, e)
+                if "429" in str(e):
+                    self.fail_streak += 1
+                    if self.fail_streak >= 6:
+                        log.warning("%s image downloads keep getting rate limited; skipping it for this run", c["source"])
+                        self.disabled.add(c["source"])
+                        return None
+                continue
+            self.fail_streak = 0
+            if img.width < self.cfg["min_width"] * 0.8 and img.height < self.cfg["min_width"] * 0.8:
                 return None
-        except Exception as e:  # noqa: BLE001
-            log.debug("download failed %s: %s", c["url"], e)
-            return None
-        path = self.dir / (hashlib.sha1(c["url"].encode()).hexdigest()[:16] + ".jpg")
-        img.save(path, quality=92)
-        self.used.add(c["url"])
-        return Visual(path=path, title=c["title"], author=c["author"], license=c["license"], source_url=c["page"])
+            path = self.dir / (hashlib.sha1(c["url"].encode()).hexdigest()[:16] + ".jpg")
+            img.save(path, quality=92)
+            self.used.add(c["url"])
+            return Visual(path=path, title=c["title"], author=c["author"], license=c["license"], source_url=c["page"])
+        return None
 
 
 # ── generated fallback & framing ────────────────────────────────

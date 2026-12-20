@@ -68,6 +68,7 @@ visuals:
   # Add cc-by-sa only if you accept ShareAlike terms.
   allowed_licenses: [pd, cc0, cc-by]
   min_width: 900
+  time_budget_s: 600            # max time spent finding images per video (rate limits), then reuse/cards
   crossfade: 0.5
 
 audio:

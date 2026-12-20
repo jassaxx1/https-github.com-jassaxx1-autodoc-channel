@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import json
 import logging
 import shutil
 import sys
@@ -67,16 +68,18 @@ def produce(cfg: dict, script: scripting.Script, res: research.Research, workdir
     scene_durs = [d + pause for _, d in voiced]
     t_voice = time.time()
 
-    # 2. Visuals: real licensed images; reuse earlier ones before falling back to a text card.
-    finder = ImageFinder(cfg, work) if not getattr(cfg, "_offline", False) else None
+    # 2. Visuals. Pass 1: a licensed image per scene. Pass 2: fill gaps with the nearest real image
+    #    (it gets a different camera move); a plain title card only if nothing was found at all.
+    finder = ImageFinder(cfg, workdir) if not getattr(cfg, "_offline", False) else None
+    found = [finder.find([sc.visual_query, sc.fallback_query]) if finder else None for sc in scenes]
+    if finder and not any(found):
+        found[0] = finder.find([res.title])
     visuals = []
-    for i, sc in enumerate(scenes):
-        v = finder.find([sc.visual_query, sc.fallback_query]) if finder else None
-        if v is None and finder and i == 0:
-            v = finder.find([res.title])
+    for i, v in enumerate(found):
         if v is None:
-            real = [x for x in visuals if x.license != "generated" and (not visuals or x is not visuals[-1])]
-            v = real[(i * 7) % len(real)] if real else title_card(sc.visual_query or res.title, work / f"card_{i:03d}.jpg", size, res.title)
+            near = sorted((j for j, x in enumerate(found) if x), key=lambda j: (abs(j - i), j))
+            near = [j for j in near if not visuals or found[j] is not visuals[-1]] or near
+            v = found[near[0]] if near else title_card(res.title, work / f"card_{i:03d}.jpg", size, res.title)
         visuals.append(v)
     framed = []
     for i, v in enumerate(visuals):
@@ -147,7 +150,7 @@ def write_report(workdir: Path, res: research.Research, metas: list[dict], scrip
         lines += [f"## {m['kind'].title()}: {m['title']}",
                   f"- Length: {m['seconds']}s · {m['scenes']} scenes · {m['words']} words · voice: {m['tts_engine']}",
                   f"- Real images: {m['real_images']}/{m['scenes']}",
-                  f"- Fact-check: {'ran' if m['factchecked'] else 'NOT RUN (offline)'}, {m['factcheck_issues']} claim(s) corrected",
+                  f"- Fact-check: {'ran' if m['factchecked'] else 'NOT RUN (offline or --script)'}, {m['factcheck_issues']} claim(s) corrected",
                   f"- YouTube: {('https://youtu.be/' + m['youtube_id']) if m.get('youtube_id') else 'not uploaded'}", ""]
         for issue in s.factcheck.get("issues", []):
             lines.append(f"  - Scene {issue.get('scene')}: \"{issue.get('claim')}\": {issue.get('problem')}")
@@ -161,6 +164,9 @@ def main(argv=None) -> int:
     ap.add_argument("--topic", help="force a topic (any Wikipedia article name)")
     ap.add_argument("--offline", action="store_true", help="no network for LLM/research/images (pipeline test)")
     ap.add_argument("--no-upload", action="store_true")
+    ap.add_argument("--script", action="append", metavar="JSON",
+                    help="render from an existing/edited script file (e.g. out/.../long_script.json); "
+                         "skips writing and fact-checking. Use with --topic. Repeatable.")
     ap.add_argument("--tts", choices=["edge", "piper", "espeak"], help="override tts.engine")
     ap.add_argument("--out", default=str(ROOT / "out"))
     ap.add_argument("--config", default=None)
@@ -177,8 +183,16 @@ def main(argv=None) -> int:
         today = dt.date.today().strftime("%a").lower()
         fmt = "both" if today in cfg["schedule"]["long_days"] else "short"
     kinds = ["long", "short"] if fmt == "both" else [fmt]
+    given = {}
+    for path in a.script or []:
+        given_script = scripting.from_dict(json.loads(Path(path).read_text(encoding="utf-8")))
+        given[given_script.kind] = given_script
+    if given:
+        kinds = [k for k in ("long", "short") if k in given]
+        if not a.topic and not a.offline:
+            ap.error("--script needs --topic (the Wikipedia article, for sources)")
 
-    llm = LLM(cfg, offline=a.offline)
+    llm = LLM(cfg, offline=a.offline or bool(given))
     state = topics.load_state()
     if a.offline:
         res = research.offline_fixture()
@@ -196,8 +210,11 @@ def main(argv=None) -> int:
         log.info("Upload disabled (no YT_* secrets, --no-upload, or --offline); files stay in %s", workdir)
     metas, scripts, failed = [], [], False
     for kind in kinds:
-        s = scripting.write(llm, cfg, res, kind, teaser=(kind == "short" and "long" in kinds))
-        s = scripting.fact_check(llm, s, res)
+        if kind in given:
+            s = given[kind]
+        else:
+            s = scripting.write(llm, cfg, res, kind, teaser=(kind == "short" and "long" in kinds))
+            s = scripting.fact_check(llm, s, res)
         meta = produce(cfg, s, res, workdir, a.tts)
         if do_upload:
             try:
@@ -211,6 +228,7 @@ def main(argv=None) -> int:
         if not a.offline:
             topics.record(state, res, kind, meta["title"], meta.get("youtube_id"), str(workdir.relative_to(ROOT)) if workdir.is_relative_to(ROOT) else str(workdir))
     write_report(workdir, res, metas, scripts)
+    shutil.rmtree(workdir / "images", ignore_errors=True)
     if not a.offline:
         topics.save_state(state)
     log.info("Done. Review: %s", workdir / "REVIEW.md")

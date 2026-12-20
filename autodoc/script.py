@@ -34,6 +34,13 @@ class Script:
         return asdict(self)
 
 
+def from_dict(d: dict) -> Script:
+    scenes = [Scene(**{k: v for k, v in sc.items() if k in ("narration", "visual_query", "fallback_query")})
+              for sc in d["scenes"]]
+    return Script(kind=d["kind"], title=d["title"], description=d.get("description", ""), tags=d.get("tags", []),
+                  thumbnail_text=d.get("thumbnail_text", ""), scenes=scenes, factcheck=d.get("factcheck", {}))
+
+
 def word_budget(cfg: dict, kind: str) -> int:
     return int(cfg["formats"][kind]["target_seconds"] / 60 * cfg["tts"]["words_per_minute"])
 

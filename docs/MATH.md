@@ -25,6 +25,7 @@ Measured on a 4-core machine with the Piper voice and text-card visuals:
 |---|---|---|---|
 | Short | 46.7 s | 47 s | 1.0 s per video second (fixed overhead dominates) |
 | Long (test fixture) | 227 s | 162 s | 0.71 s per video second |
+| Long, live run (Edge voice, real archival photos, 29 scenes) | 303 s | 208 s render + 17 s voice | 0.69 s per video second |
 
 Projected for real runs. Photos encode slower than flat cards, so I added 30%. Image search and the LLM calls add about 2–3 minutes, and setup (apt plus a cached pip install) adds about 2 minutes:
 

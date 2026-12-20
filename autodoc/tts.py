@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import os
 import re
 import shutil
 import subprocess
@@ -30,7 +31,8 @@ def _edge(text: str, out: Path, cfg: dict) -> None:
     import edge_tts
 
     mp3 = out.with_suffix(".mp3")
-    comm = edge_tts.Communicate(text, cfg["edge_voice"], rate=cfg.get("edge_rate", "+0%"))
+    proxy = os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy")
+    comm = edge_tts.Communicate(text, cfg["edge_voice"], rate=cfg.get("edge_rate", "+0%"), proxy=proxy)
     asyncio.run(comm.save(str(mp3)))
     _to_wav(mp3, out)
     mp3.unlink(missing_ok=True)
