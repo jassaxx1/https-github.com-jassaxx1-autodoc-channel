@@ -86,6 +86,8 @@ class LLM:
             r = requests.post(url, headers=headers, json=body, timeout=300, allow_redirects=False)
             if 300 <= r.status_code < 400:
                 raise LLMError(f"redirected ({r.status_code}) to {r.headers.get('location')}")
+            if r.status_code in (500, 502, 503, 504) and attempt >= 1:
+                raise LLMError(f"HTTP {r.status_code} (overloaded); trying the next model")
             if r.status_code in (429, 500, 502, 503, 504):
                 wait = int(r.headers.get("retry-after", 0) or 0) or 15 * (attempt + 1)
                 if wait > 120:
