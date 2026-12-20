@@ -35,6 +35,24 @@
       "title": "What Happens When You Eat Sugar #Shorts",
       "youtube_id": null,
       "output": "out/2026-12-20-what-happens-in-your-body-after-you-eat-sugar"
+    },
+    {
+      "date": "2026-12-20",
+      "topic": "What Caffeine Actually Does to Your Brain | Caffeine; Adenosine receptor; Adenosine",
+      "article": "What Caffeine Actually Does to Your Brain",
+      "kind": "long",
+      "title": "What Caffeine Actually Does to Your Brain",
+      "youtube_id": null,
+      "output": "out/2026-12-20-what-caffeine-actually-does-to-your-brain"
+    },
+    {
+      "date": "2026-12-20",
+      "topic": "What Caffeine Actually Does to Your Brain | Caffeine; Adenosine receptor; Adenosine",
+      "article": "What Caffeine Actually Does to Your Brain",
+      "kind": "short",
+      "title": "What Caffeine Actually Does to Your Brain #Shorts",
+      "youtube_id": null,
+      "output": "out/2026-12-20-what-caffeine-actually-does-to-your-brain"
     }
   ]
 }
