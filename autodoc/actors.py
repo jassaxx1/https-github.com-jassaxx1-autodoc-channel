@@ -667,13 +667,11 @@ def thermometer(ctx, s, t, action="", opts=None):
 
 
 def dumbbell(ctx, s, t, action="", opts=None):
-    rgba(ctx, (0.75, 0.78, 0.85))
-    rounded_rect(ctx, -s * 0.3, -s * 0.03, s * 0.6, s * 0.06, s * 0.03)
-    ctx.fill()
-    rgba(ctx, DARK)
-    for sx in (-1, 1):
-        rounded_rect(ctx, sx * s * 0.3 - s * 0.06, -s * 0.15, s * 0.12, s * 0.3, s * 0.03)
-        ctx.fill()
+    from .cartoon import prop
+    ctx.save()
+    ctx.rotate(math.sin(t * 2) * 0.15)
+    prop(ctx, "dumbbell", s * 0.9, t)
+    ctx.restore()
 
 
 def bed(ctx, s, t, action="", opts=None):

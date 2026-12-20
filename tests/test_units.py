@@ -92,7 +92,7 @@ def test_script_roundtrip():
 
 def test_parse_topic_lines():
     assert research.parse_topic("What Caffeine Does | Caffeine; Adenosine ") == ("What Caffeine Does", ["Caffeine", "Adenosine"])
-    assert research.parse_topic("Tunguska event") == ("Tunguska event", ["Tunguska event"])
+    assert research.parse_topic("Sleep") == ("Sleep", ["Sleep"])
 
 
 def test_health_backlog_is_well_formed():

@@ -119,10 +119,10 @@ def fetch(topic: str, max_chars: int = 14000) -> Research:
     return Research(topic=topic, title=title, url=urls[0], text=text, sources=urls, articles=found)
 
 
-def offline_fixture(topic: str = "Tunguska event") -> Research:
-    text = (ROOT / "tests" / "fixtures" / "tunguska.txt").read_text(encoding="utf-8")
-    url = "https://en.wikipedia.org/wiki/Tunguska_event"
-    return Research(topic=topic, title="Tunguska event", url=url, text=text, sources=[url], articles=["Tunguska event"])
+def offline_fixture(topic: str = "Sleep") -> Research:
+    text = (ROOT / "tests" / "fixtures" / "sleep.txt").read_text(encoding="utf-8")
+    url = "https://en.wikipedia.org/wiki/Sleep"
+    return Research(topic=topic, title="Sleep", url=url, text=text, sources=[url], articles=["Sleep"])
 
 
 def on_this_day(date: dt.date | None = None) -> list[str]:

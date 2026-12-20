@@ -15,6 +15,9 @@ on:
       topic:
         description: "Optional: force a topic (Wikipedia article name)"
         required: false
+      script:
+        description: "Optional: a ready-made script folder in scripts/ready/ (skips AI writing)"
+        required: false
       upload:
         description: "Upload to YouTube (if secrets are set)"
         type: boolean
@@ -68,10 +71,17 @@ jobs:
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
           FORMAT: ${{ inputs.format || 'auto' }}
           TOPIC: ${{ inputs.topic }}
+          SCRIPT_DIR: ${{ inputs.script }}
           UPLOAD: ${{ inputs.upload == false && 'no' || 'yes' }}
         run: |
           args=(--format "$FORMAT")
-          [ -n "$TOPIC" ] && args+=(--topic "$TOPIC")
+          if [ -n "$SCRIPT_DIR" ]; then   # hand-checked script: scripts/ready/<name>/{topic.txt,short.json,long.json}
+            d="scripts/ready/$SCRIPT_DIR"
+            args+=(--topic "$(cat "$d/topic.txt")")
+            for f in "$d"/*.json; do args+=(--script "$f"); done
+          elif [ -n "$TOPIC" ]; then
+            args+=(--topic "$TOPIC")
+          fi
           [ "$UPLOAD" = "no" ] && args+=(--no-upload)
           python -m autodoc "${args[@]}"
 

@@ -672,10 +672,11 @@ def prop(ctx, name, s, t=0.0):
         ctx.set_line_width(lw * 1.5)
         ctx.stroke()
     elif name == "dumbbell":
-        line(ctx, [(-s * 0.3, 0), (s * 0.3, 0)], INK, lw * 1.4)
+        rrect(ctx, -s * 0.3, -s * 0.04, s * 0.6, s * 0.08, s * 0.03)
+        ink_fill(ctx, (0.8, 0.82, 0.86), lw * 0.8)
         for sx in (-1, 1):
             rrect(ctx, sx * s * 0.3 - s * 0.07, -s * 0.16, s * 0.14, s * 0.32, s * 0.03)
-            ink_fill(ctx, (0.3, 0.3, 0.35), lw)
+            ink_fill(ctx, (0.95, 0.45, 0.35), lw)
     elif name in ("clock", "alarm"):
         ctx.arc(0, 0, s * 0.38, 0, 2 * math.pi)
         ink_fill(ctx, WHITE, lw)

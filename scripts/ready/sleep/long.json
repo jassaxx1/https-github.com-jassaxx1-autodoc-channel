@@ -1,0 +1,519 @@
+{
+ "kind": "long",
+ "title": "Why Your Body Needs 7–8 Hours of Sleep (What Happens All Night)",
+ "description": "Your brain cleans itself, your body repairs itself and your memories get saved, all while you sleep. Here is what happens in each sleep cycle, why light and screens matter, and what happens when you skip sleep.",
+ "tags": [
+  "sleep",
+  "why we need sleep",
+  "how many hours of sleep",
+  "sleep cycle",
+  "deep sleep",
+  "REM sleep",
+  "glymphatic system",
+  "melatonin",
+  "sleep deprivation",
+  "circadian rhythm",
+  "health",
+  "human body"
+ ],
+ "thumbnail_text": "WHY 7 HOURS?",
+ "scenes": [
+  {
+   "narration": "It's two in the morning. You tell yourself, just one more video. Then another. By the time you put the phone down, you'll get maybe five hours of sleep.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "story",
+    "setting": "bedroom_night",
+    "characters": [
+     {
+      "who": "you",
+      "action": "lie",
+      "item": "phone"
+     }
+    ],
+    "sign": "2:00 AM"
+   }
+  },
+  {
+   "narration": "The next morning feels terrible. But what did those missing hours actually cost you? To understand that, we need to follow your body through one night of sleep.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "story",
+    "setting": "bathroom",
+    "characters": [
+     {
+      "who": "you",
+      "action": "yawn"
+     }
+    ],
+    "sign": "7:00 AM"
+   }
+  },
+  {
+   "narration": "First, a strange fact. You spend nearly a third of your whole life asleep. And every animal scientists know of sleeps, or shows some form of sleep behavior. That is a huge investment, so it must be doing something important.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "story",
+    "setting": "living_room",
+    "characters": [
+     {
+      "who": "you",
+      "action": "shocked"
+     }
+    ],
+    "sign": "1/3 of your life asleep"
+   }
+  },
+  {
+   "narration": "Sleep is not one long blank. Your brain moves through a cycle. It starts with light sleep, slips into deeper sleep, and then switches into REM sleep, the stage where most dreams happen.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "story",
+    "setting": "bedroom",
+    "characters": [
+     {
+      "who": "you",
+      "action": "sleep"
+     }
+    ]
+   }
+  },
+  {
+   "narration": "One full cycle takes about ninety minutes. In a good night, it repeats four to six times. Do the math, and that is somewhere around six to nine hours.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "timeline",
+    "title": "One sleep cycle",
+    "steps": [
+     {
+      "time": "Start",
+      "label": "Light sleep"
+     },
+     {
+      "time": "Next",
+      "label": "Deep sleep"
+     },
+     {
+      "time": "Then",
+      "label": "Light again"
+     },
+     {
+      "time": "90 min",
+      "label": "REM dreams"
+     }
+    ]
+   }
+  },
+  {
+   "narration": "The very first stage is light sleep. It lasts roughly ten minutes, and your brain waves slowly change. Then comes stage two, with short bursts of activity called sleep spindles.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "story",
+    "setting": "bedroom_night",
+    "characters": [
+     {
+      "who": "you",
+      "action": "sleep"
+     }
+    ],
+    "sign": "Stage 1: about 10 min"
+   }
+  },
+  {
+   "narration": "Then you drop into deep sleep, also called slow wave sleep. Your body temperature and heart rate fall, and your brain uses much less energy.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "body",
+    "organ": "heart",
+    "label": "Heart rate falls in deep sleep"
+   }
+  },
+  {
+   "narration": "That matters, because when you are awake and resting, your brain is responsible for about twenty percent of your body's energy use.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "big_number",
+    "title": "Your brain's energy share",
+    "value": "20",
+    "suffix": "%",
+    "label": "of the body's energy, when awake and resting"
+   }
+  },
+  {
+   "narration": "During deep sleep, quieter parts of the brain refill their supply of ATP, the molecule your cells use to store and move energy. Think of it as recharging the battery.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "scene",
+    "title": "Recharging",
+    "actors": [
+     {
+      "actor": "moon",
+      "label": "Deep sleep"
+     },
+     {
+      "actor": "energy",
+      "label": "ATP"
+     },
+     {
+      "actor": "brain",
+      "action": "spark",
+      "label": "Brain"
+     }
+    ],
+    "motion": "travel"
+   }
+  },
+  {
+   "narration": "Now here is the part that surprised scientists. Your brain has its own cleaning system, called the glymphatic system. Its job is to remove metabolic waste.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "body",
+    "organ": "brain",
+    "label": "Glymphatic system removes waste"
+   }
+  },
+  {
+   "narration": "During slow wave sleep, this clearance speeds up. The spaces between brain cells expand and contract, washing away the leftovers of a full day of thinking.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "particles",
+    "label": "Washing out waste",
+    "from": "Brain fluid",
+    "to": "Brain cells",
+    "particle": "Waste",
+    "mode": "flow"
+   }
+  },
+  {
+   "narration": "Researchers think this cleaning, including the removal of a protein called amyloid, may be one of the core reasons we sleep at all.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "story",
+    "setting": "clinic",
+    "characters": [
+     {
+      "who": "scientist",
+      "action": "talk",
+      "talking": true
+     },
+     {
+      "who": "you",
+      "action": "think"
+     }
+    ],
+    "thought": "brain"
+   }
+  },
+  {
+   "narration": "Meanwhile, the rest of your body is busy too. In deep sleep, you release bursts of growth hormone.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "story",
+    "setting": "bedroom_night",
+    "characters": [
+     {
+      "who": "you",
+      "action": "sleep"
+     }
+    ],
+    "thought": "dumbbell"
+   }
+  },
+  {
+   "narration": "Most of your body's systems switch into building mode. Sleep helps restore your immune system, your nervous system, your bones and your muscles.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "story",
+    "setting": "gym",
+    "characters": [
+     {
+      "who": "athlete",
+      "action": "exercise"
+     }
+    ],
+    "sign": "Repair mode",
+    "thought": "shield"
+   }
+  },
+  {
+   "narration": "Sleep also saves your memories. In 1924, two researchers, Jenkins and Dallenbach, showed that people remembered things much better after a period of sleep than after the same time spent awake.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "story",
+    "setting": "office",
+    "characters": [
+     {
+      "who": "scientist",
+      "action": "point",
+      "talking": true
+     },
+     {
+      "who": "you",
+      "action": "think"
+     }
+    ],
+    "sign": "1924"
+   }
+  },
+  {
+   "narration": "Deep sleep is believed to strengthen memories of facts and events. So the night after you study is part of studying.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "story",
+    "setting": "office",
+    "characters": [
+     {
+      "who": "you",
+      "action": "happy"
+     }
+    ],
+    "thought": "brain"
+   }
+  },
+  {
+   "narration": "Then comes REM sleep. Your brain waves turn fast, your eyes move, and most of your muscles go limp, so you do not act out your dreams.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "story",
+    "setting": "bedroom_night",
+    "characters": [
+     {
+      "who": "you",
+      "action": "sleep"
+     }
+    ],
+    "sign": "REM sleep"
+   }
+  },
+  {
+   "narration": "But when you sleep is controlled by a clock inside your brain. This circadian rhythm runs on a cycle of roughly twenty four hours.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "scene",
+    "title": "Your body clock",
+    "actors": [
+     {
+      "actor": "sun",
+      "label": "Day"
+     },
+     {
+      "actor": "clock",
+      "label": "About 24 hours"
+     },
+     {
+      "actor": "moon",
+      "label": "Night"
+     }
+    ],
+    "motion": "arrow"
+   }
+  },
+  {
+   "narration": "At night, your brain releases the hormone melatonin. Then, toward morning, cortisol levels rise and peak around the time you wake up.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "story",
+    "setting": "bedroom",
+    "characters": [
+     {
+      "who": "you",
+      "action": "yawn"
+     }
+    ],
+    "sign": "Morning: cortisol peaks",
+    "thought": "sun"
+   }
+  },
+  {
+   "narration": "Light is the clock's main clue about what time it is. Even small amounts of light at night can suppress melatonin and make you more awake.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "story",
+    "setting": "living_room",
+    "characters": [
+     {
+      "who": "you",
+      "action": "phone"
+     }
+    ],
+    "sign": "11:00 PM"
+   }
+  },
+  {
+   "narration": "Blue light has the strongest effect. That is why scientists worry that screens before bed may interfere with sleep. Your phone is telling your brain it is still daytime.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "story",
+    "setting": "bedroom_night",
+    "characters": [
+     {
+      "who": "you",
+      "action": "lie",
+      "item": "phone"
+     }
+    ]
+   }
+  },
+  {
+   "narration": "Sleeping very differently on workdays and days off can also throw your clock out of sync. Your body never quite knows when night is.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "story",
+    "setting": "office",
+    "characters": [
+     {
+      "who": "you",
+      "action": "yawn"
+     }
+    ],
+    "sign": "Monday"
+   }
+  },
+  {
+   "narration": "So what happens when you keep cutting sleep short? Sleep deprivation is common. It affects about one third of the population.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "story",
+    "setting": "street",
+    "characters": [
+     {
+      "who": "you",
+      "action": "yawn"
+     },
+     {
+      "who": "office",
+      "action": "yawn"
+     },
+     {
+      "who": "woman",
+      "action": "yawn"
+     }
+    ],
+    "sign": "1 in 3 people"
+   }
+  },
+  {
+   "narration": "In the short term, it brings poor focus, anxiety and irritability. You feel foggy, and small things make you snap.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "story",
+    "setting": "office",
+    "characters": [
+     {
+      "who": "you",
+      "action": "stressed"
+     },
+     {
+      "who": "friend",
+      "action": "shrug"
+     }
+    ]
+   }
+  },
+  {
+   "narration": "In the long term, too little sleep has been linked to weight gain, high blood pressure, diabetes, depression, heart disease and strokes.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "story",
+    "setting": "clinic",
+    "characters": [
+     {
+      "who": "doctor",
+      "action": "talk",
+      "talking": true
+     },
+     {
+      "who": "you",
+      "action": "idle",
+      "expression": "worried"
+     }
+    ]
+   }
+  },
+  {
+   "narration": "So how much is enough? The US National Sleep Foundation recommends that adults aim for seven hours a night. Children and teenagers need even more.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "big_number",
+    "title": "Sleep goal for adults",
+    "value": "7",
+    "suffix": "+ hours",
+    "label": "per night"
+   }
+  },
+  {
+   "narration": "Remember the cycles: four to six rounds of ninety minutes each. Cut the night short and you lose the last ones, which hold a lot of your REM sleep.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "compare",
+    "title": "Five hours vs eight hours",
+    "left": {
+     "title": "5 hours",
+     "text": "Fewer full cycles, less REM sleep"
+    },
+    "right": {
+     "title": "8 hours",
+     "text": "Room for four to six full cycles"
+    }
+   }
+  },
+  {
+   "narration": "So tonight, dim the lights, put the phone down a little earlier, and give your brain time to clean, repair and remember.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "story",
+    "setting": "bedroom_night",
+    "characters": [
+     {
+      "who": "you",
+      "action": "sleep"
+     }
+    ],
+    "sign": "10:30 PM"
+   }
+  },
+  {
+   "narration": "Your body does an incredible amount of work while you sleep. Subscribe to learn what's really going on inside your body.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "story",
+    "setting": "park",
+    "characters": [
+     {
+      "who": "you",
+      "action": "happy"
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -265,6 +265,6 @@ def offline_script(cfg: dict, research: Research, kind: str) -> Script:
         scenes.append(Scene(narration=chunk, visual_query=research.title, fallback_query=research.title,
                             visual=anim.validate(demo[len(scenes) % len(demo)])))
         used += len(chunk.split())
-    title = research.title + (" #Shorts" if kind == "short" else ": The Full Story")
-    return Script(kind=kind, title=title, description=f"The story of the {research.title}.",
-                  tags=[research.title, "history", "documentary"], thumbnail_text=research.title, scenes=scenes)
+    title = "OFFLINE TEST - " + research.title + (" #Shorts" if kind == "short" else "")
+    return Script(kind=kind, title=title, description=f"Offline pipeline test about {research.title}.",
+                  tags=[research.title, "health", "test"], thumbnail_text=research.title, scenes=scenes)
