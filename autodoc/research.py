@@ -22,6 +22,7 @@ class Research:
     url: str
     text: str
     sources: list[str] = field(default_factory=list)
+    articles: list[str] = field(default_factory=list)   # Wikipedia titles used (good image-search fallbacks)
 
 
 def polite_get(url: str, params: dict | None = None, tries: int = 4) -> requests.Response:
@@ -62,24 +63,61 @@ def resolve_title(topic: str) -> str | None:
     return hits[0]["title"] if hits else None
 
 
-def fetch(topic: str, max_chars: int = 14000) -> Research:
-    title = resolve_title(topic)
+def _article(name: str, max_chars: int) -> tuple[str, str, str]:
+    title = resolve_title(name)
     if not title:
-        raise ValueError(f"No Wikipedia article found for {topic!r}")
+        raise ValueError(f"No Wikipedia article found for {name!r}")
     data = _get({"action": "query", "prop": "extracts|info", "explaintext": 1, "redirects": 1,
                  "inprop": "url", "titles": title})
     page = data["query"]["pages"][0]
     text = clean_extract(page.get("extract", ""))
     if len(text) > max_chars:
         text = text[:max_chars].rsplit("\n", 1)[0]
-    log.info("Research: %s (%d chars)", page["title"], len(text))
-    return Research(topic=topic, title=page["title"], url=page["fullurl"], text=text, sources=[page["fullurl"]])
+    return page["title"], page["fullurl"], text
+
+
+def parse_topic(line: str) -> tuple[str, list[str]]:
+    """'Question title | Article 1; Article 2' -> (title, articles). A bare line is its own article."""
+    if "|" in line:
+        title, arts = line.split("|", 1)
+        articles = [a.strip() for a in arts.split(";") if a.strip()]
+        return title.strip(), articles or [title.strip()]
+    return line.strip(), [line.strip()]
+
+
+def fetch(topic: str, max_chars: int = 14000) -> Research:
+    """Research a topic line. Several articles share the character budget (the first gets the most)."""
+    title, names = parse_topic(topic)
+    if len(names) == 1:
+        budgets = [max_chars]
+    else:
+        first = int(max_chars * 0.4)
+        budgets = [first] + [int((max_chars - first) / (len(names) - 1))] * (len(names) - 1)
+    parts, urls, found = [], [], []
+    for name, budget in zip(names, budgets):
+        try:
+            t, url, text = _article(name, budget)
+        except Exception as e:  # noqa: BLE001 - one missing article should not sink the topic
+            log.warning("Research: skipping %r: %s", name, e)
+            continue
+        if t in found:
+            continue
+        found.append(t)
+        urls.append(url)
+        parts.append(f"# {t}\n{text}" if len(names) > 1 else text)
+    if not parts:
+        raise ValueError(f"No Wikipedia articles found for {topic!r}")
+    text = "\n\n".join(parts)
+    if len(names) == 1:
+        title = found[0]
+    log.info("Research: %s (%d chars from %d article(s))", title, len(text), len(found))
+    return Research(topic=topic, title=title, url=urls[0], text=text, sources=urls, articles=found)
 
 
 def offline_fixture(topic: str = "Tunguska event") -> Research:
     text = (ROOT / "tests" / "fixtures" / "tunguska.txt").read_text(encoding="utf-8")
     url = "https://en.wikipedia.org/wiki/Tunguska_event"
-    return Research(topic=topic, title="Tunguska event", url=url, text=text, sources=[url])
+    return Research(topic=topic, title="Tunguska event", url=url, text=text, sources=[url], articles=["Tunguska event"])
 
 
 def on_this_day(date: dt.date | None = None) -> list[str]:

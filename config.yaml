@@ -1,17 +1,41 @@
 # ─────────────────────────────────────────────────────────────
-#  Automated documentary channel config
+#  Automated health-explainer channel config
 #  Every service used here is free. See docs/MATH.md for the numbers.
 # ─────────────────────────────────────────────────────────────
 
 channel:
-  name: "Forgotten Files"                     # change to your channel's name
-  niche: "true, little-known stories from history and science"
+  name: "Inside Your Body"                    # change to your channel's name
+  niche: "health and human-body science: what really happens inside your body, explained simply"
   language: en
   narrator_style: >
-    Calm, curious, authoritative documentary narrator. Vivid but precise.
-    Never sensational, never invents facts, never uses filler like
+    Warm, curious, clear science explainer. Talks to the viewer as "you".
+    Makes biology vivid with everyday comparisons, but stays precise.
+    Never sensational, never fear-mongering, never uses filler like
     "in this video" or "let's dive in".
-  call_to_action: "Subscribe for more forgotten stories."
+  extra_rules: >
+    This is a HEALTH channel. Educational only: never give personal medical advice,
+    diagnoses, dosages or treatment instructions, and never promise cures. When the
+    source mentions risks, state them calmly and accurately. Where it is natural,
+    suggest talking to a doctor or other health professional.
+  long_structure: |
+    1. Cold open (2-3 sentences): a relatable everyday moment, then the question.
+    2. Step by step, what happens inside the body, in time order where possible
+       (seconds, minutes, hours, days), naming the organs, hormones and cells involved
+       and explaining each one simply.
+    3. Surprising facts and common myths that the SOURCE addresses.
+    4. What this means in everyday life: general, evidence-based takeaways only.
+    5. A short close, then exactly once: "{cta}"
+  short_structure: |
+    - Sentence 1 is the hook: the single most surprising fact, under 12 words.
+    - Then 3-5 fast sentences that pay it off, step by step inside the body.
+    - End with a one-line takeaway or open question.
+  visual_hint: >
+    an anatomy illustration, medical diagram, molecule, microscope image or real photo
+    (e.g. "human pancreas", "insulin molecule", "blood glucose meter", "red blood cells")
+  call_to_action: "Subscribe to learn what's really going on inside your body."
+  disclaimer: "Educational content only, not medical advice. Talk to a doctor about your own health."
+  hashtags: "#health #science #humanbody"
+  topic_discovery: llm          # when topics.txt runs out: llm (AI suggests new questions) | onthisday
 
 schedule:
   # On these days the run makes 1 long video plus 1 Short teaser from the same topic.
@@ -53,11 +77,11 @@ formats:
 tts:
   engine: edge                 # edge (free neural voices, no key) | piper (offline) | espeak
   fallback: piper              # used automatically if edge fails
-  edge_voice: en-GB-RyanNeural
-  edge_rate: "-4%"
-  piper_voice: en_GB-alan-medium
+  edge_voice: en-US-AndrewNeural  # warm, confident. Others: en-US-AvaNeural, en-US-BrianNeural, en-GB-RyanNeural
+  edge_rate: "-8%"
+  piper_voice: en_US-ryan-high
   piper_length_scale: 1.0
-  words_per_minute: 150        # planning estimate; real durations are measured
+  words_per_minute: 165        # planning estimate (Andrew at -8%); real durations are measured
   scene_pause: 0.35            # seconds of breathing room between scenes
 
 visuals:

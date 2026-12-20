@@ -80,16 +80,20 @@ class ImageFinder:
     def _wikimedia(self, query: str) -> list[dict]:
         r = self._get("https://commons.wikimedia.org/w/api.php", params={
             "action": "query", "format": "json", "formatversion": 2, "generator": "search",
-            "gsrsearch": f"{query} filetype:bitmap", "gsrnamespace": 6, "gsrlimit": 20,
+            "gsrsearch": f"{query} filetype:bitmap|drawing", "gsrnamespace": 6, "gsrlimit": 20,
             "prop": "imageinfo", "iiprop": "url|size|mime|extmetadata", "iiurlwidth": 1920})
         out = []
         for p in sorted(r.json().get("query", {}).get("pages", []), key=lambda p: p.get("index", 99)):
             ii = (p.get("imageinfo") or [{}])[0]
-            if ii.get("mime") not in ("image/jpeg", "image/png"):
+            mime = ii.get("mime")
+            # SVG diagrams (anatomy, molecules) come back as PNG renders via thumburl.
+            if mime not in ("image/jpeg", "image/png") and not (mime == "image/svg+xml" and ii.get("thumburl")):
                 continue
             meta = ii.get("extmetadata", {})
-            out.append({"url": ii.get("thumburl") or ii.get("url"), "width": ii.get("width", 0),
-                        "height": ii.get("height", 0),
+            w, h = ii.get("width", 0), ii.get("height", 0)
+            if mime == "image/svg+xml":   # vector: renders at any size
+                w, h = ii.get("thumbwidth", 1920), ii.get("thumbheight", 1080)
+            out.append({"url": ii.get("thumburl") or ii.get("url"), "width": w, "height": h,
                         "license": license_class(meta.get("LicenseShortName", {}).get("value", "")),
                         "author": strip_html(meta.get("Artist", {}).get("value", ""))[:80],
                         "title": p["title"].removeprefix("File:").rsplit(".", 1)[0][:80],

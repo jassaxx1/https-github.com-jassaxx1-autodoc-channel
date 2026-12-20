@@ -45,27 +45,36 @@ def word_budget(cfg: dict, kind: str) -> int:
     return int(cfg["formats"][kind]["target_seconds"] / 60 * cfg["tts"]["words_per_minute"])
 
 
-SYSTEM = """You are the head writer of the YouTube documentary channel "{name}" ({niche}).
+SYSTEM = """You are the head writer of the YouTube channel "{name}" ({niche}).
 Narrator style: {style}
 HARD RULES:
-- Use ONLY facts stated in the SOURCE. Never invent names, dates, numbers, quotes or causes.
-- If the source hedges ("estimated", "thought to"), the script hedges too.
+- Use ONLY facts stated in the SOURCE. Never invent names, dates, numbers, quotes, studies or causes.
+- If the source hedges ("may", "estimated", "thought to"), the script hedges too.
 - Write for the ear: short sentences, concrete images, no lists, no headings, no emojis.
-- Respond with a single JSON object and nothing else."""
+{extra_rules}- Respond with a single JSON object and nothing else."""
 
-LONG_PROMPT = """Write a {words}-word narrated documentary script (about {minutes:.1f} minutes) about: {title}
-
-Structure:
-1. Cold open (2-3 sentences): the most striking moment or question. No greeting, no channel intro.
+DEFAULT_LONG_STRUCTURE = """1. Cold open (2-3 sentences): the most striking moment or question. No greeting, no channel intro.
 2. Context: where, when, who.
 3. The story told in chronological order, building tension.
 4. What we know now / the explanation, including honest uncertainty.
-5. A reflective close, then exactly once: "{cta}"
+5. A reflective close, then exactly once: "{cta}".
+"""
+
+DEFAULT_SHORT_STRUCTURE = """- Sentence 1 is the hook: the single most surprising fact, stated in under 12 words.
+- Then 3-5 fast sentences that pay it off with concrete detail.
+- End with a one-line twist or open question."""
+
+DEFAULT_VISUAL_HINT = 'a REAL photo, painting, map or document (e.g. "Leonid Kulik 1927", "Siberian taiga forest")'
+
+LONG_PROMPT = """Write a {words}-word narrated script (about {minutes:.1f} minutes) about: {title}
+No greeting, no channel intro, no "in this video".
+
+Structure:
+{structure}
 
 Split the narration into {scenes} scenes of 1-3 sentences (25-45 words each). Each scene gets ONE image.
-For every scene give "visual_query": 2-5 words to search Wikimedia Commons for a REAL photo, painting,
-map or document (proper nouns, places, objects, eras; e.g. "Leonid Kulik 1927", "Siberian taiga forest").
-Also give "fallback_query": a broader query in case the first finds nothing.
+For every scene give "visual_query": 2-5 words to search Wikimedia Commons for {visual_hint}.
+Use concrete nouns that an image would be titled with. Also give "fallback_query": a broader query.
 
 JSON shape:
 {{"title": "max 70 chars, curiosity-driven but truthful",
@@ -79,10 +88,8 @@ SOURCE ({source_title}):
 
 SHORT_PROMPT = """Write a YouTube Short script ({words} words, about {seconds} seconds) about: {title}
 
-- Sentence 1 is the hook: the single most surprising fact, stated in under 12 words.
-- Then 3-5 fast sentences that pay it off with concrete detail.
-- End with a one-line twist or open question. {teaser}
-- 5-7 scenes, one sentence each. "visual_query" = 2-5 words for a real Wikimedia Commons image.
+{structure} {teaser}
+- 5-7 scenes, one sentence each. "visual_query" = 2-5 words to search Wikimedia Commons for {visual_hint}.
 
 JSON shape:
 {{"title": "max 60 chars, ends with #Shorts",
@@ -111,7 +118,9 @@ SOURCE:
 
 def _system(cfg: dict) -> str:
     ch = cfg["channel"]
-    return SYSTEM.format(name=ch["name"], niche=ch["niche"], style=ch["narrator_style"].strip())
+    extra = " ".join((ch.get("extra_rules") or "").split())
+    return SYSTEM.format(name=ch["name"], niche=ch["niche"], style=" ".join(ch["narrator_style"].split()),
+                         extra_rules=f"- {extra}\n" if extra else "")
 
 
 def _to_script(kind: str, data: dict) -> Script:
@@ -131,13 +140,20 @@ def write(llm: LLM, cfg: dict, research: Research, kind: str, teaser: bool = Fal
     words = word_budget(cfg, kind)
     fmt = cfg["formats"][kind]
     if kind == "long":
+        ch = cfg["channel"]
+        hint = " ".join((ch.get("visual_hint") or DEFAULT_VISUAL_HINT).split())
         prompt = LONG_PROMPT.format(words=words, minutes=fmt["target_seconds"] / 60, title=research.title,
-                                    cta=cfg["channel"]["call_to_action"], scenes=max(12, words // 38),
-                                    source_title=research.title, source=research.text)
+                                    structure=(ch.get("long_structure") or DEFAULT_LONG_STRUCTURE).strip().replace("{cta}", ch["call_to_action"]),
+                                    scenes=max(12, words // 38), visual_hint=hint,
+                                    source_title=", ".join(research.articles) or research.title, source=research.text)
     else:
+        ch = cfg["channel"]
+        hint = " ".join((ch.get("visual_hint") or DEFAULT_VISUAL_HINT).split())
         prompt = SHORT_PROMPT.format(words=words, seconds=fmt["target_seconds"], title=research.title,
-                                     teaser='Then: "Full story on the channel."' if teaser else "",
-                                     source_title=research.title, source=research.text)
+                                     structure=(ch.get("short_structure") or DEFAULT_SHORT_STRUCTURE).strip(),
+                                     teaser='Last line: "Full video on the channel."' if teaser else "",
+                                     visual_hint=hint,
+                                     source_title=", ".join(research.articles) or research.title, source=research.text)
     script = _to_script(kind, llm.json(_system(cfg), prompt))
     if script.words > words * 1.3:  # one retry if it ran badly long
         log.info("Script too long (%d words, budget %d); asking for a tighter version", script.words, words)

@@ -73,7 +73,7 @@ def produce(cfg: dict, script: scripting.Script, res: research.Research, workdir
     finder = ImageFinder(cfg, workdir) if not getattr(cfg, "_offline", False) else None
     found = [finder.find([sc.visual_query, sc.fallback_query]) if finder else None for sc in scenes]
     if finder and not any(found):
-        found[0] = finder.find([res.title])
+        found[0] = finder.find(res.articles or [res.title])
     visuals = []
     for i, v in enumerate(found):
         if v is None:
@@ -123,9 +123,15 @@ def produce(cfg: dict, script: scripting.Script, res: research.Research, workdir
     desc += "Sources:\n" + "\n".join(f"• {s}" for s in res.sources) + "\n\n"
     if credits:
         desc += "Images (free licences, used with thanks):\n" + "\n".join(f"• {c}" for c in credits) + "\n\n"
-    desc += f"Narration: synthetic voice. Music: generated. {cfg['channel']['call_to_action']}\n"
+    ch = cfg["channel"]
+    if ch.get("disclaimer"):
+        desc += ch["disclaimer"] + "\n"
+    desc += f"Narration: synthetic voice. Music: generated. {ch['call_to_action']}\n"
+    tags_line = ch.get("hashtags", "")
     if kind == "short":
-        desc += "\n#Shorts #history #documentary"
+        tags_line = ("#Shorts " + tags_line).strip()
+    if tags_line:
+        desc += "\n" + tags_line
     length = duration(video)
     meta = {"kind": kind, "title": script.title, "description": desc, "tags": script.tags,
             "video": str(video), "thumbnail": str(thumb), "srt": str(srt), "seconds": round(length, 1),

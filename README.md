@@ -1,12 +1,12 @@
-# Automated documentary channel (free tools only)
+# Automated health-explainer channel (free tools only)
 
-A GitHub Actions bot that researches, writes, fact-checks, narrates, edits and uploads history and science documentaries: **long videos under 10 minutes** plus **YouTube Shorts**, at **$0 a month**.
+A GitHub Actions bot that researches, writes, fact-checks, narrates, edits and uploads health and human-body explainers ("What happens in your body after you eat sugar?"): **long videos under 10 minutes** plus **YouTube Shorts**, at **$0 a month**.
 
 ```
-topics.txt / Wikipedia "On this day"
+topics.txt (40 health questions) / AI-suggested new topics
         │
         ▼
- Research ── Wikipedia article (sources linked in every description)
+ Research ── 2-4 Wikipedia articles per topic (all linked in every description)
         │
         ▼
  Script ──── free LLM (Google Gemini → Groq fallback), grounded only in the source
@@ -70,7 +70,8 @@ topics.txt      your topic backlog
 YouTube demonetizes "inauthentic" (mass-produced, repetitive) content, and a fully hands-off channel is the classic way to get hit. This setup is built to avoid that:
 
 - **Human approval is built in.** Uploads are private until you publish them, and `REVIEW.md` shows the script and every claim the fact-checker corrected.
-- **Real archival images and sourced facts**, not stock-footage filler or invented claims.
+- **Sourced facts and real diagrams/photos**, not stock-footage filler or invented claims. Every description carries a not-medical-advice disclaimer.
+- **Health topics get extra scrutiny on YouTube.** The script rules forbid personal medical advice, dosages and cure claims; keep reviewing before you publish.
 - **Vary the output.** Rotate voices and music, add your own intro or opinion lines to scripts now and then, and respond to comments.
 - **Disclosure.** Set `upload.synthetic_media: true` if you ever add realistic AI-generated imagery. Archival photos with a synthetic narrator don't need it.
 

@@ -24,7 +24,10 @@ def save_state(state: dict) -> None:
 
 
 def used_topics(state: dict) -> set[str]:
-    return {v["topic"].lower() for v in state["videos"]} | {v.get("article", "").lower() for v in state["videos"]}
+    out = set()
+    for v in state["videos"]:
+        out |= {v["topic"].lower(), v.get("article", "").lower(), research.parse_topic(v["topic"])[0].lower()}
+    return out
 
 
 def backlog() -> list[str]:
@@ -34,23 +37,45 @@ def backlog() -> list[str]:
             if ln.strip() and not ln.lstrip().startswith("#")]
 
 
+def brainstorm(llm: LLM, cfg: dict, state: dict, n: int = 10) -> list[str]:
+    """Ask the LLM for fresh topic lines ('Question | Article; Article') in the channel's niche."""
+    done = [v.get("title") or v["topic"] for v in state["videos"]][-80:]
+    data = llm.json(
+        "You plan videos for a YouTube channel. JSON only.",
+        f"Channel niche: {cfg['channel']['niche']}.\n"
+        f"Suggest {n} NEW video topics as viewer questions people actually search for "
+        f"(e.g. 'What Happens in Your Body After You Eat Sugar'). Prefer everyday, curiosity-driven, "
+        f"evergreen subjects with well-established science. Avoid anything graphic, political, "
+        f"fringe, or that would need personal medical advice.\n"
+        f"For each, list 2-4 English Wikipedia article titles that together explain it.\n"
+        f'Return {{"topics": [{{"title": "...", "articles": ["...", "..."]}}]}}\n\n'
+        f"Already covered (do not repeat or closely paraphrase):\n" + "\n".join(done))
+    out = []
+    for t in data.get("topics", []):
+        title, arts = (t.get("title") or "").strip(), [a.strip() for a in t.get("articles", []) if a.strip()]
+        if title and arts:
+            out.append(f"{title} | {'; '.join(arts[:4])}")
+    log.info("Brainstormed %d new topics", len(out))
+    return out
+
+
 def pick(llm: LLM, cfg: dict, state: dict, min_chars: int = 3500) -> research.Research:
-    """Return research for the first suitable unused topic."""
+    """Return research for the first suitable unused topic: backlog first, then automatic discovery."""
     used = used_topics(state)
-    candidates = [t for t in backlog() if t.lower() not in used]
-    if not candidates:
-        log.info("Backlog empty; using Wikipedia 'On this day'")
-        otd = [t for t in research.on_this_day() if t.lower() not in used]
-        if otd and not llm.offline:
+    candidates = [t for t in backlog() if research.parse_topic(t)[0].lower() not in used and t.lower() not in used]
+    if not candidates and not llm.offline:
+        if cfg["channel"].get("topic_discovery", "llm") == "llm":
+            log.info("Backlog empty; asking the AI for new topics")
+            candidates = [t for t in brainstorm(llm, cfg, state) if research.parse_topic(t)[0].lower() not in used]
+        else:
+            log.info("Backlog empty; using Wikipedia 'On this day'")
+            otd = [t for t in research.on_this_day() if t.lower() not in used]
             ranked = llm.json(
                 "You pick topics for a documentary YouTube channel. JSON only.",
                 f"Channel niche: {cfg['channel']['niche']}.\nFrom these Wikipedia articles, rank the 5 that would make "
-                f"the most gripping, story-driven 7-minute documentary (a person, event or mystery with a clear arc; "
-                f"avoid lists, generic places, sports seasons and anything graphic or politically divisive).\n"
-                f'Return {{"topics": ["exact title", ...]}}\n\n' + "\n".join(otd[:40]))
+                f"the most gripping, story-driven documentary.\n"
+                f'Return {{"topics": ["exact title", ...]}}\n\n' + "\n".join(otd[:40])) if otd else {}
             candidates = [t for t in ranked.get("topics", []) if t in otd] + otd
-        else:
-            candidates = otd
     for topic in candidates[:12]:
         try:
             r = research.fetch(topic, cfg["llm"]["max_source_chars"])
@@ -60,7 +85,7 @@ def pick(llm: LLM, cfg: dict, state: dict, min_chars: int = 3500) -> research.Re
         if r.title.lower() in used:
             continue
         if len(r.text) < min_chars:
-            log.info("Skipping %r: article too short for a documentary (%d chars)", topic, len(r.text))
+            log.info("Skipping %r: not enough source material (%d chars)", topic, len(r.text))
             continue
         return r
     raise RuntimeError("No usable topic found. Add topics to topics.txt.")

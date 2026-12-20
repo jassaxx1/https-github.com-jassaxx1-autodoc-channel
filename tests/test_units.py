@@ -88,3 +88,17 @@ def test_script_roundtrip():
     s = script.offline_script(cfg, research.offline_fixture(), "long")
     again = script.from_dict(s.to_dict())
     assert again.kind == "long" and [x.narration for x in again.scenes] == [x.narration for x in s.scenes]
+
+
+def test_parse_topic_lines():
+    assert research.parse_topic("What Caffeine Does | Caffeine; Adenosine ") == ("What Caffeine Does", ["Caffeine", "Adenosine"])
+    assert research.parse_topic("Tunguska event") == ("Tunguska event", ["Tunguska event"])
+
+
+def test_health_backlog_is_well_formed():
+    from autodoc import topics
+    lines = topics.backlog()
+    assert len(lines) >= 30
+    for ln in lines:
+        title, arts = research.parse_topic(ln)
+        assert title and 1 <= len(arts) <= 5
