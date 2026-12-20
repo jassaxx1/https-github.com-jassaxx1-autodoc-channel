@@ -7,6 +7,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import requests
@@ -32,8 +33,17 @@ def _edge(text: str, out: Path, cfg: dict) -> None:
 
     mp3 = out.with_suffix(".mp3")
     proxy = os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy")
-    comm = edge_tts.Communicate(text, cfg["edge_voice"], rate=cfg.get("edge_rate", "+0%"), proxy=proxy)
-    asyncio.run(comm.save(str(mp3)))
+    # The free Edge service sometimes drops a connection; retry before giving up on the voice.
+    for attempt in range(4):
+        try:
+            comm = edge_tts.Communicate(text, cfg["edge_voice"], rate=cfg.get("edge_rate", "+0%"), proxy=proxy)
+            asyncio.run(comm.save(str(mp3)))
+            break
+        except Exception as e:  # noqa: BLE001
+            if attempt == 3:
+                raise
+            log.info("Edge TTS hiccup (%s); retrying in %ss", str(e)[:80], 3 * (attempt + 1) ** 2)
+            time.sleep(3 * (attempt + 1) ** 2)
     _to_wav(mp3, out)
     mp3.unlink(missing_ok=True)
 

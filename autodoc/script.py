@@ -158,6 +158,13 @@ def write(llm: LLM, cfg: dict, research: Research, kind: str, teaser: bool = Fal
     if script.words > words * 1.3:  # one retry if it ran badly long
         log.info("Script too long (%d words, budget %d); asking for a tighter version", script.words, words)
         script = _to_script(kind, llm.json(_system(cfg), prompt + f"\n\nIMPORTANT: your last draft had {script.words} words. Stay under {words}."))
+    elif kind == "long" and script.words < words * 0.75:  # too short for the target length
+        log.info("Script too short (%d words, target %d); asking for a fuller version", script.words, words)
+        longer = _to_script(kind, llm.json(_system(cfg), prompt + (
+            f"\n\nIMPORTANT: your last draft had only {script.words} words. Write the FULL {words} words: "
+            f"go deeper into each step, with more scenes, still using only facts from the SOURCE.")))
+        if longer.words > script.words:
+            script = longer
     if kind == "short" and "#shorts" not in script.title.lower():
         script.title = (script.title[:90] + " #Shorts").strip()
     log.info("%s script: %d scenes, %d words", kind, len(script.scenes), script.words)

@@ -58,6 +58,11 @@ def clean_extract(text: str) -> str:
 
 
 def resolve_title(topic: str) -> str | None:
+    """Exact title (following redirects) first, then full-text search."""
+    data = _get({"action": "query", "titles": topic, "redirects": 1})
+    pages = data.get("query", {}).get("pages", [])
+    if pages and not pages[0].get("missing") and not pages[0].get("invalid"):
+        return pages[0]["title"]
     data = _get({"action": "query", "list": "search", "srsearch": topic, "srlimit": 1})
     hits = data.get("query", {}).get("search", [])
     return hits[0]["title"] if hits else None
