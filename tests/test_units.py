@@ -102,3 +102,27 @@ def test_health_backlog_is_well_formed():
     for ln in lines:
         title, arts = research.parse_topic(ln)
         assert title and 1 <= len(arts) <= 5
+
+
+def test_anim_validate_and_render(tmp_path):
+    from autodoc import anim
+    assert anim.validate({"type": "nope"}) is None
+    assert anim.validate({"type": "flow", "nodes": ["one"]}) is None          # needs 2+
+    assert anim.validate({"type": "body", "organ": "gut"})["organ"] == "intestines"
+    assert anim.validate({"type": "big_number", "value": "about 70%"})["value"] == 70
+    specs = [
+        {"type": "title", "text": "Hello"},
+        {"type": "big_number", "value": "70", "suffix": "g", "label": "x"},
+        {"type": "timeline", "steps": [{"time": "0", "label": "a"}, {"time": "1", "label": "b"}]},
+        {"type": "flow", "nodes": ["A", "B", "C"]},
+        {"type": "chart", "shape": "wave"},
+        {"type": "body", "organ": "blood", "label": "x"},
+        {"type": "particles", "from": "A", "to": "B", "particle": "c"},
+        {"type": "compare", "left": {"text": "a"}, "right": {"text": "b"}},
+        {"type": "list", "items": ["a", "b"]},
+    ]
+    for i, sp in enumerate(specs):
+        v = anim.validate(sp)
+        assert v, sp
+        for size in ((320, 180), (180, 320)):
+            anim.still(v, size, 2.0, str(tmp_path / f"{i}_{size[0]}.png"))

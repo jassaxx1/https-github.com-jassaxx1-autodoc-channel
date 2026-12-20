@@ -10,7 +10,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import audio, captions, render, research, script as scripting, thumbnail, topics, upload
+from . import anim, audio, captions, render, research, script as scripting, thumbnail, topics, upload
 from .llm import LLM
 from .tts import Narrator
 from .util import ROOT, duration, load_config, log, run, slugify, write_json
@@ -68,24 +68,36 @@ def produce(cfg: dict, script: scripting.Script, res: research.Research, workdir
     scene_durs = [d + pause for _, d in voiced]
     t_voice = time.time()
 
-    # 2. Visuals. Pass 1: a licensed image per scene. Pass 2: fill gaps with the nearest real image
-    #    (it gets a different camera move); a plain title card only if nothing was found at all.
+    # 2. Visuals. Animated scenes are drawn in code. Image scenes, pass 1: a licensed image each;
+    #    pass 2: fill gaps with the nearest real image (it gets a different camera move), or a title animation.
+    specs = [sc.visual for sc in scenes]
     finder = ImageFinder(cfg, workdir) if not getattr(cfg, "_offline", False) else None
-    found = [finder.find([sc.visual_query, sc.fallback_query]) if finder else None for sc in scenes]
-    if finder and not any(found):
-        found[0] = finder.find(res.articles or [res.title])
-    visuals = []
-    for i, v in enumerate(found):
+    found = [None if specs[i] else (finder.find([sc.visual_query, sc.fallback_query]) if finder else None)
+             for i, sc in enumerate(scenes)]
+    image_idx = [i for i, sp in enumerate(specs) if not sp]
+    if finder and image_idx and not any(found):
+        found[image_idx[0]] = finder.find(res.articles or [res.title])
+    visuals = []          # Visual for image scenes, None for animated ones
+    items = []            # what render_segments draws: framed image path or animation spec
+    for i, sc in enumerate(scenes):
+        if specs[i]:
+            visuals.append(None)
+            items.append(specs[i])
+            continue
+        v = found[i]
         if v is None:
+            prev = visuals[-1] if visuals else None
             near = sorted((j for j, x in enumerate(found) if x), key=lambda j: (abs(j - i), j))
-            near = [j for j in near if not visuals or found[j] is not visuals[-1]] or near
-            v = found[near[0]] if near else title_card(res.title, work / f"card_{i:03d}.jpg", size, res.title)
-        visuals.append(v)
-    framed = []
-    for i, v in enumerate(visuals):
+            near = [j for j in near if found[j] is not prev] or near
+            v = found[near[0]] if near else None
+        if v is None:
+            visuals.append(None)
+            items.append({"type": "title", "text": res.title, "subtitle": ""})
+            continue
         dst = work / f"frame_{i:03d}.jpg"
         frame_image(v.path, dst, size)
-        framed.append(dst)
+        visuals.append(v)
+        items.append(dst)
     t_vis = time.time()
 
     # 3. Captions, narration bed, music.
@@ -107,7 +119,7 @@ def produce(cfg: dict, script: scripting.Script, res: research.Research, workdir
     # 4. Render.
     xf = cfg["visuals"]["crossfade"]
     seg_lengths = [d + xf for d in scene_durs[:-1]] + [scene_durs[-1] + TAIL]
-    segments = render.render_segments(framed, seg_lengths, size, fmt["fps"], work)
+    segments = render.render_segments(items, seg_lengths, size, fmt["fps"], work)
     t_seg = time.time()
     video = workdir / f"{kind}.mp4"
     render.assemble(segments, scene_durs, narration, music, ass, video, cfg, fmt, TAIL)
@@ -115,10 +127,18 @@ def produce(cfg: dict, script: scripting.Script, res: research.Research, workdir
 
     # 5. Thumbnail and metadata.
     thumb = workdir / f"{kind}_thumbnail.jpg"
-    best = next((v for v in visuals if v.license != "generated"), None)
-    bg = best.path if best else title_card("", work / "thumb_bg.jpg", (1280, 720), res.title).path
+    real = [v for v in visuals if v and v.license != "generated"]
+    if real:
+        bg = real[0].path
+    else:   # no photo: use a frame of the most visual animation
+        pick = next((sp for sp in specs if sp and sp["type"] in ("body", "particles", "flow", "chart")), None)
+        bg = work / "thumb_bg.png"
+        if pick:
+            anim.still(pick, (1280, 720), 5.0, str(bg), seconds=6)
+        else:
+            bg = title_card("", work / "thumb_bg.jpg", (1280, 720), res.title).path
     thumbnail.make(bg, script.thumbnail_text or res.title, thumb)
-    credits = sorted({v.credit() for v in visuals if v.credit()})
+    credits = sorted({v.credit() for v in visuals if v and v.credit()})
     desc = script.description.strip() + "\n\n"
     desc += "Sources:\n" + "\n".join(f"• {s}" for s in res.sources) + "\n\n"
     if credits:
@@ -136,7 +156,8 @@ def produce(cfg: dict, script: scripting.Script, res: research.Research, workdir
     meta = {"kind": kind, "title": script.title, "description": desc, "tags": script.tags,
             "video": str(video), "thumbnail": str(thumb), "srt": str(srt), "seconds": round(length, 1),
             "words": script.words, "scenes": len(scenes), "tts_engine": engine_used,
-            "real_images": sum(v.license != "generated" for v in visuals),
+            "real_images": sum(1 for v in visuals if v and v.license != "generated"),
+            "animated_scenes": sum(1 for it in items if isinstance(it, dict)),
             "factcheck_issues": len(script.factcheck.get("issues", [])),
             "factchecked": script.factcheck.get("checked", False),
             "timings_s": {"voice": round(t_voice - t0), "visuals": round(t_vis - t_voice),
@@ -155,7 +176,7 @@ def write_report(workdir: Path, res: research.Research, metas: list[dict], scrip
     for m, s in zip(metas, scripts):
         lines += [f"## {m['kind'].title()}: {m['title']}",
                   f"- Length: {m['seconds']}s · {m['scenes']} scenes · {m['words']} words · voice: {m['tts_engine']}",
-                  f"- Real images: {m['real_images']}/{m['scenes']}",
+                  f"- Visuals: {m.get('animated_scenes', 0)} animated scenes, {m['real_images']} real images ({m['scenes']} scenes)",
                   f"- Fact-check: {'ran' if m['factchecked'] else 'NOT RUN (offline or --script)'}, {m['factcheck_issues']} claim(s) corrected",
                   f"- YouTube: {('https://youtu.be/' + m['youtube_id']) if m.get('youtube_id') else 'not uploaded'}", ""]
         for issue in s.factcheck.get("issues", []):

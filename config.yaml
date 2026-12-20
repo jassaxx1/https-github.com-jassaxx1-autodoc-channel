@@ -92,6 +92,7 @@ visuals:
   min_width: 900
   time_budget_s: 600            # max time spent finding images per video (rate limits), then reuse/cards
   crossfade: 0.5
+  animation_share: 0.55          # share of scenes drawn as 2D animations (0 = photos only)
 
 audio:
   music: generated             # generated (copyright-free synth pad) | folder (assets/music) | none

@@ -4,6 +4,7 @@ from __future__ import annotations
 import re
 from dataclasses import asdict, dataclass, field
 
+from . import anim
 from .llm import LLM
 from .research import Research
 from .util import log
@@ -14,6 +15,7 @@ class Scene:
     narration: str
     visual_query: str
     fallback_query: str = ""
+    visual: dict | None = None      # 2D animation spec (see anim.py); None = use an image
 
 
 @dataclass
@@ -35,7 +37,8 @@ class Script:
 
 
 def from_dict(d: dict) -> Script:
-    scenes = [Scene(**{k: v for k, v in sc.items() if k in ("narration", "visual_query", "fallback_query")})
+    scenes = [Scene(**{k: v for k, v in sc.items() if k in ("narration", "visual_query", "fallback_query")},
+                    visual=anim.validate(sc.get("visual")))
               for sc in d["scenes"]]
     return Script(kind=d["kind"], title=d["title"], description=d.get("description", ""), tags=d.get("tags", []),
                   thumbnail_text=d.get("thumbnail_text", ""), scenes=scenes, factcheck=d.get("factcheck", {}))
@@ -66,22 +69,39 @@ DEFAULT_SHORT_STRUCTURE = """- Sentence 1 is the hook: the single most surprisin
 
 DEFAULT_VISUAL_HINT = 'a REAL photo, painting, map or document (e.g. "Leonid Kulik 1927", "Siberian taiga forest")'
 
+ANIMATION_GUIDE = """Each scene shows EITHER a real image OR a 2D animation. Use animations for about {share}% of scenes:
+for processes, steps, mechanisms, numbers, comparisons and takeaways. Use images for real-world things
+(food, people, places, real organs/cells). Put the animation in "visual" (omit "visual" for image scenes).
+Every word or number shown on screen must come from the SOURCE. Keep on-screen text short.
+Animation types ("visual" objects):
+- {{"type":"body","organ":"brain|eyes|mouth|lungs|heart|liver|stomach|pancreas|kidneys|intestines|bladder|muscles|fat|skin|blood","label":"what it does, max 8 words"}}
+- {{"type":"flow","title":"...","nodes":["2-5 short steps, 1-2 words each"]}}
+- {{"type":"particles","label":"...","from":"e.g. Bloodstream","to":"e.g. Muscle cell","particle":"e.g. Glucose","mode":"enter|flow"}}
+- {{"type":"timeline","title":"...","steps":[{{"time":"e.g. 20 min","label":"max 5 words"}}, ... 2-5 steps]}}
+- {{"type":"chart","title":"...","shape":"rise_then_fall|rise|fall|spike_then_crash|steady|wave","x_label":"time","y_label":"e.g. blood sugar","annotation":"optional, max 6 words"}}   (shape only, no invented data)
+- {{"type":"big_number","title":"...","value":"a number from the SOURCE","suffix":"unit","label":"what it means"}}
+- {{"type":"compare","title":"...","left":{{"title":"Myth","text":"..."}},"right":{{"title":"Fact","text":"..."}}}}
+- {{"type":"list","title":"...","items":["2-4 short takeaways"]}}
+- {{"type":"title","text":"short chapter title","subtitle":"optional"}}
+Vary the types; never use the same type twice in a row."""
+
 LONG_PROMPT = """Write a {words}-word narrated script (about {minutes:.1f} minutes) about: {title}
 No greeting, no channel intro, no "in this video".
 
 Structure:
 {structure}
 
-Split the narration into {scenes} scenes of 1-3 sentences (25-45 words each). Each scene gets ONE image.
-For every scene give "visual_query": 2-5 words to search Wikimedia Commons for {visual_hint}.
-Use concrete nouns that an image would be titled with. Also give "fallback_query": a broader query.
+Split the narration into {scenes} scenes of 1-3 sentences (25-45 words each).
+{animation_guide}
+For EVERY scene (also animated ones, as a backup) give "visual_query": 2-5 words to search Wikimedia Commons
+for {visual_hint}. Use concrete nouns that an image would be titled with. Also give "fallback_query": a broader query.
 
 JSON shape:
 {{"title": "max 70 chars, curiosity-driven but truthful",
   "description": "2-3 sentence YouTube description, no hashtags",
   "tags": ["8-12 search tags"],
   "thumbnail_text": "2-4 punchy words",
-  "scenes": [{{"narration": "...", "visual_query": "...", "fallback_query": "..."}}]}}
+  "scenes": [{{"narration": "...", "visual_query": "...", "fallback_query": "...", "visual": {{...optional animation...}}}}]}}
 
 SOURCE ({source_title}):
 {source}"""
@@ -90,13 +110,14 @@ SHORT_PROMPT = """Write a YouTube Short script ({words} words, about {seconds} s
 
 {structure} {teaser}
 - 5-7 scenes, one sentence each. "visual_query" = 2-5 words to search Wikimedia Commons for {visual_hint}.
+{animation_guide}
 
 JSON shape:
 {{"title": "max 60 chars, ends with #Shorts",
   "description": "1-2 sentences",
   "tags": ["5-8 tags"],
   "thumbnail_text": "2-3 words",
-  "scenes": [{{"narration": "...", "visual_query": "...", "fallback_query": "..."}}]}}
+  "scenes": [{{"narration": "...", "visual_query": "...", "fallback_query": "...", "visual": {{...optional animation...}}}}]}}
 
 SOURCE ({source_title}):
 {source}"""
@@ -123,9 +144,14 @@ def _system(cfg: dict) -> str:
                          extra_rules=f"- {extra}\n" if extra else "")
 
 
+def _anim_guide(cfg: dict) -> str:
+    share = int(round(100 * cfg["visuals"].get("animation_share", 0.5)))
+    return ANIMATION_GUIDE.format(share=share) if share > 0 else ""
+
+
 def _to_script(kind: str, data: dict) -> Script:
     scenes = [Scene(narration=s["narration"].strip(), visual_query=s.get("visual_query", "").strip(),
-                    fallback_query=s.get("fallback_query", "").strip())
+                    fallback_query=s.get("fallback_query", "").strip(), visual=anim.validate(s.get("visual")))
               for s in data.get("scenes", []) if s.get("narration", "").strip()]
     if not scenes:
         raise ValueError("LLM returned no scenes")
@@ -144,7 +170,7 @@ def write(llm: LLM, cfg: dict, research: Research, kind: str, teaser: bool = Fal
         hint = " ".join((ch.get("visual_hint") or DEFAULT_VISUAL_HINT).split())
         prompt = LONG_PROMPT.format(words=words, minutes=fmt["target_seconds"] / 60, title=research.title,
                                     structure=(ch.get("long_structure") or DEFAULT_LONG_STRUCTURE).strip().replace("{cta}", ch["call_to_action"]),
-                                    scenes=max(12, words // 38), visual_hint=hint,
+                                    scenes=max(12, words // 38), visual_hint=hint, animation_guide=_anim_guide(cfg),
                                     source_title=", ".join(research.articles) or research.title, source=research.text)
     else:
         ch = cfg["channel"]
@@ -152,7 +178,7 @@ def write(llm: LLM, cfg: dict, research: Research, kind: str, teaser: bool = Fal
         prompt = SHORT_PROMPT.format(words=words, seconds=fmt["target_seconds"], title=research.title,
                                      structure=(ch.get("short_structure") or DEFAULT_SHORT_STRUCTURE).strip(),
                                      teaser='Last line: "Full video on the channel."' if teaser else "",
-                                     visual_hint=hint,
+                                     visual_hint=hint, animation_guide=_anim_guide(cfg),
                                      source_title=", ".join(research.articles) or research.title, source=research.text)
     script = _to_script(kind, llm.json(_system(cfg), prompt))
     if script.words > words * 1.3:  # one retry if it ran badly long
@@ -176,15 +202,19 @@ def fact_check(llm: LLM, script: Script, research: Research) -> Script:
     if llm.offline:
         script.factcheck = {"issues": [], "checked": False}
         return script
-    numbered = "\n".join(f"[{i}] {s.narration}" for i, s in enumerate(script.scenes))
+    numbered = "\n".join(f"[{i}] {s.narration}" + (f"  (ON SCREEN: {anim.visible_text(s.visual)})" if s.visual else "")
+                         for i, s in enumerate(script.scenes))
     result = llm.json("You are a meticulous fact-checker. Respond with JSON only.",
                       FACTCHECK_PROMPT.format(script=numbered, source=research.text), max_tokens=2500)
     issues = result.get("issues", []) or []
     for issue in issues:
         i = issue.get("scene")
         fixed = (issue.get("fixed_narration") or "").strip()
-        if isinstance(i, int) and 0 <= i < len(script.scenes) and fixed:
-            script.scenes[i].narration = fixed
+        if isinstance(i, int) and 0 <= i < len(script.scenes):
+            if fixed:
+                script.scenes[i].narration = fixed
+            if script.scenes[i].visual:   # on-screen text may hold the bad claim: show an image instead
+                script.scenes[i].visual = None
     script.factcheck = {"issues": issues, "checked": True}
     log.info("Fact-check (%s): %d issue(s) corrected", script.kind, len(issues))
     return script
@@ -200,7 +230,13 @@ def offline_script(cfg: dict, research: Research, kind: str) -> Script:
         chunk = " ".join(sentences[i:i + per_scene])
         if used + len(chunk.split()) > budget and scenes:
             break
-        scenes.append(Scene(narration=chunk, visual_query=research.title, fallback_query=research.title))
+        demo = [{"type": "title", "text": research.title},
+                {"type": "body", "organ": "heart", "label": "Offline test animation"},
+                {"type": "flow", "nodes": ["Source", "Script", "Voice", "Video"]},
+                {"type": "chart", "shape": "rise_then_fall", "x_label": "time"},
+                None]
+        scenes.append(Scene(narration=chunk, visual_query=research.title, fallback_query=research.title,
+                            visual=anim.validate(demo[len(scenes) % len(demo)])))
         used += len(chunk.split())
     title = research.title + (" #Shorts" if kind == "short" else ": The Full Story")
     return Script(kind=kind, title=title, description=f"The story of the {research.title}.",

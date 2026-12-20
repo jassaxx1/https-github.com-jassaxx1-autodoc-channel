@@ -62,12 +62,21 @@ def render_segment(args) -> str:
     return str(out)
 
 
-def render_segments(images: list[Path], lengths: list[float], size, fps, workdir: Path) -> list[Path]:
-    jobs = [(str(img), str(workdir / f"seg_{i:03d}.mp4"), ln, size, fps, MOTIONS[i % len(MOTIONS)])
-            for i, (img, ln) in enumerate(zip(images, lengths))]
+def _render_any(args) -> str:
+    item, out, seconds, size, fps, i = args
+    if isinstance(item, dict):
+        from . import anim
+        return anim.render_segment((item, out, seconds, size, fps, i))
+    return render_segment((str(item), out, seconds, size, fps, MOTIONS[i % len(MOTIONS)]))
+
+
+def render_segments(items: list, lengths: list[float], size, fps, workdir: Path) -> list[Path]:
+    """items: a framed image path (Ken Burns move) or an animation spec dict (2D motion graphics)."""
+    jobs = [(item, str(workdir / f"seg_{i:03d}.mp4"), ln, size, fps, i)
+            for i, (item, ln) in enumerate(zip(items, lengths))]
     workers = max(1, min(len(jobs), (os.cpu_count() or 2)))
     with ProcessPoolExecutor(max_workers=workers) as ex:
-        return [Path(p) for p in ex.map(render_segment, jobs)]
+        return [Path(p) for p in ex.map(_render_any, jobs)]
 
 
 def _escape_filter_path(p: Path) -> str:
