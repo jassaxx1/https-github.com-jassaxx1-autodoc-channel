@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 from dataclasses import asdict, dataclass, field
 
-from . import anim
+from . import actors as A, anim
 from .llm import LLM
 from .research import Research
 from .util import log
@@ -69,20 +69,25 @@ DEFAULT_SHORT_STRUCTURE = """- Sentence 1 is the hook: the single most surprisin
 
 DEFAULT_VISUAL_HINT = 'a REAL photo, painting, map or document (e.g. "Leonid Kulik 1927", "Siberian taiga forest")'
 
-ANIMATION_GUIDE = """Each scene shows EITHER a real image OR a 2D animation. Use animations for about {share}% of scenes:
-for processes, steps, mechanisms, numbers, comparisons and takeaways. Use images for real-world things
-(food, people, places, real organs/cells). Put the animation in "visual" (omit "visual" for image scenes).
+ANIMATION_GUIDE = """{mode_line}
+Think like an animated explainer channel: show cartoon characters DOING things (a person drinking coffee, a tired
+person yawning, molecules locking into receptors, a heart beating, sugar travelling to the brain).
 Every word or number shown on screen must come from the SOURCE. Keep on-screen text short.
-Animation types ("visual" objects):
+Animation types ("visual" objects). Prefer scene, person and dock (at least half of all scenes):
+- {{"type":"scene","title":"optional, max 6 words","actors":[{{"actor":"name","action":"optional","label":"1-2 words"}}, ... 1-3 actors],"motion":"arrow|travel|none","caption":"optional, max 6 words"}}
+    actors: {actors}
+    actions: person = {person_actions}; brain = pulse|spark|sleepy; cell = idle|happy|sad|eat
+    (actors appear left to right; "arrow"/"travel" animates something moving from one to the next)
+- {{"type":"person","title":"optional","action":"{person_actions}","item":"optional actor held in hand, e.g. coffee|apple|water|phone|pill|alcohol","thought":"optional actor in a thought bubble","label":"max 8 words"}}
+- {{"type":"dock","title":"...","key":"molecule that fits, e.g. Adenosine","receptor":"e.g. Adenosine receptor","blocker":"optional molecule that blocks it, e.g. Caffeine","label":"optional"}}   (lock-and-key: hormones, neurotransmitters, drugs)
 - {{"type":"body","organ":"brain|eyes|mouth|lungs|heart|liver|stomach|pancreas|kidneys|intestines|bladder|muscles|fat|skin|blood","label":"what it does, max 8 words"}}
-- {{"type":"flow","title":"...","nodes":["2-5 short steps, 1-2 words each"]}}
 - {{"type":"particles","label":"...","from":"e.g. Bloodstream","to":"e.g. Muscle cell","particle":"e.g. Glucose","mode":"enter|flow"}}
+- {{"type":"flow","title":"...","nodes":["2-5 short steps, 1-2 words each"]}}
 - {{"type":"timeline","title":"...","steps":[{{"time":"e.g. 20 min","label":"max 5 words"}}, ... 2-5 steps]}}
 - {{"type":"chart","title":"...","shape":"rise_then_fall|rise|fall|spike_then_crash|steady|wave","x_label":"time","y_label":"e.g. blood sugar","annotation":"optional, max 6 words"}}   (shape only, no invented data)
 - {{"type":"big_number","title":"...","value":"a number from the SOURCE","suffix":"unit","label":"what it means"}}
 - {{"type":"compare","title":"...","left":{{"title":"Myth","text":"..."}},"right":{{"title":"Fact","text":"..."}}}}
 - {{"type":"list","title":"...","items":["2-4 short takeaways"]}}
-- {{"type":"title","text":"short chapter title","subtitle":"optional"}}
 Vary the types; never use the same type twice in a row."""
 
 LONG_PROMPT = """Write a {words}-word narrated script (about {minutes:.1f} minutes) about: {title}
@@ -145,8 +150,16 @@ def _system(cfg: dict) -> str:
 
 
 def _anim_guide(cfg: dict) -> str:
-    share = int(round(100 * cfg["visuals"].get("animation_share", 0.5)))
-    return ANIMATION_GUIDE.format(share=share) if share > 0 else ""
+    share = int(round(100 * cfg["visuals"].get("animation_share", 1.0)))
+    if share <= 0:
+        return ""
+    if share >= 100:
+        mode = 'EVERY scene MUST have a 2D animation in "visual" (no photos are used).'
+    else:
+        mode = (f"Each scene shows EITHER a real image OR a 2D animation. Use animations for about {share}% of scenes "
+                '(put it in "visual"; omit "visual" for image scenes).')
+    return ANIMATION_GUIDE.format(mode_line=mode, actors=", ".join(A.ACTOR_NAMES),
+                                  person_actions="|".join(A.ACTIONS["person"]))
 
 
 def _to_script(kind: str, data: dict) -> Script:
@@ -230,10 +243,11 @@ def offline_script(cfg: dict, research: Research, kind: str) -> Script:
         chunk = " ".join(sentences[i:i + per_scene])
         if used + len(chunk.split()) > budget and scenes:
             break
-        demo = [{"type": "title", "text": research.title},
+        demo = [{"type": "person", "action": "drink", "item": "coffee", "label": "Offline test animation"},
+                {"type": "scene", "actors": [{"actor": "coffee"}, {"actor": "blood"}, {"actor": "brain", "action": "spark"}]},
+                {"type": "dock", "key": "Adenosine", "blocker": "Caffeine", "receptor": "Receptor"},
                 {"type": "body", "organ": "heart", "label": "Offline test animation"},
                 {"type": "flow", "nodes": ["Source", "Script", "Voice", "Video"]},
-                {"type": "chart", "shape": "rise_then_fall", "x_label": "time"},
                 None]
         scenes.append(Scene(narration=chunk, visual_query=research.title, fallback_query=research.title,
                             visual=anim.validate(demo[len(scenes) % len(demo)])))

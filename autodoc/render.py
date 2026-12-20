@@ -83,6 +83,10 @@ def _escape_filter_path(p: Path) -> str:
     return str(p).replace("\\", "/").replace(":", r"\:").replace("'", r"\'")
 
 
+# Mixed scene transitions (all built into FFmpeg's xfade); plain fades between, so it never feels busy.
+TRANSITIONS = ("fade", "smoothleft", "fade", "circleopen", "fade", "smoothup", "fade", "slideleft", "fade", "zoomin")
+
+
 def assemble(segments: list[Path], scene_durs: list[float], narration: Path, music: Path | None,
              ass: Path | None, out: Path, cfg: dict, fmt: dict, tail: float) -> None:
     """One final encode: crossfade chain + optional burned captions + ducked music + loudness normalisation."""
@@ -97,7 +101,8 @@ def assemble(segments: list[Path], scene_durs: list[float], narration: Path, mus
     t = 0.0
     for i in range(1, len(segments)):
         t += scene_durs[i - 1]
-        filters.append(f"[{last}][v{i}]xfade=transition=fade:duration={xf}:offset={t:.3f}[x{i}]")
+        tr = TRANSITIONS[i % len(TRANSITIONS)] if cfg["visuals"].get("varied_transitions", True) else "fade"
+        filters.append(f"[{last}][v{i}]xfade=transition={tr}:duration={xf}:offset={t:.3f}[x{i}]")
         last = f"x{i}"
     vchain = f"[{last}]fade=t=in:d=0.4,fade=t=out:st={total - 1.2:.3f}:d=1.2"
     if ass:

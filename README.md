@@ -18,10 +18,12 @@ topics.txt (40 health questions) / AI-suggested new topics
  Voice ───── Edge neural TTS (free) → Piper offline fallback
         │
         ▼
- Visuals ─── Wikimedia Commons + Openverse, public domain / CC0 / CC BY only, credits auto-added
-        │
+ Animation ─ every scene is a 2D cartoon animation drawn in code (cairo): characters drinking,
+        │    yawning, running; a beating heart, molecules locking into receptors, sugar
+        │    travelling to the brain... (photos from Wikimedia/Openverse only if
+        │    visuals.animation_share < 1)
         ▼
- Edit ────── smooth Ken Burns moves, crossfades, captions, generated ambient music,
+ Edit ────── camera push-ins, mixed slide/circle/zoom transitions, captions, generated ambient music,
         │    ducking, −14 LUFS loudness (Pillow + FFmpeg)
         ▼
  Thumbnail · SRT captions · REVIEW.md
@@ -70,7 +72,7 @@ topics.txt      your topic backlog
 YouTube demonetizes "inauthentic" (mass-produced, repetitive) content, and a fully hands-off channel is the classic way to get hit. This setup is built to avoid that:
 
 - **Human approval is built in.** Uploads are private until you publish them, and `REVIEW.md` shows the script and every claim the fact-checker corrected.
-- **Sourced facts and real diagrams/photos**, not stock-footage filler or invented claims. Every description carries a not-medical-advice disclaimer.
+- **Sourced facts and original 2D animation**, not stock-footage filler or invented claims. Every description carries a not-medical-advice disclaimer.
 - **Health topics get extra scrutiny on YouTube.** The script rules forbid personal medical advice, dosages and cure claims; keep reviewing before you publish.
 - **Vary the output.** Rotate voices and music, add your own intro or opinion lines to scripts now and then, and respond to comments.
 - **Disclosure.** Set `upload.synthetic_media: true` if you ever add realistic AI-generated imagery. Archival photos with a synthetic narrator don't need it.

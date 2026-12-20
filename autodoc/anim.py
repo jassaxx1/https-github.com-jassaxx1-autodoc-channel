@@ -3,7 +3,8 @@
 Each scene type takes simple JSON parameters chosen by the script writer, works in 16:9 and 9:16,
 and keeps clear of the Shorts caption zone. Frames are piped straight into FFmpeg.
 
-Types: title, big_number, timeline, flow, chart, body, particles, compare, list
+Types: title, big_number, timeline, flow, chart, body, particles, compare, list,
+       scene (animated cartoon actors), person (a character doing something), dock (lock-and-key receptors)
 """
 from __future__ import annotations
 
@@ -14,19 +15,15 @@ import subprocess
 
 import cairo
 
-# ── theme ───────────────────────────────────────────────────────
-BG_TOP = (0.04, 0.07, 0.15)
-BG_BOTTOM = (0.07, 0.04, 0.14)
-TEXT = (0.96, 0.96, 0.98)
-MUTED = (0.66, 0.71, 0.80)
-TEAL = (0.16, 0.84, 0.76)
-CORAL = (1.00, 0.42, 0.42)
-YELLOW = (1.00, 0.80, 0.24)
-BLUE = (0.36, 0.60, 1.00)
-PALETTE = [TEAL, YELLOW, CORAL, BLUE, (0.72, 0.52, 1.0)]
-FONT = "DejaVu Sans"
+from . import actors as A
+from .gfx import *  # noqa: F401,F403 - theme + drawing helpers
+from .gfx import BG_TOP, BG_BOTTOM, BLUE, CORAL, MUTED, PALETTE, TEAL, TEXT, YELLOW, FONT  # noqa: F401
+from .gfx import (arrow, back_out, checkmark, clamp, cross, ease_in_out, ease_out, ellipse, glow, rgba,  # noqa: F401
+                  rounded_rect, seg, short_text, text, wrap)
 
-TYPES = ("title", "big_number", "timeline", "flow", "chart", "body", "particles", "compare", "list")
+TYPES = ("title", "big_number", "timeline", "flow", "chart", "body", "particles", "compare", "list",
+         "scene", "person", "dock")
+MOTIONS = ("arrow", "travel", "none")
 ORGANS = ("brain", "eyes", "mouth", "lungs", "heart", "liver", "stomach", "pancreas", "kidneys",
           "intestines", "bladder", "muscles", "fat", "skin", "blood")
 ORGAN_ALIASES = {"gut": "intestines", "colon": "intestines", "small intestine": "intestines",
@@ -36,153 +33,6 @@ ORGAN_ALIASES = {"gut": "intestines", "colon": "intestines", "small intestine": 
                  "tongue": "mouth", "throat": "mouth", "eye": "eyes", "nerves": "brain",
                  "nervous system": "brain", "gallbladder": "liver", "arm": "muscles"}
 CHART_SHAPES = ("rise_then_fall", "rise", "fall", "spike_then_crash", "steady", "wave")
-
-
-# ── helpers ─────────────────────────────────────────────────────
-def clamp(x, a=0.0, b=1.0):
-    return max(a, min(b, x))
-
-
-def seg(t, a, b):
-    """Local 0..1 progress of t inside [a, b]."""
-    return clamp((t - a) / (b - a)) if b > a else float(t >= a)
-
-
-def ease_out(x):
-    return 1 - (1 - clamp(x)) ** 3
-
-
-def ease_in_out(x):
-    x = clamp(x)
-    return 4 * x ** 3 if x < 0.5 else 1 - (-2 * x + 2) ** 3 / 2
-
-
-def back_out(x):
-    x = clamp(x)
-    c = 1.6
-    return 1 + (c + 1) * (x - 1) ** 3 + c * (x - 1) ** 2
-
-
-def rgba(ctx, color, alpha=1.0):
-    ctx.set_source_rgba(*color, alpha)
-
-
-def rounded_rect(ctx, x, y, w, h, r):
-    r = min(r, w / 2, h / 2)
-    ctx.new_sub_path()
-    ctx.arc(x + w - r, y + r, r, -math.pi / 2, 0)
-    ctx.arc(x + w - r, y + h - r, r, 0, math.pi / 2)
-    ctx.arc(x + r, y + h - r, r, math.pi / 2, math.pi)
-    ctx.arc(x + r, y + r, r, math.pi, 3 * math.pi / 2)
-    ctx.close_path()
-
-
-def ellipse(ctx, cx, cy, rx, ry):
-    ctx.save()
-    ctx.translate(cx, cy)
-    ctx.scale(max(rx, 0.01), max(ry, 0.01))
-    ctx.arc(0, 0, 1, 0, 2 * math.pi)
-    ctx.restore()
-
-
-def glow(ctx, cx, cy, r, color, alpha):
-    g = cairo.RadialGradient(cx, cy, 0, cx, cy, r)
-    g.add_color_stop_rgba(0, *color, alpha)
-    g.add_color_stop_rgba(1, *color, 0)
-    ctx.set_source(g)
-    ctx.arc(cx, cy, r, 0, 2 * math.pi)
-    ctx.fill()
-
-
-def wrap(ctx, text, size, max_w, bold=True):
-    ctx.select_font_face(FONT, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD if bold else cairo.FONT_WEIGHT_NORMAL)
-    ctx.set_font_size(size)
-    lines, line = [], ""
-    for word in str(text).split():
-        test = f"{line} {word}".strip()
-        if ctx.text_extents(test).x_advance > max_w and line:
-            lines.append(line)
-            line = word
-        else:
-            line = test
-    if line:
-        lines.append(line)
-    return lines
-
-
-def text(ctx, s, x, y, size, color=TEXT, alpha=1.0, max_w=None, align="center", bold=True, line_h=1.22,
-         max_lines=4):
-    """Draw (wrapped) text with its top at y. Returns the height used."""
-    if not s:
-        return 0
-    lines = wrap(ctx, s, size, max_w or 10 ** 6, bold)
-    while len(lines) > max_lines and size > 12:   # shrink to fit
-        size *= 0.9
-        lines = wrap(ctx, s, size, max_w or 10 ** 6, bold)
-    rgba(ctx, color, alpha)
-    for i, ln in enumerate(lines):
-        ext = ctx.text_extents(ln)
-        lx = x - ext.x_advance / 2 if align == "center" else (x - ext.x_advance if align == "right" else x)
-        ctx.move_to(lx, y + size * 0.95 + i * size * line_h)
-        ctx.show_text(ln)
-    return len(lines) * size * line_h
-
-
-def arrow(ctx, x0, y0, x1, y1, p, color, width, alpha=1.0):
-    if p <= 0:
-        return
-    xe, ye = x0 + (x1 - x0) * p, y0 + (y1 - y0) * p
-    rgba(ctx, color, alpha)
-    ctx.set_line_width(width)
-    ctx.set_line_cap(cairo.LINE_CAP_ROUND)
-    ctx.move_to(x0, y0)
-    ctx.line_to(xe, ye)
-    ctx.stroke()
-    if p > 0.3:
-        ang = math.atan2(y1 - y0, x1 - x0)
-        hl = width * 3.2
-        ctx.move_to(xe, ye)
-        ctx.line_to(xe - hl * math.cos(ang - 0.5), ye - hl * math.sin(ang - 0.5))
-        ctx.line_to(xe - hl * math.cos(ang + 0.5), ye - hl * math.sin(ang + 0.5))
-        ctx.close_path()
-        ctx.fill()
-
-
-def checkmark(ctx, cx, cy, size, p, color, width):
-    pts = [(-0.5, 0.0), (-0.15, 0.35), (0.55, -0.4)]
-    pts = [(cx + a * size, cy + b * size) for a, b in pts]
-    total = 2
-    rgba(ctx, color)
-    ctx.set_line_width(width)
-    ctx.set_line_cap(cairo.LINE_CAP_ROUND)
-    ctx.set_line_join(cairo.LINE_JOIN_ROUND)
-    ctx.move_to(*pts[0])
-    for i in range(1, 3):
-        local = clamp(p * total - (i - 1))
-        if local <= 0:
-            break
-        x = pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * local
-        y = pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * local
-        ctx.line_to(x, y)
-    ctx.stroke()
-
-
-def cross(ctx, cx, cy, size, p, color, width):
-    rgba(ctx, color)
-    ctx.set_line_width(width)
-    ctx.set_line_cap(cairo.LINE_CAP_ROUND)
-    for i, (a, b) in enumerate([((-1, -1), (1, 1)), ((1, -1), (-1, 1))]):
-        local = clamp(p * 2 - i)
-        if local <= 0:
-            continue
-        ctx.move_to(cx + a[0] * size / 2, cy + a[1] * size / 2)
-        ctx.line_to(cx + (a[0] + (b[0] - a[0]) * local) * size / 2, cy + (a[1] + (b[1] - a[1]) * local) * size / 2)
-        ctx.stroke()
-
-
-def short_text(s, n=60):
-    s = re.sub(r"\s+", " ", str(s or "")).strip()
-    return s if len(s) <= n else s[: n - 1].rsplit(" ", 1)[0] + "…"
 
 
 # ── validation ──────────────────────────────────────────────────
@@ -250,7 +100,56 @@ def validate(spec) -> dict | None:
         out["left"] = {"title": short_text(left.get("title", "Myth"), 16), "text": short_text(left["text"], 90)}
         out["right"] = {"title": short_text(right.get("title", "Fact"), 16), "text": short_text(right["text"], 90)}
         return out
+    if t == "scene":
+        acts = []
+        for a in spec.get("actors", []) or []:
+            if isinstance(a, str):
+                a = {"actor": a}
+            if not isinstance(a, dict):
+                continue
+            name = _actor_name(a.get("actor") or a.get("name"))
+            if name:
+                acts.append({"actor": name, "action": _action(name, a.get("action")),
+                             "label": short_text(a.get("label", ""), 22), "item": _actor_name(a.get("item"))})
+        if not acts:
+            return None
+        out["actors"] = acts[:3]
+        motion = str(spec.get("motion", "arrow")).lower()
+        out["motion"] = motion if motion in MOTIONS else "arrow"
+        out["caption"] = short_text(spec.get("caption", ""), 70)
+        return out
+    if t == "person":
+        out["action"] = _action("person", spec.get("action"))
+        out["item"] = _actor_name(spec.get("item"))
+        out["thought"] = _actor_name(spec.get("thought"))
+        out["label"] = short_text(spec.get("label", ""), 70)
+        return out
+    if t == "dock":
+        out["key"] = short_text(spec.get("key", "") or "Signal", 22)
+        out["blocker"] = short_text(spec.get("blocker", ""), 22)
+        out["receptor"] = short_text(spec.get("receptor", "") or "Receptor", 26)
+        out["label"] = short_text(spec.get("label", ""), 70)
+        return out
     return None
+
+
+def _actor_name(v) -> str:
+    v = str(v or "").strip().lower()
+    if not v:
+        return ""
+    if v in A.ACTORS:
+        return v
+    if v.endswith("s") and v[:-1] in A.ACTORS:
+        return v[:-1]
+    return A.guess_actor(v) or ""
+
+
+def _action(actor: str, v) -> str:
+    v = str(v or "").strip().lower()
+    allowed = A.ACTIONS.get(actor)
+    if not allowed:
+        return ""
+    return v if v in allowed else allowed[0]
 
 
 def visible_text(spec: dict) -> str:
@@ -264,7 +163,8 @@ def visible_text(spec: dict) -> str:
             parts.append(str(v))
         elif isinstance(v, dict):
             for k, x in v.items():
-                if k not in ("type", "shape", "mode", "decimals", "organ"):
+                if k not in ("type", "shape", "mode", "decimals", "organ", "actor", "action", "motion", "item",
+                             "thought"):
                     walk(x)
         elif isinstance(v, list):
             for x in v:
@@ -288,6 +188,7 @@ class Scene:
         self.blobs = [(self.rng.random(), self.rng.random(), 0.25 + self.rng.random() * 0.35,
                        PALETTE[i % len(PALETTE)], self.rng.random() * 6.28) for i in range(4)]
         self.particles = [(self.rng.random(), self.rng.random(), self.rng.random()) for _ in range(46)]
+        self.cam = self.rng.random() * 6.28
         self.bg = self._background()
 
     def _background(self):
@@ -322,9 +223,23 @@ class Scene:
             cx = (x + 0.04 * math.sin(t * 0.25 + ph)) * self.w
             cy = (y + 0.04 * math.cos(t * 0.2 + ph)) * self.h
             glow(ctx, cx, cy, r * max(self.w, self.h) * 0.6, col, 0.06)
+        for i, (px, py, sp) in enumerate(self.particles[:30]):   # floating dust, always moving
+            x = (px * self.w + math.sin(t * 0.7 + i) * 18 * self.u) % self.w
+            y = (py - t * (0.012 + sp * 0.02)) % 1.0 * self.h
+            ctx.arc(x, y, (1.5 + sp * 2.5) * self.u, 0, 2 * math.pi)
+            rgba(ctx, TEXT, 0.08 + 0.1 * sp)
+            ctx.fill()
         fade = ease_out(seg(t, 0, 0.35))
         ctx.push_group()
+        ctx.save()
+        # slow camera push-in with a slight drift, so nothing is ever a still frame
+        k = 1.0 + 0.045 * ease_in_out(clamp(t / self.dur))
+        cx, cy = self.w / 2 + math.sin(t * 0.3 + self.cam) * 10 * self.u, self.h * (0.35 if self.vertical else 0.5)
+        ctx.translate(cx, cy)
+        ctx.scale(k, k)
+        ctx.translate(-cx, -cy)
         getattr(self, "_" + self.spec["type"])(ctx, t, self.intro(t))
+        ctx.restore()
         ctx.pop_group_to_source()
         ctx.paint_with_alpha(fade)
 
@@ -779,6 +694,209 @@ class Scene:
             checkmark(ctx, x + 32 * self.u, y, 34 * self.u, seg(ap, 0.3, 1), col, 7 * self.u)
             text(ctx, item, x + 92 * self.u, y - 30 * self.u, 48 * self.u, TEXT, ease_out(ap), max_w=aw * 0.8,
                  align="left", bold=False, max_lines=2)
+
+    # ── cartoon scenes ──────────────────────────────────────────
+    def _actor_at(self, ctx, a, x, y, size, t, appear, idx=0):
+        if appear <= 0:
+            return
+        k = back_out(appear)
+        float_y = math.sin(t * 1.6 + idx * 1.3) * 6 * self.u if a["actor"] != "person" else 0
+        ctx.save()
+        ctx.translate(x, y + float_y)
+        ctx.scale(k, k)
+        glow(ctx, 0, 0, size * 0.62, PALETTE[idx % len(PALETTE)], 0.10)
+        A.draw(ctx, a["actor"], size, t, a.get("action", ""), {"seed": idx, "item": a.get("item")})
+        ctx.restore()
+        if a.get("label"):
+            text(ctx, a["label"], x, y + size * 0.52, 40 * self.u, TEXT, ease_out(appear), max_w=size * 1.4, max_lines=1)
+
+    def _scene(self, ctx, t, p):
+        x0, y0, aw, ah = self.area
+        top = y0 + self._heading(ctx, self.spec.get("title"), p)
+        bottom = y0 + ah - (60 * self.u if self.spec.get("caption") else 0)
+        avail = bottom - top
+        acts = self.spec["actors"]
+        n = len(acts)
+        if self.vertical and n == 3:
+            size = min(aw * 0.40, avail * 0.38)
+            pos = [(x0 + aw * 0.25, top + avail * 0.25), (x0 + aw * 0.75, top + avail * 0.25),
+                   (x0 + aw * 0.5, top + avail * 0.68)]
+        else:
+            size = min(aw / n * 0.72, avail * 0.78, 470 * self.u)
+            pos = [(x0 + aw * (i + 0.5) / n, top + avail * 0.48) for i in range(n)]
+        appears = [seg(p, 0.05 + i * 0.25, 0.4 + i * 0.25) for i in range(n)]
+        # connections underneath the actors
+        for i in range(n - 1):
+            (ax, ay), (bx, by) = pos[i], pos[i + 1]
+            d = math.hypot(bx - ax, by - ay) or 1
+            ux, uy = (bx - ax) / d, (by - ay) / d
+            sx, sy = ax + ux * size * 0.48, ay + uy * size * 0.48
+            ex, ey = bx - ux * size * 0.48, by - uy * size * 0.48
+            cp = seg(p, 0.3 + i * 0.25, 0.6 + i * 0.25)
+            if self.spec["motion"] == "arrow" and cp > 0:
+                arrow(ctx, sx, sy, ex, ey, ease_out(cp), TEAL, 7 * self.u)
+            if self.spec["motion"] in ("arrow", "travel") and cp >= 1:
+                for j in range(4):   # little packets travelling along the link
+                    f = (t * 0.45 + j / 4) % 1
+                    glow(ctx, sx + (ex - sx) * f, sy + (ey - sy) * f + math.sin(f * math.pi) * -20 * self.u,
+                         13 * self.u, YELLOW, math.sin(f * math.pi))
+        for i, a in enumerate(acts):
+            self._actor_at(ctx, a, pos[i][0], pos[i][1], size, t, appears[i], i)
+        if self.spec.get("caption"):
+            text(ctx, self.spec["caption"], x0 + aw / 2, bottom + 4 * self.u, 44 * self.u, YELLOW,
+                 ease_out(seg(p, 0.6, 1)), max_w=aw * 0.95, max_lines=1)
+
+    def _person(self, ctx, t, p):
+        x0, y0, aw, ah = self.area
+        top = y0 + self._heading(ctx, self.spec.get("title"), p)
+        if self.vertical and self.spec.get("label"):   # Shorts: label up top, clear of the burned captions
+            top += text(ctx, self.spec["label"], x0 + aw / 2, top, 46 * self.u, YELLOW, ease_out(seg(p, 0.3, 0.8)),
+                        max_w=aw, max_lines=2) + 20 * self.u
+        avail = y0 + ah - top
+        a = {"actor": "person", "action": self.spec["action"], "item": self.spec.get("item")}
+        if self.vertical:
+            size = min(avail * 0.95, aw * 0.75)
+            px, py = x0 + aw * (0.38 if self.spec.get("thought") else 0.5), top + avail * 0.5
+        else:
+            size = min(avail * 0.92, aw * 0.42)
+            px, py = x0 + aw * 0.30, top + avail * 0.52
+        self._actor_at(ctx, a, px, py, size, t, seg(p, 0, 0.4), 1 + len(self.spec.get("title", "")) % 3)
+        if self.spec.get("thought"):
+            bp = back_out(seg(p, 0.35, 0.75))
+            if bp > 0:
+                bx = px + size * (0.45 if self.vertical else 0.68)
+                by = py - size * (0.26 if self.vertical else 0.18)
+                br = size * (0.22 if self.vertical else 0.26) * bp
+                for j, (fx, fr) in enumerate([(0.25, 0.05), (0.45, 0.08)]):
+                    ctx.arc(px + (bx - px) * fx + size * 0.08, py - size * 0.3 + (by - py + size * 0.3) * fx,
+                            size * fr * bp, 0, 2 * math.pi)
+                    rgba(ctx, TEXT, 0.9)
+                    ctx.fill()
+                ctx.save()
+                ctx.translate(bx, by)
+                ctx.move_to(br, 0)
+                for k in range(1, 61):
+                    ang = k * 2 * math.pi / 60
+                    rr = br * (1 + 0.06 * math.sin(ang * 7))
+                    ctx.line_to(math.cos(ang) * rr * 1.15, math.sin(ang) * rr)
+                ctx.close_path()
+                rgba(ctx, TEXT, 0.92)
+                ctx.fill()
+                ctx.scale(bp, bp)
+                A.draw(ctx, self.spec["thought"], br * 1.35 / max(bp, 1e-3), t, A.ACTIONS.get(self.spec["thought"], ("",))[0],
+                       {})
+                ctx.restore()
+        if self.spec.get("label"):
+            la = ease_out(seg(p, 0.5, 1))
+            if not self.vertical:
+                lx = x0 + aw * (0.62 if not self.spec.get("thought") else 0.6)
+                ly = top + avail * (0.68 if self.spec.get("thought") else 0.4)
+                text(ctx, self.spec["label"], lx, ly, 52 * self.u, TEXT, la, align="left", max_w=aw * 0.38, max_lines=4)
+
+    def _dock(self, ctx, t, p):
+        x0, y0, aw, ah = self.area
+        top = y0 + self._heading(ctx, self.spec.get("label") or self.spec.get("title"), p)
+        avail = y0 + ah - top
+        mem_y = top + avail * 0.72
+        a = ease_out(seg(p, 0, 0.4))
+        # cell membrane: a wavy band of lipid heads
+        rgba(ctx, TEAL, 0.15 * a)
+        ctx.rectangle(0, mem_y, self.w, avail * 0.2)
+        ctx.fill()
+        step = 26 * self.u
+        x = -step
+        while x < self.w + step:
+            for row in (0, 1):
+                yy = mem_y + 10 * self.u + row * avail * 0.12 + math.sin(x * 0.02 + t * 1.5) * 4 * self.u
+                ctx.arc(x + row * step / 2, yy, 10 * self.u, 0, 2 * math.pi)
+                rgba(ctx, TEAL, 0.55 * a)
+                ctx.fill()
+            x += step
+        slots = 3
+        slot_x = [x0 + aw * (i + 0.5) / slots for i in range(slots)]
+        sw = min(150 * self.u, aw / slots * 0.55)
+        blocked = bool(self.spec.get("blocker"))
+        for i, sx in enumerate(slot_x):   # receptors: U-shaped cups
+            rp = back_out(seg(p, 0.1 + i * 0.08, 0.45 + i * 0.08))
+            if rp <= 0:
+                continue
+            ctx.save()
+            ctx.translate(sx, mem_y)
+            ctx.scale(rp, rp)
+            rgba(ctx, BLUE)
+            ctx.move_to(-sw / 2, -sw * 0.55)
+            ctx.line_to(-sw / 2, sw * 0.25)
+            ctx.line_to(sw / 2, sw * 0.25)
+            ctx.line_to(sw / 2, -sw * 0.55)
+            ctx.line_to(sw * 0.3, -sw * 0.55)
+            ctx.line_to(sw * 0.3, -sw * 0.1)
+            ctx.line_to(-sw * 0.3, -sw * 0.1)
+            ctx.line_to(-sw * 0.3, -sw * 0.55)
+            ctx.close_path()
+            ctx.fill()
+            ctx.restore()
+        text(ctx, self.spec["receptor"], x0 + aw / 2, mem_y + avail * 0.2 + 6 * self.u, 38 * self.u, BLUE,
+             ease_out(seg(p, 0.4, 0.8)), max_w=aw, max_lines=1)
+
+        def key_shape(cx, cy, col, alpha, square=False):
+            ctx.save()
+            ctx.translate(cx, cy)
+            rgba(ctx, col, alpha)
+            if square:
+                rounded_rect(ctx, -sw * 0.26, -sw * 0.32, sw * 0.52, sw * 0.5, 8 * self.u)
+            else:
+                ctx.arc(0, -sw * 0.32, sw * 0.24, 0, 2 * math.pi)
+                ctx.fill()
+                rounded_rect(ctx, -sw * 0.27, -sw * 0.32, sw * 0.54, sw * 0.5, 8 * self.u)
+            ctx.fill()
+            ctx.restore()
+            glow(ctx, cx, cy - sw * 0.2, sw * 0.5, col, 0.25 * alpha)
+
+        cyc = 4.0
+        for i, sx in enumerate(slot_x):
+            ph = ((t - 1.0 - i * 0.6) % cyc) / cyc if t > 1.0 + i * 0.6 else -1
+            # blockers sit in the slots first
+            if blocked:
+                bp = ease_out(seg(t, 0.8 + i * 0.4, 2.0 + i * 0.4))
+                if bp > 0:
+                    key_shape(sx + (1 - bp) * (i - 1) * 80 * self.u, mem_y - sw * 0.25 - (1 - bp) * avail * 0.55,
+                              CORAL, 1, square=True)
+            if ph < 0:
+                continue
+            start_y = top + avail * 0.05
+            dock_y = mem_y - sw * (0.25 if not blocked else 0.9)
+            if ph < 0.45:     # fall towards the slot
+                f = ease_in_out(ph / 0.45)
+                ky = start_y + (dock_y - start_y) * f
+                kx = sx + math.sin(ph * 12 + i) * 20 * self.u * (1 - f)
+            elif ph < 0.75:   # locked in / bounced away
+                f = (ph - 0.45) / 0.3
+                kx = sx + (f * 140 * self.u * (1 if i % 2 else -1) if blocked else 0)
+                ky = dock_y - (math.sin(f * math.pi) * 70 * self.u if blocked else 0)
+                if not blocked:   # signal ripple
+                    for r in range(2):
+                        rr = ((f + r * 0.5) % 1)
+                        ctx.arc(sx, mem_y, sw * (0.5 + rr), 0, 2 * math.pi)
+                        rgba(ctx, YELLOW, 0.5 * (1 - rr))
+                        ctx.set_line_width(4 * self.u)
+                        ctx.stroke()
+            else:
+                f = (ph - 0.75) / 0.25
+                kx = sx + (140 * self.u * (1 if i % 2 else -1) if blocked else 0)
+                ky = dock_y - (70 * self.u if blocked else 0) - f * avail * 0.2
+            alpha = 1 - clamp((ph - 0.8) / 0.2)
+            key_shape(kx, ky, YELLOW, alpha)
+        la = ease_out(seg(p, 0.5, 1))
+        lx = x0 + aw * 0.02
+        ly = top + 4 * self.u
+        glow(ctx, lx + 14 * self.u, ly + 22 * self.u, 14 * self.u, YELLOW, la)
+        text(ctx, self.spec["key"], lx + 40 * self.u, ly, 38 * self.u, YELLOW, la, align="left", max_w=aw * 0.45, max_lines=1)
+        if blocked:
+            rgba(ctx, CORAL, la)
+            rounded_rect(ctx, x0 + aw * 0.98 - 28 * self.u, ly + 8 * self.u, 28 * self.u, 28 * self.u, 5 * self.u)
+            ctx.fill()
+            text(ctx, self.spec["blocker"], x0 + aw * 0.98 - 40 * self.u, ly, 38 * self.u, CORAL, la, align="right",
+                 max_w=aw * 0.45, max_lines=1)
 
 
 def render_segment(args) -> str:

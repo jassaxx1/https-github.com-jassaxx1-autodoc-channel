@@ -120,9 +120,33 @@ def test_anim_validate_and_render(tmp_path):
         {"type": "particles", "from": "A", "to": "B", "particle": "c"},
         {"type": "compare", "left": {"text": "a"}, "right": {"text": "b"}},
         {"type": "list", "items": ["a", "b"]},
+        {"type": "scene", "actors": [{"actor": "coffee"}, "blood", {"actor": "brain", "action": "spark"}]},
+        {"type": "person", "action": "drink", "item": "coffee", "thought": "sugar", "label": "x"},
+        {"type": "dock", "key": "Adenosine", "blocker": "Caffeine"},
     ]
     for i, sp in enumerate(specs):
         v = anim.validate(sp)
         assert v, sp
         for size in ((320, 180), (180, 320)):
             anim.still(v, size, 2.0, str(tmp_path / f"{i}_{size[0]}.png"))
+
+
+def test_cartoon_actors_and_auto_visual(tmp_path):
+    import cairo
+    from autodoc import actors, anim, pipeline
+    surf = cairo.ImageSurface(cairo.FORMAT_RGB24, 200, 200)
+    ctx = cairo.Context(surf)
+    for name in actors.ACTORS:   # every actor and action draws without error
+        for action in actors.ACTIONS.get(name, ("",)):
+            ctx.save()
+            ctx.translate(100, 100)
+            actors.draw(ctx, name, 150, 1.7, action, {})
+            ctx.restore()
+    assert anim.validate({"type": "scene", "actors": ["unicorn"]}) is None
+    assert anim.validate({"type": "scene", "actors": ["Coffees"]})["actors"][0]["actor"] == "coffee"
+    assert anim.validate({"type": "person", "action": "fly"})["action"] == "idle"
+    assert actors.guess_actor("Caffeine blocks adenosine in the brain") == "coffee"
+    v = pipeline.auto_visual("After a big meal you feel tired and sleepy.", 0, "T")
+    assert v["type"] == "person" and v["action"] == "tired"
+    assert pipeline.auto_visual("Your heart pumps faster.", 1, "T")["type"] == "scene"
+    assert pipeline.auto_visual("Nothing matches here.", 2, "T")["type"] == "person"

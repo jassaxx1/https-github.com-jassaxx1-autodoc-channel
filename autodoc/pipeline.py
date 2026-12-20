@@ -10,6 +10,7 @@ import sys
 import time
 from pathlib import Path
 
+from . import actors as A
 from . import anim, audio, captions, render, research, script as scripting, thumbnail, topics, upload
 from .llm import LLM
 from .tts import Narrator
@@ -42,6 +43,30 @@ def fit_to_length(narrator_out: list[tuple[Path, float]], scenes, fmt, pause) ->
     return [s for s, _ in items], [n for _, n in items]
 
 
+PERSON_WORDS = [(("tired", "sleepy", "exhaust", "fatigue", "crash"), "tired"), (("yawn",), "yawn"),
+                (("sleep", "bed", "night"), "sleep"), (("stress", "anxi", "cortisol", "panic"), "stressed"),
+                (("exercise", "workout", "lift", "gym"), "exercise"), (("run", "walk", "jog"), "run"),
+                (("drink", "sip", "cup"), "drink"), (("eat", "meal", "bite", "snack", "breakfast"), "eat"),
+                (("happy", "mood", "dopamine", "reward", "pleasure"), "happy"), (("think", "focus", "remember", "learn"), "think")]
+
+
+def auto_visual(narration: str, i: int, title: str) -> dict:
+    """Pick a cartoon animation from the words of a scene (used when the script gave none)."""
+    low = narration.lower()
+    actor = A.guess_actor(narration)
+    action = next((act for words, act in PERSON_WORDS if any(w in low for w in words)), None)
+    if action:
+        item = actor if action in ("drink", "eat") and actor in ("coffee", "water", "apple", "alcohol", "sugar") else None
+        thought = actor if not item and actor and actor != "person" else None
+        spec = {"type": "person", "action": action, "item": item, "thought": thought}
+    elif actor:
+        spec = {"type": "scene", "actors": [{"actor": actor, "action": "spark" if actor == "brain" else ""}],
+                "motion": "none"}
+    else:
+        spec = {"type": "person", "action": ("think", "talk", "wave", "idle")[i % 4]}
+    return anim.validate(spec) or anim.validate({"type": "title", "text": title})
+
+
 def produce(cfg: dict, script: scripting.Script, res: research.Research, workdir: Path, tts_engine: str | None) -> dict:
     kind = script.kind
     fmt = cfg["formats"][kind]
@@ -71,7 +96,13 @@ def produce(cfg: dict, script: scripting.Script, res: research.Research, workdir
     # 2. Visuals. Animated scenes are drawn in code. Image scenes, pass 1: a licensed image each;
     #    pass 2: fill gaps with the nearest real image (it gets a different camera move), or a title animation.
     specs = [sc.visual for sc in scenes]
-    finder = ImageFinder(cfg, workdir) if not getattr(cfg, "_offline", False) else None
+    all_anim = cfg["visuals"].get("animation_share", 1.0) >= 1.0
+    if all_anim:   # cartoon-only channel: any scene without a usable animation gets one from its words
+        for i, sc in enumerate(scenes):
+            if not specs[i]:
+                specs[i] = auto_visual(sc.narration, i, res.title)
+                sc.visual = specs[i]
+    finder = (ImageFinder(cfg, workdir) if not getattr(cfg, "_offline", False) and not all(specs) else None)
     found = [None if specs[i] else (finder.find([sc.visual_query, sc.fallback_query]) if finder else None)
              for i, sc in enumerate(scenes)]
     image_idx = [i for i, sp in enumerate(specs) if not sp]
@@ -131,7 +162,8 @@ def produce(cfg: dict, script: scripting.Script, res: research.Research, workdir
     if real:
         bg = real[0].path
     else:   # no photo: use a frame of the most visual animation
-        pick = next((sp for sp in specs if sp and sp["type"] in ("body", "particles", "flow", "chart")), None)
+        pick = next((sp for t in ("person", "scene", "dock", "body", "particles", "flow", "chart")
+                     for sp in specs if sp and sp["type"] == t), None)
         bg = work / "thumb_bg.png"
         if pick:
             anim.still(pick, (1280, 720), 5.0, str(bg), seconds=6)
