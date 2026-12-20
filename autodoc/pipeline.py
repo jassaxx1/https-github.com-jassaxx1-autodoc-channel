@@ -166,7 +166,8 @@ def produce(cfg: dict, script: scripting.Script, res: research.Research, workdir
     write_json(workdir / f"{kind}_meta.json", meta)
     if length > fmt["max_seconds"] + 0.5:
         raise RuntimeError(f"{kind} video is {length:.1f}s, over the {fmt['max_seconds']}s cap")
-    log.info("%s video done: %.1fs, %d scenes, rendered in %ss", kind, length, len(scenes), meta["timings_s"]["total"])
+    log.info("%s video done: %.1fs, %d scenes (%d animated, %d photos), rendered in %ss", kind, length, len(scenes),
+             meta["animated_scenes"], meta["real_images"], meta["timings_s"]["total"])
     shutil.rmtree(work, ignore_errors=True)
     return meta
 

@@ -75,6 +75,10 @@ jobs:
           [ "$UPLOAD" = "no" ] && args+=(--no-upload)
           python -m autodoc "${args[@]}"
 
+      - name: Show the review on the run page
+        if: always()
+        run: cat out/*/REVIEW.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+
       - name: Keep the videos for review (7 days)
         if: always()
         uses: actions/upload-artifact@v4
