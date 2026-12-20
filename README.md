@@ -9,7 +9,7 @@ topics.txt / Wikipedia "On this day"
  Research ── Wikipedia article (sources linked in every description)
         │
         ▼
- Script ──── free LLM (GitHub Models → Gemini → Groq fallback), grounded only in the source
+ Script ──── free LLM (Google Gemini → Groq fallback), grounded only in the source
         │
         ▼
  Fact-check  second LLM pass rewrites any claim the source doesn't support
@@ -41,8 +41,9 @@ topics.txt / Wikipedia "On this day"
 
 1. Push this repo to GitHub (public recommended).
 2. Go to **Settings → Actions → General** and allow read/write workflow permissions.
-3. Go to **Actions → Produce videos → Run workflow** and download the videos from the run's artifacts.
-4. When you're happy with them, add the YouTube secrets ([docs/SETUP.md](docs/SETUP.md)). The daily schedule then uploads automatically.
+3. Add a free `GEMINI_API_KEY` secret (aistudio.google.com → Get API key), see [docs/SETUP.md](docs/SETUP.md).
+4. Go to **Actions → Produce videos → Run workflow** and download the videos from the run's artifacts.
+5. When you're happy with them, add the YouTube secrets ([docs/SETUP.md](docs/SETUP.md)). The daily schedule then uploads automatically.
 
 ## Files
 

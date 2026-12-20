@@ -60,7 +60,7 @@ Artifact storage: a long video is about 150–250 MB at ~3–4 Mbps and a Short 
 
 That leaves room for one full retry on any day.
 
-## 5. LLM budget (GitHub Models free tier through `GITHUB_TOKEN`)
+## 5. LLM budget (Google Gemini free tier, Groq as backup)
 
 | Request | Input tokens | Output tokens |
 |---|---|---|
@@ -70,9 +70,10 @@ That leaves room for one full retry on any day.
 | Short script | ~3,900 | ~400 |
 | Fact-check, short | ~3,800 | ≤ 300 |
 
-- **Requests per day:** at most 6 (one possible length retry). GitHub's free limit for low-tier models such as `gpt-4.1-mini` was about 150 per day when this was written.
-- **Per-request caps:** 8k tokens in and 4k out. Every request above fits, and `max_source_chars` in the config is what keeps it that way.
-- **Fallback:** if GitHub Models rate-limits or goes down, the pipeline moves on to Gemini, then Groq, if you've added those free keys.
+- **Requests per day:** at most 6 (one possible length retry). That's a tiny fraction of Gemini's free-tier daily request allowance. Google changes the exact limits, so check them in AI Studio.
+- **Per-request size:** every request is under ~6k input tokens, because `max_source_chars` caps the source text.
+- **Fallback:** if Gemini rate-limits or goes down, the pipeline moves on to Groq, if you've added that free key.
+- **Note:** GitHub Models, the originally planned free option, was shut down by GitHub on 2026-07-30.
 
 ## 6. Monthly output and cost
 

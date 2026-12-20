@@ -6,16 +6,18 @@
 2. Go to **Settings → Actions → General → Workflow permissions** and select **Read and write permissions**, so the bot can record which topics are used.
 3. Go to the **Actions** tab and enable workflows if GitHub asks.
 
-At this point **Actions → Produce videos → Run workflow** already works: it makes the videos and attaches them to the run as a downloadable artifact. The LLM is GitHub Models through the built-in `GITHUB_TOKEN`, so no key is needed.
+## 2. Free AI key (required)
 
-## 2. Optional free LLM fallbacks
+The script writer and fact-checker need a free AI key. Add it under **Settings → Secrets and variables → Actions → New repository secret**:
 
-These only matter if GitHub Models rate-limits you. Add any of these under **Settings → Secrets and variables → Actions**:
+| Secret | Where to get it (free) | |
+|---|---|---|
+| `GEMINI_API_KEY` | aistudio.google.com → **Get API key** → Create API key | main |
+| `GROQ_API_KEY` | console.groq.com → **API Keys** → Create | optional backup |
 
-| Secret | Where to get it (free) |
-|---|---|
-| `GEMINI_API_KEY` | aistudio.google.com → Get API key |
-| `GROQ_API_KEY` | console.groq.com → API Keys |
+After that, **Actions → Produce videos → Run workflow** makes the videos and attaches them to the run as a downloadable artifact.
+
+(GitHub's own free AI service, GitHub Models, was shut down on 2026-07-30, which is why a key is needed.)
 
 ## 3. YouTube upload (free)
 

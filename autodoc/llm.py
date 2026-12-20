@@ -11,7 +11,6 @@ import requests
 from .util import log
 
 ENDPOINTS = {
-    "github": ("https://models.github.ai/inference/chat/completions", "GITHUB_TOKEN"),
     "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", "GEMINI_API_KEY"),
     "groq": ("https://api.groq.com/openai/v1/chat/completions", "GROQ_API_KEY"),
     "ollama": (os.environ.get("OLLAMA_URL", "http://localhost:11434") + "/v1/chat/completions", None),
@@ -29,8 +28,8 @@ class LLM:
         self.chain = [] if offline else [p for p in self.cfg["providers"] if self._available(p)]
         if not offline and not self.chain:
             raise LLMError(
-                "No LLM provider available. Set GITHUB_TOKEN (free in Actions), "
-                "GEMINI_API_KEY or GROQ_API_KEY, or add 'ollama' to llm.providers."
+                "No LLM provider available. Add a free GEMINI_API_KEY (aistudio.google.com) or "
+                "GROQ_API_KEY (console.groq.com) as a repository secret, or add 'ollama' to llm.providers."
             )
 
     @staticmethod
@@ -56,28 +55,15 @@ class LLM:
         raise LLMError("All LLM providers failed:\n" + "\n".join(errors))
 
     def _call(self, provider: str, system: str, user: str, max_tokens: int) -> str:
-        if provider != "github":
-            return self._call_url(provider, ENDPOINTS[provider][0], self.cfg["models"][provider], system, user, max_tokens)
-        # GitHub Models has two published endpoints; try the current one, then the Azure-hosted one.
-        model = self.cfg["models"]["github"]
-        errors = []
-        for url, m in ((ENDPOINTS["github"][0], model),
-                       ("https://models.inference.ai.azure.com/chat/completions", model.split("/", 1)[-1])):
-            try:
-                return self._call_url(provider, url, m, system, user, max_tokens)
-            except LLMError as e:
-                log.info("GitHub Models endpoint %s failed: %s", url, e)
-                errors.append(str(e))
-        raise LLMError(" | ".join(errors))
+        if provider == "gemini":
+            max_tokens += 6000   # Gemini "thinking" tokens count against max_tokens
+        return self._call_url(provider, ENDPOINTS[provider][0], self.cfg["models"][provider], system, user, max_tokens)
 
     def _call_url(self, provider: str, url: str, model: str, system: str, user: str, max_tokens: int) -> str:
         env = ENDPOINTS[provider][1]
         headers = {"Content-Type": "application/json"}
         if env:
             headers["Authorization"] = f"Bearer {os.environ[env]}"
-        if provider == "github":
-            headers["Accept"] = "application/vnd.github+json"
-            headers["X-GitHub-Api-Version"] = "2022-11-28"
         body = {
             "model": model,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],

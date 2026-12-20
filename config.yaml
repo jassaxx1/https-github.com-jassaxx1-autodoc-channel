@@ -19,20 +19,18 @@ schedule:
   long_days: [mon, wed, fri]
 
 llm:
-  # Free providers, all OpenAI-compatible. The first one with a key wins and
-  # the rest are fallbacks:
-  #   github  -> GITHUB_TOKEN (free in Actions with `permissions: models: read`)
-  #   gemini  -> GEMINI_API_KEY   (free key from aistudio.google.com)
-  #   groq    -> GROQ_API_KEY     (free key from console.groq.com)
-  #   ollama  -> local, no key
-  providers: [github, gemini, groq]
+  # Free providers, all OpenAI-compatible. The first one with a key wins, the rest are fallbacks.
+  #   gemini  -> GEMINI_API_KEY  (free key: aistudio.google.com -> Get API key)   recommended
+  #   groq    -> GROQ_API_KEY    (free key: console.groq.com -> API Keys)        backup
+  #   ollama  -> local, no key (only when you run it on your own computer)
+  # (GitHub Models was retired by GitHub on 2026-07-30, so it is no longer an option.)
+  providers: [gemini, groq]
   models:
-    github: openai/gpt-4.1-mini
-    gemini: gemini-2.5-flash
-    groq: llama-3.3-70b-versatile
+    gemini: gemini-flash-latest        # Google's alias for the current Flash model
+    groq: openai/gpt-oss-120b
     ollama: llama3.1:8b
   temperature: 0.7
-  max_source_chars: 14000      # keeps each request under GitHub Models' 8k-input-token cap
+  max_source_chars: 14000      # ~3,500 tokens of source per request
 
 formats:
   long:
