@@ -56,7 +56,22 @@ class LLM:
         raise LLMError("All LLM providers failed:\n" + "\n".join(errors))
 
     def _call(self, provider: str, system: str, user: str, max_tokens: int) -> str:
-        url, env = ENDPOINTS[provider]
+        if provider != "github":
+            return self._call_url(provider, ENDPOINTS[provider][0], self.cfg["models"][provider], system, user, max_tokens)
+        # GitHub Models has two published endpoints; try the current one, then the Azure-hosted one.
+        model = self.cfg["models"]["github"]
+        errors = []
+        for url, m in ((ENDPOINTS["github"][0], model),
+                       ("https://models.inference.ai.azure.com/chat/completions", model.split("/", 1)[-1])):
+            try:
+                return self._call_url(provider, url, m, system, user, max_tokens)
+            except LLMError as e:
+                log.info("GitHub Models endpoint %s failed: %s", url, e)
+                errors.append(str(e))
+        raise LLMError(" | ".join(errors))
+
+    def _call_url(self, provider: str, url: str, model: str, system: str, user: str, max_tokens: int) -> str:
+        env = ENDPOINTS[provider][1]
         headers = {"Content-Type": "application/json"}
         if env:
             headers["Authorization"] = f"Bearer {os.environ[env]}"
@@ -64,14 +79,16 @@ class LLM:
             headers["Accept"] = "application/vnd.github+json"
             headers["X-GitHub-Api-Version"] = "2022-11-28"
         body = {
-            "model": self.cfg["models"][provider],
+            "model": model,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
             "temperature": self.cfg.get("temperature", 0.7),
             "max_tokens": max_tokens,
             "response_format": {"type": "json_object"},
         }
         for attempt in range(4):
-            r = requests.post(url, headers=headers, json=body, timeout=180)
+            r = requests.post(url, headers=headers, json=body, timeout=180, allow_redirects=False)
+            if 300 <= r.status_code < 400:
+                raise LLMError(f"redirected ({r.status_code}) to {r.headers.get('location')}")
             if r.status_code in (429, 500, 502, 503, 504):
                 wait = int(r.headers.get("retry-after", 0) or 0) or 15 * (attempt + 1)
                 if wait > 120:
