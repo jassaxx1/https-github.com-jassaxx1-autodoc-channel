@@ -46,7 +46,10 @@ class LLM:
         for provider in self.chain:
             try:
                 text = self._call(provider, system, user, max_tokens)
-                return parse_json(text)
+                try:
+                    return parse_json(text)
+                except ValueError:
+                    raise LLMError(f"reply was not JSON: {text[:300]!r}") from None
             except Exception as e:  # noqa: BLE001 - fall through to the next provider
                 log.warning("LLM provider %s failed: %s", provider, e)
                 errors.append(f"{provider}: {e}")
@@ -57,6 +60,9 @@ class LLM:
         headers = {"Content-Type": "application/json"}
         if env:
             headers["Authorization"] = f"Bearer {os.environ[env]}"
+        if provider == "github":
+            headers["Accept"] = "application/vnd.github+json"
+            headers["X-GitHub-Api-Version"] = "2022-11-28"
         body = {
             "model": self.cfg["models"][provider],
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
@@ -75,7 +81,21 @@ class LLM:
                 continue
             if r.status_code >= 400:
                 raise LLMError(f"HTTP {r.status_code}: {r.text[:400]}")
-            return r.json()["choices"][0]["message"]["content"]
+            try:
+                data = r.json()
+                choice = data["choices"][0]
+                content = (choice.get("message") or {}).get("content") or ""
+            except (ValueError, KeyError, IndexError, TypeError):
+                raise LLMError(f"unexpected response (HTTP {r.status_code}, "
+                               f"{r.headers.get('content-type')}): {r.text[:400]!r}") from None
+            if content.strip():
+                return content
+            if "response_format" in body:
+                log.info("%s returned empty content (finish_reason=%s); retrying without JSON mode",
+                         provider, choice.get("finish_reason"))
+                body.pop("response_format")
+                continue
+            raise LLMError(f"empty content (finish_reason={choice.get('finish_reason')}): {r.text[:300]!r}")
         raise LLMError("gave up after retries")
 
 
