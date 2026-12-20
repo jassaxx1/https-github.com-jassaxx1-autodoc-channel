@@ -81,7 +81,7 @@ tts:
   edge_rate: "-8%"
   piper_voice: en_US-ryan-high
   piper_length_scale: 1.0
-  words_per_minute: 165        # planning estimate (Andrew at -8%); real durations are measured
+  words_per_minute: 135        # measured on GitHub: Andrew at -8% incl. natural pauses; real durations are measured
   scene_pause: 0.35            # seconds of breathing room between scenes
 
 visuals:
