@@ -26,7 +26,7 @@ llm:
   # (GitHub Models was retired by GitHub on 2026-07-30, so it is no longer an option.)
   providers: [gemini, groq]
   models:
-    gemini: gemini-flash-latest        # Google's alias for the current Flash model
+    gemini: [gemini-2.5-flash, gemini-flash-latest, gemini-flash-lite-latest]   # tried in order
     groq: openai/gpt-oss-120b
     ollama: llama3.1:8b
   temperature: 0.7

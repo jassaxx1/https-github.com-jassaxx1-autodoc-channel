@@ -55,9 +55,17 @@ class LLM:
         raise LLMError("All LLM providers failed:\n" + "\n".join(errors))
 
     def _call(self, provider: str, system: str, user: str, max_tokens: int) -> str:
-        if provider == "gemini":
-            max_tokens += 6000   # Gemini "thinking" tokens count against max_tokens
-        return self._call_url(provider, ENDPOINTS[provider][0], self.cfg["models"][provider], system, user, max_tokens)
+        """Try each configured model of the provider (a string or a list in config) until one answers."""
+        models = self.cfg["models"][provider]
+        models = models if isinstance(models, list) else [models]
+        errors = []
+        for model in models:
+            try:
+                return self._call_url(provider, ENDPOINTS[provider][0], model, system, user, max_tokens)
+            except (LLMError, requests.RequestException) as e:
+                log.info("%s model %s failed: %s", provider, model, str(e)[:300])
+                errors.append(f"{model}: {e}")
+        raise LLMError(" | ".join(errors))
 
     def _call_url(self, provider: str, url: str, model: str, system: str, user: str, max_tokens: int) -> str:
         env = ENDPOINTS[provider][1]
@@ -71,8 +79,11 @@ class LLM:
             "max_tokens": max_tokens,
             "response_format": {"type": "json_object"},
         }
-        for attempt in range(4):
-            r = requests.post(url, headers=headers, json=body, timeout=180, allow_redirects=False)
+        if provider == "gemini":
+            body["max_tokens"] = max_tokens + 4000   # thinking tokens count against the limit
+            body["reasoning_effort"] = "low"         # much faster; plenty for script writing
+        for attempt in range(5):
+            r = requests.post(url, headers=headers, json=body, timeout=300, allow_redirects=False)
             if 300 <= r.status_code < 400:
                 raise LLMError(f"redirected ({r.status_code}) to {r.headers.get('location')}")
             if r.status_code in (429, 500, 502, 503, 504):
@@ -81,6 +92,10 @@ class LLM:
                     raise LLMError(f"rate limited for {wait}s")
                 log.info("%s returned %s, retrying in %ss", provider, r.status_code, wait)
                 time.sleep(wait)
+                continue
+            if r.status_code == 400 and "reasoning_effort" in body and "reason" in r.text.lower():
+                log.info("%s/%s does not accept reasoning_effort; retrying without it", provider, model)
+                body.pop("reasoning_effort")
                 continue
             if r.status_code >= 400:
                 raise LLMError(f"HTTP {r.status_code}: {r.text[:400]}")
