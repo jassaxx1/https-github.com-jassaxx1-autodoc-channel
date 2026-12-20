@@ -1,0 +1,33 @@
+# Topic backlog: one Wikipedia article name per line, used top to bottom.
+# When it runs out, the pipeline picks from Wikipedia's "On this day" automatically.
+# Lines starting with # are ignored. Used topics are tracked in state/published.json.
+Tunguska event
+Great Molasses Flood
+Carrington Event
+Halifax Explosion
+Dancing plague of 1518
+Mary Celeste
+Franklin's lost expedition
+Radium Girls
+Year Without a Summer
+Antikythera mechanism
+Emu War
+London Beer Flood
+Great Stink
+Lake Nyos disaster
+Phineas Gage
+Imperial Trans-Antarctic Expedition
+Piltdown Man
+Great Moon Hoax
+Darien scheme
+Roanoke Colony
+1883 eruption of Krakatoa
+Peshtigo fire
+Johnstown Flood
+SS Eastland
+Cardiff Giant
+Kaspar Hauser
+Tulip mania
+Inland Customs Line
+Voynich manuscript
+Cottingley Fairies

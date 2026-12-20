@@ -1,0 +1,85 @@
+# ─────────────────────────────────────────────────────────────
+#  Automated documentary channel config
+#  Every service used here is free. See docs/MATH.md for the numbers.
+# ─────────────────────────────────────────────────────────────
+
+channel:
+  name: "Forgotten Files"                     # change to your channel's name
+  niche: "true, little-known stories from history and science"
+  language: en
+  narrator_style: >
+    Calm, curious, authoritative documentary narrator. Vivid but precise.
+    Never sensational, never invents facts, never uses filler like
+    "in this video" or "let's dive in".
+  call_to_action: "Subscribe for more forgotten stories."
+
+schedule:
+  # On these days the run makes 1 long video plus 1 Short teaser from the same topic.
+  # On the other days it makes 1 standalone Short.
+  long_days: [mon, wed, fri]
+
+llm:
+  # Free providers, all OpenAI-compatible. The first one with a key wins and
+  # the rest are fallbacks:
+  #   github  -> GITHUB_TOKEN (free in Actions with `permissions: models: read`)
+  #   gemini  -> GEMINI_API_KEY   (free key from aistudio.google.com)
+  #   groq    -> GROQ_API_KEY     (free key from console.groq.com)
+  #   ollama  -> local, no key
+  providers: [github, gemini, groq]
+  models:
+    github: openai/gpt-4.1-mini
+    gemini: gemini-2.5-flash
+    groq: llama-3.3-70b-versatile
+    ollama: llama3.1:8b
+  temperature: 0.7
+  max_source_chars: 14000      # keeps each request under GitHub Models' 8k-input-token cap
+
+formats:
+  long:
+    width: 1920
+    height: 1080
+    fps: 24
+    target_seconds: 450        # 7.5 min, so the 10-min cap is never close
+    max_seconds: 570           # hard cap, 9.5 min
+    burn_captions: false       # captions are uploaded as a track instead
+    caption_words: 9
+  short:
+    width: 1080
+    height: 1920
+    fps: 30
+    target_seconds: 48
+    max_seconds: 58            # stay under 60 s so it's a Short in every region and surface
+    burn_captions: true
+    caption_words: 3
+
+tts:
+  engine: edge                 # edge (free neural voices, no key) | piper (offline) | espeak
+  fallback: piper              # used automatically if edge fails
+  edge_voice: en-GB-RyanNeural
+  edge_rate: "-4%"
+  piper_voice: en_GB-alan-medium
+  piper_length_scale: 1.0
+  words_per_minute: 150        # planning estimate; real durations are measured
+  scene_pause: 0.35            # seconds of breathing room between scenes
+
+visuals:
+  sources: [wikimedia, openverse]
+  # pd = public domain, cc0, cc-by (credit required, added to description automatically).
+  # Add cc-by-sa only if you accept ShareAlike terms.
+  allowed_licenses: [pd, cc0, cc-by]
+  min_width: 900
+  crossfade: 0.5
+
+audio:
+  music: generated             # generated (copyright-free synth pad) | folder (assets/music) | none
+  music_volume: 0.10
+  loudness_lufs: -14
+
+upload:
+  # Uploads only happen when the YT_* secrets are set.
+  # Unaudited YouTube API projects can only upload PRIVATE videos (see docs/SETUP.md).
+  privacy: private             # private | unlisted | public
+  category_id: "27"            # Education
+  synthetic_media: false       # set true if you add AI-generated realistic imagery
+  upload_captions: true
+  set_thumbnail: true          # needs a phone-verified channel

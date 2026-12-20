@@ -1,0 +1,177 @@
+"""Script writing and fact-checking, grounded in the research text."""
+from __future__ import annotations
+
+import re
+from dataclasses import asdict, dataclass, field
+
+from .llm import LLM
+from .research import Research
+from .util import log
+
+
+@dataclass
+class Scene:
+    narration: str
+    visual_query: str
+    fallback_query: str = ""
+
+
+@dataclass
+class Script:
+    kind: str                      # "long" | "short"
+    title: str
+    description: str
+    tags: list[str]
+    thumbnail_text: str
+    scenes: list[Scene]
+    factcheck: dict = field(default_factory=dict)
+
+    @property
+    def words(self) -> int:
+        return sum(len(s.narration.split()) for s in self.scenes)
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+
+def word_budget(cfg: dict, kind: str) -> int:
+    return int(cfg["formats"][kind]["target_seconds"] / 60 * cfg["tts"]["words_per_minute"])
+
+
+SYSTEM = """You are the head writer of the YouTube documentary channel "{name}" ({niche}).
+Narrator style: {style}
+HARD RULES:
+- Use ONLY facts stated in the SOURCE. Never invent names, dates, numbers, quotes or causes.
+- If the source hedges ("estimated", "thought to"), the script hedges too.
+- Write for the ear: short sentences, concrete images, no lists, no headings, no emojis.
+- Respond with a single JSON object and nothing else."""
+
+LONG_PROMPT = """Write a {words}-word narrated documentary script (about {minutes:.1f} minutes) about: {title}
+
+Structure:
+1. Cold open (2-3 sentences): the most striking moment or question. No greeting, no channel intro.
+2. Context: where, when, who.
+3. The story told in chronological order, building tension.
+4. What we know now / the explanation, including honest uncertainty.
+5. A reflective close, then exactly once: "{cta}"
+
+Split the narration into {scenes} scenes of 1-3 sentences (25-45 words each). Each scene gets ONE image.
+For every scene give "visual_query": 2-5 words to search Wikimedia Commons for a REAL photo, painting,
+map or document (proper nouns, places, objects, eras; e.g. "Leonid Kulik 1927", "Siberian taiga forest").
+Also give "fallback_query": a broader query in case the first finds nothing.
+
+JSON shape:
+{{"title": "max 70 chars, curiosity-driven but truthful",
+  "description": "2-3 sentence YouTube description, no hashtags",
+  "tags": ["8-12 search tags"],
+  "thumbnail_text": "2-4 punchy words",
+  "scenes": [{{"narration": "...", "visual_query": "...", "fallback_query": "..."}}]}}
+
+SOURCE ({source_title}):
+{source}"""
+
+SHORT_PROMPT = """Write a YouTube Short script ({words} words, about {seconds} seconds) about: {title}
+
+- Sentence 1 is the hook: the single most surprising fact, stated in under 12 words.
+- Then 3-5 fast sentences that pay it off with concrete detail.
+- End with a one-line twist or open question. {teaser}
+- 5-7 scenes, one sentence each. "visual_query" = 2-5 words for a real Wikimedia Commons image.
+
+JSON shape:
+{{"title": "max 60 chars, ends with #Shorts",
+  "description": "1-2 sentences",
+  "tags": ["5-8 tags"],
+  "thumbnail_text": "2-3 words",
+  "scenes": [{{"narration": "...", "visual_query": "...", "fallback_query": "..."}}]}}
+
+SOURCE ({source_title}):
+{source}"""
+
+FACTCHECK_PROMPT = """You are a strict fact-checker. Compare every factual claim in the SCRIPT against the SOURCE.
+Flag a scene only if it states something the SOURCE does not support (wrong or invented names, dates,
+numbers, quotes, causes, or certainty the source does not have). Style choices are fine.
+For each flagged scene return a corrected narration of similar length that the SOURCE fully supports.
+
+JSON shape: {{"issues": [{{"scene": <index>, "claim": "...", "problem": "...", "fixed_narration": "..."}}]}}
+Return {{"issues": []}} if everything is supported.
+
+SCRIPT:
+{script}
+
+SOURCE:
+{source}"""
+
+
+def _system(cfg: dict) -> str:
+    ch = cfg["channel"]
+    return SYSTEM.format(name=ch["name"], niche=ch["niche"], style=ch["narrator_style"].strip())
+
+
+def _to_script(kind: str, data: dict) -> Script:
+    scenes = [Scene(narration=s["narration"].strip(), visual_query=s.get("visual_query", "").strip(),
+                    fallback_query=s.get("fallback_query", "").strip())
+              for s in data.get("scenes", []) if s.get("narration", "").strip()]
+    if not scenes:
+        raise ValueError("LLM returned no scenes")
+    tags = [t.strip() for t in data.get("tags", []) if t.strip()][:15]
+    return Script(kind=kind, title=data.get("title", "").strip()[:100], description=data.get("description", "").strip(),
+                  tags=tags, thumbnail_text=data.get("thumbnail_text", "").strip(), scenes=scenes)
+
+
+def write(llm: LLM, cfg: dict, research: Research, kind: str, teaser: bool = False) -> Script:
+    if llm.offline:
+        return offline_script(cfg, research, kind)
+    words = word_budget(cfg, kind)
+    fmt = cfg["formats"][kind]
+    if kind == "long":
+        prompt = LONG_PROMPT.format(words=words, minutes=fmt["target_seconds"] / 60, title=research.title,
+                                    cta=cfg["channel"]["call_to_action"], scenes=max(12, words // 38),
+                                    source_title=research.title, source=research.text)
+    else:
+        prompt = SHORT_PROMPT.format(words=words, seconds=fmt["target_seconds"], title=research.title,
+                                     teaser='Then: "Full story on the channel."' if teaser else "",
+                                     source_title=research.title, source=research.text)
+    script = _to_script(kind, llm.json(_system(cfg), prompt))
+    if script.words > words * 1.3:  # one retry if it ran badly long
+        log.info("Script too long (%d words, budget %d); asking for a tighter version", script.words, words)
+        script = _to_script(kind, llm.json(_system(cfg), prompt + f"\n\nIMPORTANT: your last draft had {script.words} words. Stay under {words}."))
+    if kind == "short" and "#shorts" not in script.title.lower():
+        script.title = (script.title[:90] + " #Shorts").strip()
+    log.info("%s script: %d scenes, %d words", kind, len(script.scenes), script.words)
+    return script
+
+
+def fact_check(llm: LLM, script: Script, research: Research) -> Script:
+    """Second pass: find unsupported claims and replace them with sourced wording."""
+    if llm.offline:
+        script.factcheck = {"issues": [], "checked": False}
+        return script
+    numbered = "\n".join(f"[{i}] {s.narration}" for i, s in enumerate(script.scenes))
+    result = llm.json("You are a meticulous fact-checker. Respond with JSON only.",
+                      FACTCHECK_PROMPT.format(script=numbered, source=research.text), max_tokens=2500)
+    issues = result.get("issues", []) or []
+    for issue in issues:
+        i = issue.get("scene")
+        fixed = (issue.get("fixed_narration") or "").strip()
+        if isinstance(i, int) and 0 <= i < len(script.scenes) and fixed:
+            script.scenes[i].narration = fixed
+    script.factcheck = {"issues": issues, "checked": True}
+    log.info("Fact-check (%s): %d issue(s) corrected", script.kind, len(issues))
+    return script
+
+
+def offline_script(cfg: dict, research: Research, kind: str) -> Script:
+    """No-LLM script built straight from source sentences. Used for tests and --offline runs."""
+    sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", re.sub(r"##[^\n]*", "", research.text)) if len(s.split()) > 4]
+    budget = word_budget(cfg, kind)
+    per_scene = 1 if kind == "short" else 2
+    scenes, used = [], 0
+    for i in range(0, len(sentences), per_scene):
+        chunk = " ".join(sentences[i:i + per_scene])
+        if used + len(chunk.split()) > budget and scenes:
+            break
+        scenes.append(Scene(narration=chunk, visual_query=research.title, fallback_query=research.title))
+        used += len(chunk.split())
+    title = research.title + (" #Shorts" if kind == "short" else ": The Full Story")
+    return Script(kind=kind, title=title, description=f"The story of the {research.title}.",
+                  tags=[research.title, "history", "documentary"], thumbnail_text=research.title, scenes=scenes)

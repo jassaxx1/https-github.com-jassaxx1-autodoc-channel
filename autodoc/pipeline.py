@@ -1,0 +1,226 @@
+"""End-to-end: topic -> research -> script -> fact-check -> voice -> visuals -> render -> thumbnail -> upload."""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import logging
+import shutil
+import sys
+import time
+from pathlib import Path
+
+from . import audio, captions, render, research, script as scripting, thumbnail, topics, upload
+from .llm import LLM
+from .tts import Narrator
+from .util import ROOT, duration, load_config, log, run, slugify, write_json
+from .visuals import ImageFinder, frame_image, title_card
+
+TAIL = 1.5  # seconds of music after the last line
+
+
+def fit_to_length(narrator_out: list[tuple[Path, float]], scenes, fmt, pause) -> tuple[list, list]:
+    """Keep the video under its hard cap: speed up slightly (≤12%) or drop late-middle scenes."""
+    items = list(zip(scenes, narrator_out))
+    limit = fmt["max_seconds"]
+
+    def total(its):
+        return sum(d + pause for _, (_, d) in its) + TAIL
+
+    while total(items) > limit * 1.12 and len(items) > 3:
+        dropped = items.pop(-2)  # keep the closing line / call to action
+        log.info("Over length; dropped scene: %.60s…", dropped[0].narration)
+    if total(items) > limit:
+        factor = (sum(d for _, (_, d) in items)) / (limit - TAIL - pause * len(items))
+        log.info("Speeding narration up by %.1f%% to fit %ss", (factor - 1) * 100, limit)
+        new = []
+        for sc, (wav, _) in items:
+            fast = wav.with_name(wav.stem + "_fit.wav")
+            run(["ffmpeg", "-y", "-v", "error", "-i", str(wav), "-af", f"atempo={factor:.4f}", str(fast)])
+            new.append((sc, (fast, duration(fast))))
+        items = new
+    return [s for s, _ in items], [n for _, n in items]
+
+
+def produce(cfg: dict, script: scripting.Script, res: research.Research, workdir: Path, tts_engine: str | None) -> dict:
+    kind = script.kind
+    fmt = cfg["formats"][kind]
+    size = (fmt["width"], fmt["height"])
+    pause = cfg["tts"]["scene_pause"]
+    work = workdir / f"_{kind}"
+    work.mkdir(parents=True, exist_ok=True)
+    t0 = time.time()
+
+    # 1. Voice. If the primary engine dies mid-video, redo everything with the fallback so the voice stays consistent.
+    def narrate(engine):
+        nar = Narrator(cfg, engine)
+        return [(work / f"vo_{i:03d}.wav", nar.say(s.narration, work / f"vo_{i:03d}.wav")) for i, s in enumerate(script.scenes)], nar.used
+    try:
+        voiced, engine_used = narrate(tts_engine)
+    except Exception as e:  # noqa: BLE001
+        fb = cfg["tts"].get("fallback")
+        if not fb or fb == (tts_engine or cfg["tts"]["engine"]):
+            raise
+        log.warning("Narration failed (%s); redoing with %s", e, fb)
+        voiced, engine_used = narrate(fb)
+    scenes, voiced = fit_to_length(voiced, script.scenes, fmt, pause)
+    script.scenes = scenes
+    scene_durs = [d + pause for _, d in voiced]
+    t_voice = time.time()
+
+    # 2. Visuals: real licensed images; reuse earlier ones before falling back to a text card.
+    finder = ImageFinder(cfg, work) if not getattr(cfg, "_offline", False) else None
+    visuals = []
+    for i, sc in enumerate(scenes):
+        v = finder.find([sc.visual_query, sc.fallback_query]) if finder else None
+        if v is None and finder and i == 0:
+            v = finder.find([res.title])
+        if v is None:
+            real = [x for x in visuals if x.license != "generated" and (not visuals or x is not visuals[-1])]
+            v = real[(i * 7) % len(real)] if real else title_card(sc.visual_query or res.title, work / f"card_{i:03d}.jpg", size, res.title)
+        visuals.append(v)
+    framed = []
+    for i, v in enumerate(visuals):
+        dst = work / f"frame_{i:03d}.jpg"
+        frame_image(v.path, dst, size)
+        framed.append(dst)
+    t_vis = time.time()
+
+    # 3. Captions, narration bed, music.
+    starts, t = [], 0.0
+    for d in scene_durs:
+        starts.append(t)
+        t += d
+    cues = captions.timeline([(s, d, sc.narration) for s, (_, d), sc in zip(starts, voiced, scenes)], fmt["caption_words"])
+    srt = workdir / f"{kind}.srt"
+    captions.write_srt(cues, srt)
+    ass = None
+    if fmt["burn_captions"]:
+        ass = work / "captions.ass"
+        captions.write_ass(cues, ass, size, vertical=size[1] > size[0])
+    narration = work / "narration.wav"
+    audio.build_narration([p for p, _ in voiced], scene_durs, narration, TAIL)
+    music = audio.pick_music(cfg, sum(scene_durs) + TAIL, work, res.title + kind)
+
+    # 4. Render.
+    xf = cfg["visuals"]["crossfade"]
+    seg_lengths = [d + xf for d in scene_durs[:-1]] + [scene_durs[-1] + TAIL]
+    segments = render.render_segments(framed, seg_lengths, size, fmt["fps"], work)
+    t_seg = time.time()
+    video = workdir / f"{kind}.mp4"
+    render.assemble(segments, scene_durs, narration, music, ass, video, cfg, fmt, TAIL)
+    t_end = time.time()
+
+    # 5. Thumbnail and metadata.
+    thumb = workdir / f"{kind}_thumbnail.jpg"
+    best = next((v for v in visuals if v.license != "generated"), None)
+    bg = best.path if best else title_card("", work / "thumb_bg.jpg", (1280, 720), res.title).path
+    thumbnail.make(bg, script.thumbnail_text or res.title, thumb)
+    credits = sorted({v.credit() for v in visuals if v.credit()})
+    desc = script.description.strip() + "\n\n"
+    desc += "Sources:\n" + "\n".join(f"• {s}" for s in res.sources) + "\n\n"
+    if credits:
+        desc += "Images (free licences, used with thanks):\n" + "\n".join(f"• {c}" for c in credits) + "\n\n"
+    desc += f"Narration: synthetic voice. Music: generated. {cfg['channel']['call_to_action']}\n"
+    if kind == "short":
+        desc += "\n#Shorts #history #documentary"
+    length = duration(video)
+    meta = {"kind": kind, "title": script.title, "description": desc, "tags": script.tags,
+            "video": str(video), "thumbnail": str(thumb), "srt": str(srt), "seconds": round(length, 1),
+            "words": script.words, "scenes": len(scenes), "tts_engine": engine_used,
+            "real_images": sum(v.license != "generated" for v in visuals),
+            "factcheck_issues": len(script.factcheck.get("issues", [])),
+            "factchecked": script.factcheck.get("checked", False),
+            "timings_s": {"voice": round(t_voice - t0), "visuals": round(t_vis - t_voice),
+                          "segments": round(t_seg - t_vis), "final_encode": round(t_end - t_seg), "total": round(t_end - t0)}}
+    write_json(workdir / f"{kind}_script.json", script.to_dict())
+    write_json(workdir / f"{kind}_meta.json", meta)
+    if length > fmt["max_seconds"] + 0.5:
+        raise RuntimeError(f"{kind} video is {length:.1f}s, over the {fmt['max_seconds']}s cap")
+    log.info("%s video done: %.1fs, %d scenes, rendered in %ss", kind, length, len(scenes), meta["timings_s"]["total"])
+    shutil.rmtree(work, ignore_errors=True)
+    return meta
+
+
+def write_report(workdir: Path, res: research.Research, metas: list[dict], scripts: list[scripting.Script]) -> None:
+    lines = [f"# Review: {res.title}", "", f"Source: {res.url}", ""]
+    for m, s in zip(metas, scripts):
+        lines += [f"## {m['kind'].title()}: {m['title']}",
+                  f"- Length: {m['seconds']}s · {m['scenes']} scenes · {m['words']} words · voice: {m['tts_engine']}",
+                  f"- Real images: {m['real_images']}/{m['scenes']}",
+                  f"- Fact-check: {'ran' if m['factchecked'] else 'NOT RUN (offline)'}, {m['factcheck_issues']} claim(s) corrected",
+                  f"- YouTube: {('https://youtu.be/' + m['youtube_id']) if m.get('youtube_id') else 'not uploaded'}", ""]
+        for issue in s.factcheck.get("issues", []):
+            lines.append(f"  - Scene {issue.get('scene')}: \"{issue.get('claim')}\": {issue.get('problem')}")
+        lines += ["", "### Script", ""] + [f"{i + 1}. {sc.narration}" for i, sc in enumerate(s.scenes)] + [""]
+    (workdir / "REVIEW.md").write_text("\n".join(lines), encoding="utf-8")
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(prog="autodoc", description="Make (and optionally upload) documentary videos.")
+    ap.add_argument("--format", choices=["auto", "long", "short", "both"], default="auto")
+    ap.add_argument("--topic", help="force a topic (any Wikipedia article name)")
+    ap.add_argument("--offline", action="store_true", help="no network for LLM/research/images (pipeline test)")
+    ap.add_argument("--no-upload", action="store_true")
+    ap.add_argument("--tts", choices=["edge", "piper", "espeak"], help="override tts.engine")
+    ap.add_argument("--out", default=str(ROOT / "out"))
+    ap.add_argument("--config", default=None)
+    ap.add_argument("-v", "--verbose", action="store_true")
+    a = ap.parse_args(argv)
+    logging.basicConfig(level=logging.DEBUG if a.verbose else logging.INFO, format="%(asctime)s %(levelname)s %(message)s",
+                        datefmt="%H:%M:%S")
+
+    cfg = load_config(a.config)
+    if a.offline:
+        cfg = _OfflineCfg(cfg)
+    fmt = a.format
+    if fmt == "auto":
+        today = dt.date.today().strftime("%a").lower()
+        fmt = "both" if today in cfg["schedule"]["long_days"] else "short"
+    kinds = ["long", "short"] if fmt == "both" else [fmt]
+
+    llm = LLM(cfg, offline=a.offline)
+    state = topics.load_state()
+    if a.offline:
+        res = research.offline_fixture()
+    elif a.topic:
+        res = research.fetch(a.topic, cfg["llm"]["max_source_chars"])
+    else:
+        res = topics.pick(llm, cfg, state)
+
+    workdir = Path(a.out) / f"{dt.date.today().isoformat()}-{slugify(res.title)}"
+    workdir.mkdir(parents=True, exist_ok=True)
+    log.info("Topic: %s → %s", res.title, workdir)
+
+    do_upload = upload.configured() and not a.no_upload and not a.offline
+    if not do_upload:
+        log.info("Upload disabled (no YT_* secrets, --no-upload, or --offline); files stay in %s", workdir)
+    metas, scripts, failed = [], [], False
+    for kind in kinds:
+        s = scripting.write(llm, cfg, res, kind, teaser=(kind == "short" and "long" in kinds))
+        s = scripting.fact_check(llm, s, res)
+        meta = produce(cfg, s, res, workdir, a.tts)
+        if do_upload:
+            try:
+                meta["youtube_id"] = upload.upload(Path(meta["video"]), meta, cfg, Path(meta["thumbnail"]),
+                                                   Path(meta["srt"]) if kind == "long" else None)
+            except Exception as e:  # noqa: BLE001
+                log.error("Upload failed: %s", e)
+                failed = True
+        metas.append(meta)
+        scripts.append(s)
+        if not a.offline:
+            topics.record(state, res, kind, meta["title"], meta.get("youtube_id"), str(workdir.relative_to(ROOT)) if workdir.is_relative_to(ROOT) else str(workdir))
+    write_report(workdir, res, metas, scripts)
+    if not a.offline:
+        topics.save_state(state)
+    log.info("Done. Review: %s", workdir / "REVIEW.md")
+    return 1 if failed else 0
+
+
+class _OfflineCfg(dict):
+    """Config wrapper that marks a run as offline (no image search)."""
+    _offline = True
+
+
+if __name__ == "__main__":
+    sys.exit(main())

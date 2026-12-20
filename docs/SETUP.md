@@ -1,0 +1,63 @@
+# Setup (about 30 minutes, once)
+
+## 1. Repository
+
+1. Push this folder to a GitHub repository. Public is recommended: unlimited free Actions minutes (see MATH.md).
+2. Go to **Settings → Actions → General → Workflow permissions** and select **Read and write permissions**, so the bot can record which topics are used.
+3. Go to the **Actions** tab and enable workflows if GitHub asks.
+
+At this point **Actions → Produce videos → Run workflow** already works: it makes the videos and attaches them to the run as a downloadable artifact. The LLM is GitHub Models through the built-in `GITHUB_TOKEN`, so no key is needed.
+
+## 2. Optional free LLM fallbacks
+
+These only matter if GitHub Models rate-limits you. Add any of these under **Settings → Secrets and variables → Actions**:
+
+| Secret | Where to get it (free) |
+|---|---|
+| `GEMINI_API_KEY` | aistudio.google.com → Get API key |
+| `GROQ_API_KEY` | console.groq.com → API Keys |
+
+## 3. YouTube upload (free)
+
+1. Go to console.cloud.google.com and create a project, for example `autodoc`.
+2. Under **APIs & Services → Library**, enable **YouTube Data API v3**.
+3. Under **OAuth consent screen**, choose External, fill in an app name and your email, and add yourself as a test user.
+   Then click **Publish app** to set the status to **In production**.
+   **Important:** while the app is in "Testing", the refresh token expires after 7 days and uploads stop.
+   An unverified app in production works for your own account. You'll see a "Google hasn't verified this app" warning: click *Advanced → Continue*.
+4. Under **Credentials → Create credentials → OAuth client ID**, choose type **Desktop app** and download the JSON.
+5. On your own computer, run:
+   ```bash
+   pip install google-auth-oauthlib
+   python scripts/youtube_auth.py ~/Downloads/client_secret_XXXX.json
+   ```
+   Sign in with the account that owns the channel.
+6. Add the three printed values as repository secrets: `YT_CLIENT_ID`, `YT_CLIENT_SECRET`, `YT_REFRESH_TOKEN`.
+7. To allow custom thumbnails, verify the channel by phone at youtube.com/verify.
+
+### The private-upload rule (read this)
+
+YouTube locks videos uploaded through a new, **unaudited** API project to **private**, whatever privacy setting you request. That's why `upload.privacy` defaults to `private` and the daily flow is:
+
+1. The bot uploads the video as private (with thumbnail and captions).
+2. You watch it, check `REVIEW.md` in the run's artifact, and click **Public** in YouTube Studio, or delete it.
+
+To publish without the manual step, apply for the free **YouTube API Services audit**: search for "YouTube API Services Audit and Quota Extension Form". Once you're approved, set `upload.privacy: public` (or `unlisted`). Even then I'd keep reviewing at least the long videos. The [YouTube policies section](../README.md#staying-monetizable) explains why.
+
+## 4. Make it yours
+
+- `config.yaml` → `channel.name`, `niche`, `narrator_style`, voice (`tts.edge_voice`; list them with `edge-tts --list-voices`).
+- `topics.txt` → your backlog, one Wikipedia article title per line.
+- `assets/fonts/` → drop in one free `.ttf` (Anton, Oswald, Bebas Neue…) for a branded look.
+- `.github/workflows/produce.yml` → the `cron` time (UTC).
+
+## 5. Run it locally (optional)
+
+```bash
+sudo apt install ffmpeg            # macOS: brew install ffmpeg
+pip install -r requirements.txt
+python -m autodoc --offline --format short --tts piper      # no keys, no network services: pipeline test
+GEMINI_API_KEY=... python -m autodoc --format both --topic "Halifax Explosion" --no-upload
+```
+
+Output goes to `out/<date>-<topic>/`: `long.mp4`, `short.mp4`, thumbnails, `.srt` captions, the scripts and `REVIEW.md`.

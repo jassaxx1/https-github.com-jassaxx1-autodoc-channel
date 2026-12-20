@@ -1,0 +1,90 @@
+name: Produce videos
+
+on:
+  schedule:
+    # Every day at 13:23 UTC. On config.schedule.long_days it makes a long video plus a Short,
+    # on the other days a Short only.
+    - cron: "23 13 * * *"
+  workflow_dispatch:
+    inputs:
+      format:
+        description: "What to make"
+        type: choice
+        options: [auto, short, long, both]
+        default: auto
+      topic:
+        description: "Optional: force a topic (Wikipedia article name)"
+        required: false
+      upload:
+        description: "Upload to YouTube (if secrets are set)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write     # commit state/published.json so topics never repeat
+  models: read        # free GitHub Models LLM access through GITHUB_TOKEN
+
+concurrency:
+  group: produce
+  cancel-in-progress: false
+
+jobs:
+  produce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install FFmpeg and fonts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core > /dev/null
+
+      - name: Cache Piper voice
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/autodoc/piper
+          key: piper-${{ hashFiles('config.yaml') }}
+          restore-keys: piper-
+
+      - run: pip install -r requirements.txt
+
+      - name: Make videos
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          FORMAT: ${{ inputs.format || 'auto' }}
+          TOPIC: ${{ inputs.topic }}
+          UPLOAD: ${{ inputs.upload == false && 'no' || 'yes' }}
+        run: |
+          args=(--format "$FORMAT")
+          [ -n "$TOPIC" ] && args+=(--topic "$TOPIC")
+          [ "$UPLOAD" = "no" ] && args+=(--no-upload)
+          python -m autodoc "${args[@]}"
+
+      - name: Keep the videos for review (7 days)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: videos-${{ github.run_number }}
+          path: out/
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Save state
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git add state/published.json
+          git diff --cached --quiet || git commit -m "Record published videos [skip ci]"
+          git push || (git pull --rebase && git push)
