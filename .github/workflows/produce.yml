@@ -111,7 +111,10 @@ jobs:
           if [ -n "$SCRIPT_DIR" ]; then   # hand-checked script: scripts/ready/<name>/{topic.txt,short.json,long.json}
             d="scripts/ready/$SCRIPT_DIR"
             args+=(--topic "$(cat "$d/topic.txt")")
-            for f in "$d"/*.json; do args+=(--script "$f"); done
+            for f in "$d"/*.json; do   # only the chosen format (short/long), all for both/auto
+              case "$FORMAT" in short|long) [ "$(basename "$f" .json)" = "$FORMAT" ] || continue;; esac
+              args+=(--script "$f")
+            done
           elif [ -n "$TOPIC" ]; then
             args+=(--topic "$TOPIC")
           fi

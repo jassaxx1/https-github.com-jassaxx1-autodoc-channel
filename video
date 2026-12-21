@@ -66,10 +66,13 @@ case "$cmd" in
     ;;
 
   ready)            # ./video ready christmas  — hand-checked script, no AI needed
-    name="${1:-}"; d="scripts/ready/$name"
+    name="${1:-}"; f="${2:-both}"; d="scripts/ready/$name"
     [ -n "$name" ] && [ -d "$d" ] || die "Usage: ./video ready <name>. Available: $(ls scripts/ready | tr '\n' ' ')"
     args=(--topic "$(cat "$d/topic.txt")" --no-upload)
-    for j in "$d"/*.json; do args+=(--script "$j"); done
+    for j in "$d"/*.json; do
+      case "$f" in short|long) [ "$(basename "$j" .json)" = "$f" ] || continue;; esac
+      args+=(--script "$j")
+    done
     say "Rendering ready-made script: $name"
     render "${args[@]}"
     ;;
@@ -121,7 +124,7 @@ Usage: ./video <command>
   (nothing) / next [short]   make the next topic from topics.txt (Short + long by default)
   make "idea" [short|long]   make a video about anything, e.g. ./video make "what happens if you skip breakfast"
   short "idea" / long "idea" same, one format
-  ready <name>               render a hand-checked script from scripts/ready/ (christmas, sleep, ...)
+  ready <name> [short|long]  render a hand-checked script from scripts/ready/ (christmas, sleep, ...)
   upload [folder]            upload the newest videos to YouTube
   publish ["idea"]           make AND upload in one go
   cloud ["idea"] [format]    run on GitHub instead of this computer
