@@ -17,6 +17,24 @@
       "title": "Why Your Body Needs 7–8 Hours of Sleep (What Happens All Night)",
       "youtube_id": null,
       "output": "/tmp/claude-0/s/718633029622/scratchpad/sleep/out/2026-12-20-why-your-body-needs-78-hours-of-sleep"
+    },
+    {
+      "date": "2026-12-21",
+      "topic": "What Happens to Your Body After a Huge Christmas Dinner | Postprandial somnolence; Tryptophan; Overeating; Gastroesophageal reflux disease",
+      "article": "What Happens to Your Body After a Huge Christmas Dinner",
+      "kind": "short",
+      "title": "Why You Can't Stay Awake After Christmas Dinner 😴 #Shorts",
+      "youtube_id": null,
+      "output": "/tmp/claude-0/s/718633029622/scratchpad/xmas/out_short/2026-12-21-what-happens-to-your-body-after-a-huge-christmas-dinner"
+    },
+    {
+      "date": "2026-12-21",
+      "topic": "What Happens to Your Body After a Huge Christmas Dinner | Postprandial somnolence; Tryptophan; Overeating; Gastroesophageal reflux disease",
+      "article": "What Happens to Your Body After a Huge Christmas Dinner",
+      "kind": "long",
+      "title": "What Happens to Your Body After a Huge Christmas Dinner (It's Not the Turkey)",
+      "youtube_id": null,
+      "output": "/tmp/claude-0/s/718633029622/scratchpad/xmas/out_long/2026-12-21-what-happens-to-your-body-after-a-huge-christmas-dinner"
     }
   ]
 }

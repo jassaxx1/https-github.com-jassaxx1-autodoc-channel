@@ -1,0 +1,154 @@
+{
+ "kind": "short",
+ "title": "Why You Can't Stay Awake After Christmas Dinner 😴 #Shorts",
+ "description": "It's not the turkey. Here's what a huge holiday meal really does inside your body.",
+ "tags": [
+  "christmas dinner",
+  "food coma",
+  "why am i sleepy after eating",
+  "turkey tryptophan myth",
+  "christmas",
+  "health",
+  "human body",
+  "science"
+ ],
+ "thumbnail_text": "IT'S NOT THE TURKEY",
+ "scenes": [
+  {
+   "narration": "It's not the turkey making you sleepy. Here's what a huge Christmas dinner really does to your body.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "story",
+    "setting": "christmas_dinner",
+    "characters": [
+     {
+      "who": "you",
+      "action": "eat",
+      "hat": "santa",
+      "item": "turkey"
+     },
+     {
+      "who": "old",
+      "action": "cheers",
+      "hat": "santa"
+     },
+     {
+      "who": "kid",
+      "action": "happy",
+      "hat": "party"
+     }
+    ],
+    "sign": "It's NOT the turkey"
+   }
+  },
+  {
+   "narration": "Turkey has about the same tryptophan as chicken or beef. So the turkey theory is a myth.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "story",
+    "setting": "christmas_dinner",
+    "characters": [
+     {
+      "who": "scientist",
+      "action": "talk",
+      "talking": true
+     },
+     {
+      "who": "you",
+      "action": "shocked",
+      "hat": "santa"
+     }
+    ],
+    "sign": "MYTH"
+   }
+  },
+  {
+   "narration": "The real trigger is your full stomach. It switches on your rest and digest system, and your body wants to rest.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "story",
+    "setting": "christmas_living",
+    "characters": [
+     {
+      "who": "you",
+      "action": "stuffed",
+      "hat": "santa"
+     }
+    ],
+    "sign": "Rest and digest: ON"
+   }
+  },
+  {
+   "narration": "Then insulin rises, and more tryptophan gets into your brain, where it becomes serotonin, then melatonin.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "scene",
+    "actors": [
+     {
+      "actor": "molecule",
+      "label": "Tryptophan"
+     },
+     {
+      "actor": "brain",
+      "action": "sleepy",
+      "label": "Brain"
+     },
+     {
+      "actor": "moon",
+      "label": "Melatonin"
+     }
+    ],
+    "motion": "travel"
+   }
+  },
+  {
+   "narration": "And the bigger the meal, the stronger the effect.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "story",
+    "setting": "christmas_living",
+    "characters": [
+     {
+      "who": "you",
+      "action": "slump",
+      "hat": "santa"
+     },
+     {
+      "who": "old",
+      "action": "slump",
+      "hat": "santa"
+     }
+    ],
+    "sign": "20 minutes later"
+   }
+  },
+  {
+   "narration": "Merry Christmas, and enjoy the nap. Full video on the channel.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "story",
+    "setting": "christmas_living",
+    "characters": [
+     {
+      "who": "you",
+      "action": "sit",
+      "expression": "happy",
+      "hat": "santa"
+     },
+     {
+      "who": "kid",
+      "action": "sit",
+      "expression": "happy",
+      "hat": "party"
+     }
+    ]
+   }
+  }
+ ]
+}

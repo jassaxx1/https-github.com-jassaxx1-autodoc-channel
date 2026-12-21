@@ -1,0 +1,510 @@
+{
+ "kind": "long",
+ "title": "What Happens to Your Body After a Huge Christmas Dinner (It's Not the Turkey)",
+ "description": "Why do you crash on the sofa after Christmas dinner? Not because of the turkey. Here's what really happens inside your body after a huge holiday meal, from your nervous system to insulin, tryptophan and heartburn.",
+ "tags": [
+  "christmas dinner",
+  "food coma",
+  "postprandial somnolence",
+  "why am i sleepy after eating",
+  "turkey tryptophan",
+  "tryptophan myth",
+  "heartburn",
+  "overeating",
+  "christmas",
+  "health",
+  "human body",
+  "science"
+ ],
+ "thumbnail_text": "IT'S NOT THE TURKEY",
+ "scenes": [
+  {
+   "narration": "It's Christmas. The table is full, the turkey is golden, and you have already gone back for seconds. Maybe thirds.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "story",
+    "setting": "christmas_dinner",
+    "characters": [
+     {
+      "who": "you",
+      "action": "eat",
+      "hat": "santa",
+      "item": "turkey"
+     },
+     {
+      "who": "old",
+      "action": "cheers",
+      "hat": "santa"
+     },
+     {
+      "who": "kid",
+      "action": "happy",
+      "hat": "party"
+     }
+    ],
+    "sign": "Christmas Day"
+   }
+  },
+  {
+   "narration": "Twenty minutes later, you can barely keep your eyes open. Everyone blames the turkey. But science says the turkey is mostly innocent.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "story",
+    "setting": "christmas_living",
+    "characters": [
+     {
+      "who": "you",
+      "action": "slump",
+      "hat": "santa"
+     },
+     {
+      "who": "old",
+      "action": "slump",
+      "hat": "santa"
+     }
+    ],
+    "sign": "20 minutes later"
+   }
+  },
+  {
+   "narration": "That heavy, sleepy feeling has a name. Scientists call it postprandial somnolence. You probably know it as a food coma.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "story",
+    "setting": "christmas_living",
+    "characters": [
+     {
+      "who": "you",
+      "action": "yawn",
+      "hat": "santa"
+     }
+    ],
+    "sign": "Food coma"
+   }
+  },
+  {
+   "narration": "And it is not new. In 1905, the inventor Thomas Edison complained that the whole country was food drunk, saying people eat too much and sleep too much.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "story",
+    "setting": "office",
+    "characters": [
+     {
+      "who": "old",
+      "action": "talk",
+      "talking": true
+     }
+    ],
+    "sign": "1905"
+   }
+  },
+  {
+   "narration": "Let's start with the biggest myth. The story goes that turkey is packed with tryptophan, a building block your body uses to make sleep chemicals.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "story",
+    "setting": "christmas_dinner",
+    "characters": [
+     {
+      "who": "you",
+      "action": "think",
+      "hat": "santa"
+     }
+    ],
+    "thought": "turkey",
+    "sign": "The turkey myth"
+   }
+  },
+  {
+   "narration": "But turkey has about the same amount of tryptophan as chicken, beef and other meats. It does not raise tryptophan in your blood any more than other common foods.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "compare",
+    "title": "Turkey and tryptophan",
+    "left": {
+     "title": "Myth",
+     "text": "Turkey is extra high in tryptophan"
+    },
+    "right": {
+     "title": "Fact",
+     "text": "About the same as chicken or beef"
+    }
+   }
+  },
+  {
+   "narration": "Foods like soybeans, sesame seeds, sunflower seeds and some cheeses are also high in tryptophan. Nobody blames the cheese board.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "story",
+    "setting": "christmas_dinner",
+    "characters": [
+     {
+      "who": "scientist",
+      "action": "talk",
+      "talking": true
+     },
+     {
+      "who": "you",
+      "action": "shocked",
+      "hat": "santa"
+     }
+    ],
+    "sign": "MYTH BUSTED"
+   }
+  },
+  {
+   "narration": "Here's the second myth. People say blood rushes from your brain to your stomach, leaving your brain short of oxygen.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "story",
+    "setting": "christmas_living",
+    "characters": [
+     {
+      "who": "you",
+      "action": "stuffed",
+      "hat": "santa"
+     }
+    ],
+    "thought": "brain",
+    "sign": "Myth number 2"
+   }
+  },
+  {
+   "narration": "Your gut does get more blood after a meal. But it comes mainly from your muscles, and your heart simply pumps more blood every minute.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "particles",
+    "label": "Extra blood for your gut",
+    "from": "Muscles",
+    "to": "Stomach",
+    "particle": "Blood",
+    "mode": "flow"
+   }
+  },
+  {
+   "narration": "Blood flow to your brain is tightly controlled, and it does not drop after a meal. So what is really going on?",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "body",
+    "organ": "brain",
+    "label": "Blood flow stays steady"
+   }
+  },
+  {
+   "narration": "The truth is, scientists still don't know the exact cause. But they have some strong ideas, and the first one starts in your stomach.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "story",
+    "setting": "clinic",
+    "characters": [
+     {
+      "who": "scientist",
+      "action": "talk",
+      "talking": true
+     },
+     {
+      "who": "you",
+      "action": "idle",
+      "hat": "santa",
+      "expression": "worried"
+     }
+    ]
+   }
+  },
+  {
+   "narration": "When a huge meal lands in your stomach and small intestine, your body flips a switch in your nervous system.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "body",
+    "organ": "stomach",
+    "label": "Food arrives"
+   }
+  },
+  {
+   "narration": "Your rest and digest system, called the parasympathetic nervous system, turns up. Your fight or flight system turns down.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "compare",
+    "title": "After a big meal",
+    "left": {
+     "title": "Fight or flight",
+     "text": "Turned down"
+    },
+    "right": {
+     "title": "Rest and digest",
+     "text": "Turned up"
+    }
+   }
+  },
+  {
+   "narration": "The result is low energy and a strong desire to rest. And here's the key: the bigger the meal, the bigger the shift, no matter what you ate.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "story",
+    "setting": "christmas_living",
+    "characters": [
+     {
+      "who": "you",
+      "action": "slump",
+      "hat": "santa"
+     },
+     {
+      "who": "woman",
+      "action": "slump"
+     }
+    ],
+    "sign": "Bigger meal, bigger crash"
+   }
+  },
+  {
+   "narration": "The second idea involves the potatoes, the stuffing and the desserts. Carbs that digest easily release a lot of glucose into your blood.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "story",
+    "setting": "christmas_dinner",
+    "characters": [
+     {
+      "who": "you",
+      "action": "eat",
+      "hat": "santa",
+      "item": "pie"
+     },
+     {
+      "who": "kid",
+      "action": "eat",
+      "hat": "party",
+      "item": "cake"
+     }
+    ]
+   }
+  },
+  {
+   "narration": "To deal with it, your body releases insulin. Insulin's job is to push that glucose out of your blood and into your tissues.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "particles",
+    "label": "Insulin at work",
+    "from": "Bloodstream",
+    "to": "Muscle cell",
+    "particle": "Glucose",
+    "mode": "enter"
+   }
+  },
+  {
+   "narration": "But insulin also pulls certain amino acids into your muscles. Not tryptophan, though. So tryptophan is left with less competition.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "scene",
+    "actors": [
+     {
+      "actor": "molecule",
+      "label": "Other amino acids"
+     },
+     {
+      "actor": "dumbbell",
+      "label": "Muscles"
+     }
+    ],
+    "motion": "travel"
+   }
+  },
+  {
+   "narration": "With fewer rivals, more tryptophan gets through the gate into your brain.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "dock",
+    "title": "Into the brain",
+    "key": "Tryptophan",
+    "receptor": "Gateway to the brain"
+   }
+  },
+  {
+   "narration": "Inside your brain, tryptophan is turned into serotonin, and serotonin is turned into melatonin, the hormone that helps make you sleepy.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "flow",
+    "title": "From dinner to drowsy",
+    "nodes": [
+     "Tryptophan",
+     "Serotonin",
+     "Melatonin",
+     "Sleepy"
+    ]
+   }
+  },
+  {
+   "narration": "So the tryptophan story is partly true. It's just not about the turkey. It's about the whole meal, especially the carbs.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "story",
+    "setting": "christmas_living",
+    "characters": [
+     {
+      "who": "you",
+      "action": "sit",
+      "hat": "santa",
+      "expression": "tired"
+     }
+    ],
+    "thought": "pie"
+   }
+  },
+  {
+   "narration": "There's one more idea. Evidence suggests that rising blood sugar is sensed by special neurons in your brain that help keep you awake. After a meal, these neurons may be quieted down.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "body",
+    "organ": "brain",
+    "label": "Wake-up neurons quiet down"
+   }
+  },
+  {
+   "narration": "Now, an after-dinner problem many people know. Stomach acid can flow back up into your food pipe. That's heartburn, also called acid reflux.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "story",
+    "setting": "christmas_living",
+    "characters": [
+     {
+      "who": "you",
+      "action": "stomachache",
+      "hat": "santa"
+     }
+    ],
+    "sign": "Heartburn"
+   }
+  },
+  {
+   "narration": "It happens when the valve at the top of your stomach does not close properly. And Christmas dinner is full of foods linked to reflux.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "body",
+    "organ": "stomach",
+    "label": "Acid moves the wrong way"
+   }
+  },
+  {
+   "narration": "Coffee, alcohol, chocolate, fatty foods, acidic foods and spicy foods may all trigger reflux symptoms. That's basically the whole menu.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "list",
+    "title": "Common reflux triggers",
+    "items": [
+     "Coffee and alcohol",
+     "Chocolate",
+     "Fatty foods",
+     "Acidic and spicy foods"
+    ]
+   }
+  },
+  {
+   "narration": "That's why advice for people with reflux includes not lying down for three hours after eating. So maybe skip the instant nap on the sofa.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "story",
+    "setting": "christmas_living",
+    "characters": [
+     {
+      "who": "you",
+      "action": "idle",
+      "hat": "santa",
+      "expression": "worried"
+     }
+    ],
+    "sign": "Wait 3 hours"
+   }
+  },
+  {
+   "narration": "And if you need to wake up? In a 2015 study, blue enriched light during the after lunch dip changed people's brain waves and improved their performance on tasks.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "story",
+    "setting": "christmas_living",
+    "characters": [
+     {
+      "who": "you",
+      "action": "wave",
+      "hat": "santa",
+      "expression": "happy"
+     }
+    ],
+    "thought": "sun",
+    "sign": "2015 study"
+   }
+  },
+  {
+   "narration": "So this Christmas, enjoy the feast. The sleepy feeling is just your body getting to work on a very big job.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "story",
+    "setting": "christmas_dinner",
+    "characters": [
+     {
+      "who": "you",
+      "action": "cheers",
+      "hat": "santa"
+     },
+     {
+      "who": "old",
+      "action": "cheers",
+      "hat": "santa"
+     },
+     {
+      "who": "kid",
+      "action": "happy",
+      "hat": "party"
+     }
+    ],
+    "sign": "Merry Christmas"
+   }
+  },
+  {
+   "narration": "Subscribe to learn what's really going on inside your body. Merry Christmas.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "story",
+    "setting": "christmas_living",
+    "characters": [
+     {
+      "who": "you",
+      "action": "wave",
+      "hat": "santa"
+     },
+     {
+      "who": "kid",
+      "action": "wave",
+      "hat": "party"
+     }
+    ]
+   }
+  }
+ ]
+}

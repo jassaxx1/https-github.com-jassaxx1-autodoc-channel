@@ -36,10 +36,12 @@ OUTFITS = {   # shirt, pants, extras
 EXPRESSIONS = ("neutral", "happy", "angry", "sad", "shocked", "tired", "sick", "worried", "smug")
 ACTIONS = ("idle", "talk", "point", "walk", "wave", "drink", "eat", "run", "sleep", "lie", "phone", "think",
            "shocked", "stressed", "yawn", "exercise", "stomachache", "headache", "happy", "facepalm", "shrug",
-           "sneeze", "scratch")
+           "sneeze", "scratch", "sit", "slump", "stuffed", "cheers")
 DEFAULT_EXPR = {"sleep": "tired", "lie": "tired", "yawn": "tired", "shocked": "shocked", "stressed": "worried",
                 "stomachache": "sick", "headache": "worried", "happy": "happy", "facepalm": "sad",
-                "point": "angry", "sneeze": "sick", "wave": "happy", "exercise": "happy", "run": "happy"}
+                "point": "angry", "sneeze": "sick", "wave": "happy", "exercise": "happy", "run": "happy",
+                "slump": "tired", "stuffed": "sick", "cheers": "happy", "sit": "neutral"}
+HATS = ("santa", "party")
 
 
 # ── drawing helpers ─────────────────────────────────────────────
@@ -186,7 +188,8 @@ def face(ctx, R, t, expr="neutral", talking=False, seed=0, look=0.18):
 
 
 # ── figure ──────────────────────────────────────────────────────
-def figure(ctx, H, t, outfit="casual", action="idle", expr=None, item=None, talking=False, seed=0, walk_phase=None):
+def figure(ctx, H, t, outfit="casual", action="idle", expr=None, item=None, talking=False, seed=0, walk_phase=None,
+           hat=None):
     """Draw a standing/acting figure, feet at (0,0), facing +x."""
     of = OUTFITS.get(outfit, OUTFITS["casual"])
     H = H * of.get("scale", 1.0)
@@ -197,7 +200,10 @@ def figure(ctx, H, t, outfit="casual", action="idle", expr=None, item=None, talk
     breathe = math.sin(t * 2.2 + seed) * H * 0.004
     shake = math.sin(t * 45) * H * 0.004 if action in ("stressed", "shocked") and t % 1.6 < 0.8 else 0
     hop = abs(math.sin(t * 5)) * H * 0.05 if action == "happy" else 0
-    lean = {"stomachache": 0.10, "tired": 0.06, "facepalm": 0.05, "sneeze": 0.0}.get(action, 0.0)
+    lean = {"stomachache": 0.10, "tired": 0.06, "facepalm": 0.05, "sneeze": 0.0, "slump": -0.16,
+            "stuffed": -0.05}.get(action, 0.0)
+    seated = action in ("sit", "slump")
+    drop = H * 0.15 if seated else 0.0
     if action == "sneeze":
         ph = t % 2.4
         lean = -0.10 * ease_in_out(clamp(ph / 0.8)) if ph < 1.0 else 0.18 * max(0, 1 - (ph - 1.0) / 0.4)
@@ -220,6 +226,17 @@ def figure(ctx, H, t, outfit="casual", action="idle", expr=None, item=None, talk
     else:
         feet = [(-H * 0.06, 0.0), (H * 0.06, 0.0)]
     leg_w = H * (0.035 if of.get("shorts") else 0.075)
+    if seated:   # thighs forward on the seat, shins down to the floor
+        for i in (0, 1):
+            root = (-H * 0.02 + i * H * 0.03, -H * 0.25)
+            knee = (H * 0.2 + i * H * 0.03, -H * 0.26 + (math.sin(t * 2 + i) * H * 0.004))
+            foot = (H * 0.22 + i * H * 0.04, -H * 0.02)
+            outlined_limb(ctx, [root, knee, foot], pants, leg_w, lw)
+            oval(ctx, foot[0] + H * 0.03, foot[1] + H * 0.01, H * 0.055, H * 0.026)
+            col(ctx, INK)
+            ctx.fill()
+        feet = []
+        ctx.translate(0, drop)
     for i, (fx, fy) in enumerate(feet):
         knee, foot = ik((hip[0] + (i * 2 - 1) * H * 0.04, hip[1]), (fx, fy - H * 0.02), H * 0.2, H * 0.2, bend=-1)
         root = (hip[0] + (i * 2 - 1) * H * 0.04, hip[1])
@@ -242,6 +259,14 @@ def figure(ctx, H, t, outfit="casual", action="idle", expr=None, item=None, talk
     def draw_torso():
         rrect(ctx, -tw / 2, top, tw, hip[1] - top + H * 0.03, H * 0.05)
         ink_fill(ctx, shirt, lw)
+        if action in ("stuffed", "slump"):   # a big full belly that heaves as they breathe
+            g = 1 + 0.05 * math.sin(t * 2.4)
+            oval(ctx, tw * 0.28, hip[1] - H * 0.1, H * 0.13 * g, H * 0.12 * g)
+            ink_fill(ctx, shirt, lw)
+            ctx.arc(tw * 0.28, hip[1] - H * 0.1, H * 0.06, 0.4, 1.4)
+            col(ctx, INK, 0.35)
+            ctx.set_line_width(lw * 0.6)
+            ctx.stroke()
         if of.get("stripes"):
             for k in range(1, 4):
                 yy = top + k * (hip[1] - top) / 4
@@ -323,6 +348,10 @@ def figure(ctx, H, t, outfit="casual", action="idle", expr=None, item=None, talk
         hands = [(-H * 0.22, top - H * 0.02), (H * 0.22, top - H * 0.02)]
     elif action == "sneeze":
         hands[1] = (mouth[0] + R * 0.2, mouth[1])
+    elif action in ("stuffed", "slump"):
+        hands = [(H * 0.14, -H * 0.40 + breathe), (H * 0.26, -H * 0.46 + breathe)]
+    elif action == "cheers":
+        hands[1] = (H * 0.24, top - H * 0.12 + math.sin(t * 3) * H * 0.02)
     elif action == "scratch":
         hands[1] = (head_c[0] + R * 0.6, head_c[1] - R * 0.55 + math.sin(t * 14) * R * 0.08)
     # back arm behind torso, front arm after head
@@ -385,11 +414,30 @@ def figure(ctx, H, t, outfit="casual", action="idle", expr=None, item=None, talk
             ink_fill(ctx, WHITE, lw)
         rrect(ctx, -R * 0.75, -R * 1.25, R * 1.5, R * 0.55, R * 0.1)
         ink_fill(ctx, WHITE, lw)
+    if hat == "santa":
+        flop = math.sin(t * 2.5 + seed) * R * 0.12
+        ctx.move_to(-R * 0.95, -R * 0.6)
+        ctx.curve_to(-R * 0.6, -R * 1.9, R * 0.5, -R * 1.9, R * 1.25 + flop, -R * 1.25)
+        ctx.curve_to(R * 0.6, -R * 1.3, R * 0.9, -R * 0.8, R * 0.95, -R * 0.6)
+        ctx.close_path()
+        ink_fill(ctx, (0.88, 0.15, 0.2), lw)
+        rrect(ctx, -R * 1.05, -R * 0.78, R * 2.1, R * 0.32, R * 0.16)
+        ink_fill(ctx, WHITE, lw)
+        ctx.arc(R * 1.3 + flop, -R * 1.2, R * 0.18, 0, 2 * math.pi)
+        ink_fill(ctx, WHITE, lw)
+    elif hat == "party":
+        ctx.move_to(-R * 0.45, -R * 0.82)
+        ctx.line_to(0, -R * 1.9)
+        ctx.line_to(R * 0.45, -R * 0.82)
+        ctx.close_path()
+        ink_fill(ctx, (0.4, 0.6, 1.0), lw)
     ctx.restore()
     # front arm and held item
     elbow, hand = ends[1]
     line(ctx, [sh[1], elbow, hand], INK, arm_w)
     held = item
+    if action == "cheers" and not held:
+        held = "wine"
     if action == "drink" and not held:
         held = "coffee"
     if action == "eat" and not held:
@@ -447,7 +495,7 @@ def figure(ctx, H, t, outfit="casual", action="idle", expr=None, item=None, talk
             a = t * 1.5 + k * math.pi / 2
             star(ctx, ex + math.cos(a) * R * 1.8, ey + R + math.sin(a) * R * 1.4, R * 0.15 * (1 + 0.3 * math.sin(t * 6 + k)))
     ctx.restore()
-    return head_c
+    return (head_c[0], head_c[1] + drop)
 
 
 def lying(ctx, W, t, outfit="pajamas", expr="tired", action="sleep", seed=0):
@@ -682,6 +730,51 @@ def prop(ctx, name, s, t=0.0):
         ink_fill(ctx, WHITE, lw)
         line(ctx, [(0, 0), (0, -s * 0.25)], INK, lw)
         line(ctx, [(0, 0), (math.sin(t) * s * 0.3, -math.cos(t) * s * 0.3)], (0.9, 0.2, 0.2), lw * 0.7)
+    elif name == "turkey":
+        for i in range(3):   # steam
+            f = (t * 0.5 + i / 3) % 1
+            line(ctx, [(-s * 0.2 + i * s * 0.2, -s * 0.3 - f * s * 0.3), (-s * 0.15 + i * s * 0.2, -s * 0.42 - f * s * 0.3),
+                       (-s * 0.2 + i * s * 0.2, -s * 0.54 - f * s * 0.3)], (1, 1, 1), lw * 0.7)
+        oval(ctx, 0, s * 0.28, s * 0.55, s * 0.1)
+        ink_fill(ctx, WHITE, lw)
+        for sx in (-1, 1):   # drumsticks
+            ctx.save()
+            ctx.translate(sx * s * 0.33, s * 0.05)
+            ctx.rotate(sx * 0.7)
+            rrect(ctx, -s * 0.03, -s * 0.3, s * 0.06, s * 0.2, s * 0.03)
+            ink_fill(ctx, (0.97, 0.95, 0.9), lw * 0.6)
+            oval(ctx, 0, -s * 0.05, s * 0.1, s * 0.13)
+            ink_fill(ctx, (0.78, 0.45, 0.18), lw)
+            ctx.restore()
+        oval(ctx, 0, s * 0.08, s * 0.38, s * 0.24)
+        ink_fill(ctx, (0.82, 0.5, 0.2), lw)
+        oval(ctx, -s * 0.1, -s * 0.02, s * 0.12, s * 0.06)
+        col(ctx, WHITE, 0.4)
+        ctx.fill()
+    elif name == "pie":
+        ctx.move_to(-s * 0.4, 0)
+        ctx.line_to(s * 0.4, 0)
+        ctx.line_to(s * 0.32, s * 0.18)
+        ctx.line_to(-s * 0.32, s * 0.18)
+        ctx.close_path()
+        ink_fill(ctx, (0.85, 0.6, 0.3), lw)
+        oval(ctx, 0, 0, s * 0.4, s * 0.1)
+        ink_fill(ctx, (0.85, 0.45, 0.2), lw)
+    elif name == "plate":
+        oval(ctx, 0, 0, s * 0.42, s * 0.12)
+        ink_fill(ctx, WHITE, lw)
+        oval(ctx, -s * 0.1, -s * 0.03, s * 0.12, s * 0.05)
+        ink_fill(ctx, (0.82, 0.5, 0.2), lw * 0.6)
+        oval(ctx, s * 0.12, -s * 0.02, s * 0.1, s * 0.05)
+        ink_fill(ctx, (0.45, 0.8, 0.35), lw * 0.6)
+    elif name == "gift":
+        rrect(ctx, -s * 0.3, -s * 0.2, s * 0.6, s * 0.45, s * 0.03)
+        ink_fill(ctx, (0.9, 0.2, 0.25), lw)
+        rrect(ctx, -s * 0.05, -s * 0.2, s * 0.1, s * 0.45, 1)
+        ink_fill(ctx, (1.0, 0.85, 0.25), lw * 0.6)
+        for sx in (-1, 1):
+            oval(ctx, sx * s * 0.1, -s * 0.26, s * 0.1, s * 0.06)
+            ink_fill(ctx, (1.0, 0.85, 0.25), lw * 0.6)
     elif name == "cigarette":
         rrect(ctx, -s * 0.4, -s * 0.05, s * 0.8, s * 0.1, s * 0.03)
         ink_fill(ctx, WHITE, lw * 0.6)
@@ -697,5 +790,5 @@ def prop(ctx, name, s, t=0.0):
             pass
 
 
-PROPS = ("coffee", "donut", "burger", "soda", "energy_drink", "apple", "water", "phone", "pill", "pizza", "icecream",
+PROPS = ("turkey", "pie", "plate", "gift", "coffee", "donut", "burger", "soda", "energy_drink", "apple", "water", "phone", "pill", "pizza", "icecream",
          "candy", "sugar", "cake", "salad", "alcohol", "dumbbell", "clock")

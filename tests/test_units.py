@@ -174,7 +174,12 @@ def test_stick_figure_story(tmp_path):
     v = anim.validate({"type": "story", "setting": "hospital",
                        "characters": [{"who": "doctor", "action": "talk"}, {"who": "alien", "action": "fly"}]})
     assert v["setting"] == "clinic" and v["characters"][1] == {"who": "you", "action": "idle", "expression": "",
-                                                              "item": "", "talking": False}
+                                                              "item": "", "talking": False, "hat": ""}
+    xmas = anim.validate({"type": "story", "setting": "christmas dinner",
+                          "characters": [{"action": "slump", "hat": "santa"}, {"action": "cheers", "hat": "crown"}]})
+    assert xmas["setting"] == "christmas_dinner" and xmas["characters"][0]["hat"] == "santa"
+    assert xmas["characters"][1]["hat"] == ""
+    anim.still(xmas, (180, 320), 1.0, str(tmp_path / "xmas.png"))
     v = anim.validate({"type": "story", "setting": "kitchen", "characters": [{"action": "sleep"}]})
     assert v["characters"][0]["action"] == "yawn"   # can't sleep without a bed
     for i, sp in enumerate([v, anim.validate({"type": "story", "setting": "bedroom",

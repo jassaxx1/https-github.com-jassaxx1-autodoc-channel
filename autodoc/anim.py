@@ -141,7 +141,8 @@ def validate(spec) -> dict | None:
                           "action": act if act in C.ACTIONS else "idle",
                           "expression": expr if expr in C.EXPRESSIONS else "",
                           "item": item if item in C.PROPS or item in A.ACTORS else "",
-                          "talking": bool(c.get("talking", False))})
+                          "talking": bool(c.get("talking", False)),
+                          "hat": str(c.get("hat", "") or "").lower() if str(c.get("hat", "") or "").lower() in C.HATS else ""})
         if not chars:
             chars = [{"who": "you", "action": "idle", "expression": "", "item": "", "talking": False}]
         setting = SETS.normalise(spec.get("setting"))
@@ -155,7 +156,7 @@ def validate(spec) -> dict | None:
         out["characters"] = chars
         th = str(spec.get("thought", "") or "").strip().lower()
         out["thought"] = th if th in C.PROPS or th in A.ACTORS else ""
-        out["sign"] = short_text(spec.get("sign", ""), 24)
+        out["sign"] = short_text(spec.get("sign", ""), 32)
         return out
     if t == "dock":
         out["key"] = short_text(spec.get("key", "") or "Signal", 22)
@@ -942,15 +943,24 @@ class Scene:
         w, h, u = self.w, self.h, min(self.w, self.h) / 1080.0
         ctx.set_source_surface(self.story_bg, 0, 0)
         ctx.paint()
+        SETS.overlay(ctx, self.anchors, t, u)
         chars = self.spec["characters"]
         n = len(chars)
         H = h * (0.40 if self.vertical else 0.56)
+        if self.vertical and n > 1:   # phone frames are narrow: smaller cast so nobody overlaps
+            H *= 0.86 if n == 2 else 0.72
         if n == 1:
             xs = [w * (0.42 if self.spec.get("thought") else 0.5)]
         elif n == 2:
             xs = [w * 0.28, w * 0.72]
         else:
             xs = [w * 0.18, w * 0.5, w * 0.82]
+        seated = [i for i, c in enumerate(chars) if c["action"] in ("sit", "slump")]
+        if seated and "sofa" in self.anchors:   # line the sitters up along the sofa
+            sx, _, sw = self.anchors["sofa"]
+            for k, i in enumerate(seated):
+                spread = 0.8
+                xs[i] = sx - sw * spread / 2 + sw * spread * (k + 0.5) / len(seated)
         heads = []
         for i, c in enumerate(chars):
             act = c["action"]
@@ -967,6 +977,8 @@ class Scene:
             facing = 1 if xs[i] <= w / 2 else -1
             if n == 1:
                 facing = 1 if self.spec.get("thought") else (1 if (int(self.cam * 10) % 2) else -1)
+            if act in ("sit", "slump") and len(seated) > 1 and "sofa" in self.anchors:
+                facing = -1 if xs[i] < self.anchors["sofa"][0] else 1   # side by side, knees pointing apart
             x = xs[i]
             walk_phase = None
             if act == "walk":   # walk in from the side, then stop and talk
@@ -982,9 +994,10 @@ class Scene:
             ctx.translate(x, self.floor_y + (self.h - self.floor_y) * 0.12 * (i % 2 if n == 3 else 0))
             ctx.scale(facing, 1)
             hc = C.figure(ctx, H, t + i * 0.37, c["who"], act, c["expression"] or None, c.get("item") or None,
-                          talking, seed, walk_phase)
+                          talking, seed, walk_phase, c.get("hat") or None)
             ctx.restore()
             heads.append((x + hc[0] * facing, self.floor_y + hc[1], H * 0.17))
+        SETS.foreground(ctx, self.spec["setting"], self.anchors, w, h, self.floor_y, u, t)
         if self.spec.get("thought") and heads:
             hx, hy, R = heads[0]
             bp = back_out(seg(p, 0.15, 0.55))

@@ -12,12 +12,13 @@ import cairo
 from .cartoon import INK, WHITE, col, ink_fill, line, oval, rrect
 
 SETS = ("bedroom", "bedroom_night", "kitchen", "street", "clinic", "gym", "office", "park", "living_room",
-        "bathroom", "restaurant")
+        "bathroom", "restaurant", "christmas_dinner", "christmas_living")
 ALIASES = {"bed": "bedroom", "night": "bedroom_night", "home": "living_room", "house": "living_room",
            "hospital": "clinic", "doctor": "clinic", "doctors office": "clinic", "lab": "clinic", "outside": "street",
            "city": "street", "road": "street", "garden": "park", "outdoors": "park", "work": "office",
            "school": "office", "classroom": "office", "toilet": "bathroom", "cafe": "restaurant",
-           "diner": "restaurant", "dining room": "kitchen", "fitness": "gym", "couch": "living_room", "sofa": "living_room"}
+           "diner": "restaurant", "dining room": "christmas_dinner", "christmas": "christmas_living",
+           "holiday dinner": "christmas_dinner", "christmas dinner": "christmas_dinner", "christmas living room": "christmas_living", "fitness": "gym", "couch": "living_room", "sofa": "living_room"}
 
 
 def normalise(name) -> str:
@@ -153,6 +154,115 @@ def _tree(ctx, x, ground, s, lw):
     for dx, dy, r in ((0, -1.15, 0.45), (-0.3, -0.95, 0.35), (0.3, -0.95, 0.35)):
         ctx.arc(x + dx * s, ground + dy * s, r * s, 0, 2 * math.pi)
         ink_fill(ctx, (0.35, 0.65, 0.3), lw)
+
+
+LIGHT_COLORS = [(1.0, 0.3, 0.3), (1.0, 0.85, 0.25), (0.35, 0.75, 1.0), (0.45, 0.95, 0.45), (1.0, 0.55, 0.9)]
+
+
+def _xmas_tree(ctx, x, floor_y, s, lw):
+    """Christmas tree; returns the light positions for the per-frame twinkle."""
+    rrect(ctx, x - s * 0.06, floor_y - s * 0.16, s * 0.12, s * 0.16, 3)
+    ink_fill(ctx, (0.5, 0.3, 0.15), lw)
+    lights = []
+    for k, (y0, wid) in enumerate(((0.16, 0.5), (0.42, 0.4), (0.64, 0.3))):
+        top = floor_y - s * (y0 + 0.36)
+        ctx.move_to(x, top)
+        ctx.line_to(x + s * wid, floor_y - s * y0)
+        ctx.line_to(x - s * wid, floor_y - s * y0)
+        ctx.close_path()
+        ink_fill(ctx, (0.18, 0.55, 0.3), lw)
+        for j in range(4 - k):
+            f = (j + 0.5) / (4 - k)
+            lights.append((x - s * wid * 0.8 + f * s * wid * 1.6, floor_y - s * (y0 + 0.05) - (j % 2) * s * 0.06))
+    from .cartoon import star
+    star(ctx, x, floor_y - s * 1.02, s * 0.09)
+    from .cartoon import prop
+    for k, gx in enumerate((-0.45, -0.2, 0.3)):   # presents
+        ctx.save()
+        ctx.translate(x + gx * s, floor_y - s * 0.07)
+        prop(ctx, "gift", s * (0.3 if k != 1 else 0.24))
+        ctx.restore()
+    return lights
+
+
+def _garland(ctx, w, y, lw, u):
+    ctx.move_to(0, y)
+    x = 0.0
+    while x < w:
+        ctx.curve_to(x + 60 * u, y + 40 * u, x + 120 * u, y + 40 * u, x + 180 * u, y)
+        x += 180 * u
+    col(ctx, (0.15, 0.5, 0.28))
+    ctx.set_line_width(14 * u)
+    ctx.stroke()
+    pts = []
+    x = 90 * u
+    while x < w:
+        pts.append((x, y + 30 * u))
+        x += 90 * u
+    return pts
+
+
+def overlay(ctx, anchors, t, u):
+    """Per-frame life in a set: twinkling lights, falling snow."""
+    if "window" in anchors:
+        x, y, ww, wh = anchors["window"]
+        ctx.save()
+        ctx.rectangle(x, y, ww, wh)
+        ctx.clip()
+        rng = random.Random(7)
+        for k in range(40):
+            fx, sp, sz = rng.random(), 0.04 + rng.random() * 0.06, 1.5 + rng.random() * 3
+            px = x + (fx * ww + math.sin(t * 1.3 + k) * 10 * u) % ww
+            py = y + ((rng.random() + t * sp) % 1.0) * wh
+            ctx.arc(px, py, sz * u, 0, 2 * math.pi)
+            col(ctx, WHITE, 0.9)
+            ctx.fill()
+        ctx.restore()
+        line(ctx, [(x + ww / 2, y), (x + ww / 2, y + wh)], INK, 4.2 * u)
+        line(ctx, [(x, y + wh / 2), (x + ww, y + wh / 2)], INK, 4.2 * u)
+    for k, (lx, ly) in enumerate(anchors.get("lights", [])):
+        c = LIGHT_COLORS[k % len(LIGHT_COLORS)]
+        on = 0.55 + 0.45 * math.sin(t * 3 + k * 1.7)
+        g = cairo.RadialGradient(lx, ly, 0, lx, ly, 22 * u)
+        g.add_color_stop_rgba(0, c[0], c[1], c[2], 0.55 * on)
+        g.add_color_stop_rgba(1, c[0], c[1], c[2], 0)
+        ctx.set_source(g)
+        ctx.arc(lx, ly, 22 * u, 0, 2 * math.pi)
+        ctx.fill()
+        ctx.arc(lx, ly, 6 * u, 0, 2 * math.pi)
+        ink_fill(ctx, tuple(0.5 + 0.5 * v * on for v in c), 1.5 * u)
+
+
+def foreground(ctx, name, anchors, w, h, floor_y, u, t):
+    """Things in front of the characters (the dinner table)."""
+    if "table" not in anchors or name != "christmas_dinner":
+        return
+    from .cartoon import prop
+    lw = max(2.0, 4.2 * u)
+    ty = anchors["table"][1]
+    ctx.rectangle(-lw, ty, w + 2 * lw, h * 0.05)
+    ink_fill(ctx, (0.92, 0.92, 0.88), lw)
+    ctx.rectangle(-lw, ty + h * 0.05, w + 2 * lw, floor_y - ty + (h - floor_y) * 0.3)
+    ink_fill(ctx, (0.85, 0.2, 0.25), lw)
+    for k in range(int(w / (60 * u)) + 1):   # tablecloth scallops
+        ctx.arc(k * 60 * u + 30 * u, ty + h * 0.05, 30 * u, 0, math.pi)
+        ink_fill(ctx, (0.92, 0.92, 0.88), lw * 0.6)
+    s = min(w, h) * 0.24
+    ctx.save()
+    ctx.translate(w * 0.5, ty - s * 0.26)
+    prop(ctx, "turkey", s, t)
+    ctx.restore()
+    for px, nm in ((0.16, "plate"), (0.84, "pie")):
+        ctx.save()
+        ctx.translate(w * px, ty - s * 0.06)
+        prop(ctx, nm, s * 0.6, t)
+        ctx.restore()
+    for cx in (w * 0.32, w * 0.68):   # candles
+        rrect(ctx, cx - 7 * u, ty - 60 * u, 14 * u, 60 * u, 3)
+        ink_fill(ctx, WHITE, lw * 0.7)
+        fl = 1 + 0.15 * math.sin(t * 11 + cx)
+        oval(ctx, cx, ty - 72 * u, 7 * u * fl, 13 * u * fl)
+        ink_fill(ctx, (1.0, 0.75, 0.2), lw * 0.5)
 
 
 def draw(ctx, name, w, h, floor_y, u, seed=0):
@@ -363,6 +473,42 @@ def draw(ctx, name, w, h, floor_y, u, seed=0):
         ink_fill(ctx, (0.4, 0.25, 0.15), lw * 0.7)
         _floor(ctx, w, h, floor_y, (0.55, 0.35, 0.22), lw)
         anchors["table"] = (tx + tw / 2, floor_y - floor_y * 0.27)
+    elif name == "christmas_dinner":
+        _wall(ctx, w, floor_y, (0.55, 0.16, 0.2), lw)
+        for k in range(int(w / (70 * u)) + 1):   # wallpaper stripes
+            ctx.rectangle(k * 70 * u, 0, 22 * u, floor_y)
+            col(ctx, (0.6, 0.2, 0.24))
+            ctx.fill()
+        anchors["lights"] = _garland(ctx, w, floor_y * 0.06, lw, u)
+        win = (w * (0.62 if not vertical else 0.56), floor_y * 0.16, w * (0.2 if not vertical else 0.34), floor_y * 0.3)
+        _window(ctx, *win, lw, night=True)
+        anchors["window"] = win
+        _frame(ctx, w * 0.1, floor_y * 0.2, w * (0.13 if not vertical else 0.24), floor_y * 0.18, lw, "mountain")
+        anchors["lights"] += _xmas_tree(ctx, w * (0.12 if not vertical else 0.14), floor_y,
+                                        floor_y * (0.75 if not vertical else 0.55), lw)
+        _floor(ctx, w, h, floor_y, (0.5, 0.32, 0.2), lw)
+        anchors["table"] = (w / 2, floor_y - floor_y * (0.2 if not vertical else 0.14))
+    elif name == "christmas_living":
+        _wall(ctx, w, floor_y, (0.25, 0.42, 0.35), lw)
+        anchors["lights"] = _garland(ctx, w, floor_y * 0.06, lw, u)
+        win = (w * (0.4 if not vertical else 0.36), floor_y * 0.14, w * (0.2 if not vertical else 0.3), floor_y * 0.28)
+        _window(ctx, *win, lw, night=True)
+        anchors["window"] = win
+        sx, sw = w * (0.3 if not vertical else 0.08), w * (0.45 if not vertical else 0.84)
+        sy = floor_y - floor_y * 0.3
+        rrect(ctx, sx, sy - floor_y * 0.12, sw, floor_y * 0.2, 14)
+        ink_fill(ctx, (0.75, 0.3, 0.25), lw)
+        rrect(ctx, sx, sy + floor_y * 0.05, sw, floor_y * 0.17, 10)
+        ink_fill(ctx, (0.82, 0.36, 0.3), lw)
+        for ax in (sx - 15 * u, sx + sw - 35 * u):
+            rrect(ctx, ax, sy - floor_y * 0.02, 50 * u, floor_y * 0.24, 12)
+            ink_fill(ctx, (0.7, 0.27, 0.22), lw)
+        anchors["lights"] += _xmas_tree(ctx, w * (0.12 if not vertical else 0.86), floor_y,
+                                        floor_y * (0.75 if not vertical else 0.5), lw)
+        _floor(ctx, w, h, floor_y, (0.55, 0.38, 0.28), lw)
+        oval(ctx, w * 0.5, floor_y + (h - floor_y) * 0.3, w * 0.35, (h - floor_y) * 0.15)
+        ink_fill(ctx, (0.8, 0.75, 0.55), lw)
+        anchors["sofa"] = (sx + sw / 2, sy + floor_y * 0.05, sw)
     else:   # living_room
         _wall(ctx, w, floor_y, (0.8, 0.85, 0.72), lw)
         _frame(ctx, w * 0.5, floor_y * 0.15, w * (0.18 if not vertical else 0.3), floor_y * 0.2, lw, "mountain")
