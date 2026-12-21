@@ -187,7 +187,11 @@ SERIES: this is day {day} of {total} of "{series}" (a DAY {day}/{total} tag is a
   {{"type":"talk","expression":"shocked|serious","action":"talk|shrug","sign":"e.g. 11 DAYS AWAKE","shot":"close"}}
 - {last_line}
 - Title: the curiosity question itself, max 55 chars, then " (Day {day}/{total})" (a Short then ends with #Shorts).
-  thumbnail_text: 2-4 punchy words of the stakes."""
+  thumbnail_text: 2-4 punchy words of the stakes.
+- Sound like a friend telling a wild story, not a textbook: talk to "you", sentences under 14 words,
+  plain words (explain any medical term in 3 words or drop it), never copy SOURCE sentences.
+- Every middle scene moves the clock forward ("Hour 12:", "Day 3:") or reveals a number; put that in the sign.
+- 10-13 scenes; each one must make the viewer need the next."""
 
 
 def _persona(cfg: dict, research: Research) -> str:
@@ -249,6 +253,9 @@ def write(llm: LLM, cfg: dict, research: Research, kind: str, teaser: bool = Fal
             f"go deeper into each step, with more scenes, still using only facts from the SOURCE.")))
         if longer.words > script.words:
             script = longer
+    if research.day and f"day {research.day}/" not in script.title.lower():
+        base = re.sub(r"\s*#shorts\s*", " ", script.title, flags=re.I).strip()[:60]
+        script.title = f"{base} (Day {research.day}/{research.total})"
     if kind == "short" and "#shorts" not in script.title.lower():
         script.title = (script.title[:90] + " #Shorts").strip()
     log.info("%s script: %d scenes, %d words", kind, len(script.scenes), script.words)
