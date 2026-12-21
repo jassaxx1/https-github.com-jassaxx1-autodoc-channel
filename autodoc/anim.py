@@ -315,6 +315,9 @@ class Scene:
         # slow camera push-in with a slight drift, so nothing is ever a still frame
         k = 1.0 + 0.045 * ease_in_out(clamp(t / self.dur))
         cx, cy = self.w / 2 + math.sin(t * 0.3 + self.cam) * 10 * self.u, self.h * (0.35 if self.vertical else 0.5)
+        if self.spec["type"] == "talk" and self.dur > 2.6 and t > self.dur * 0.5:
+            k *= 1.14   # punch-in cut halfway through a close-up: a pattern interrupt that keeps attention
+            cy = self.h * (0.42 if self.vertical else 0.45)
         ctx.translate(cx, cy)
         ctx.scale(k, k)
         ctx.translate(-cx, -cy)

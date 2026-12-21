@@ -1,31 +1,32 @@
-# 30 Days of Hidden Health Secrets: one per day, in order. "Title | Wikipedia article; article"
-Right Now, One of Your Nostrils Is Barely Working | Nasal cycle; Nasal concha
-You Are Taller in the Morning Than at Night | Intervertebral disc; Human height
-Why You Can't Tickle Yourself | Tickling; Efference copy
-Your Gut Has Its Own Brain | Enteric nervous system; Gut–brain axis
-You Have a Blind Spot in Each Eye and Never Notice It | Blind spot (vision); Optic disc
-Your Heart Speeds Up Every Time You Breathe In | Vagal tone; Vagus nerve
-Why Bright Sunlight Makes Some People Sneeze | Photic sneeze reflex
-Your Brain Cleans Itself While You Sleep | Glymphatic system; Sleep
-The Tongue Taste Map Is a Myth | Tongue map; Taste
-Why Your Fingers Wrinkle in Water | Wrinkle; Wrinkle test
-Your Skeleton Is Slowly Replacing Itself | Bone remodeling; Osteoclast; Osteoblast
-Cold Water on Your Face Slows Your Heart | Diving reflex
-Why Your Stomach Doesn't Digest Itself | Gastric mucosa; Gastric acid
-Your Liver Can Grow Back | Liver regeneration; Liver
-You Carry Trillions of Tiny Helpers | Human microbiome; Gut microbiota
-Your Heart Has Its Own Built-In Spark Plug | Sinoatrial node; Cardiac pacemaker
-Morning Light Sets Your Body Clock | Circadian rhythm; Suprachiasmatic nucleus
-Your Brain Uses a Fifth of Your Energy | Human brain
-Fidgeting Secretly Burns Calories | Non-exercise activity thermogenesis
-Why Your Stomach Growls | Stomach rumble; Migrating motor complex
-Pins and Needles: What's Really Happening | Paresthesia
-Why You Get a Side Stitch When Running | Side stitch
-Those Floating Squiggles in Your Eyes | Floater; Vitreous body
-Your Eyes Make Tiny Jumps You Never See | Saccade; Saccadic masking
-Your Appendix Might Have a Secret Job | Appendix (anatomy)
-Two Hormones Decide When You're Hungry | Ghrelin; Leptin
-Your Skin Makes Vitamin D from Sunlight | Vitamin D; Ultraviolet
-Why Smells Bring Back Old Memories | Olfactory memory; Olfactory bulb
-Why Your Ears Pop on a Plane | Eustachian tube; Ear clearing
-The Placebo Effect: When Believing Helps | Placebo
+# 30 Days of "What Happens If...": one per day, in order. "Title | Wikipedia article; article"
+# Chosen for search demand: real stakes, a time frame, and a question everyone has wondered about.
+What Happens If You Don't Sleep for 11 Days | Randy Gardner sleep deprivation experiment; Sleep deprivation
+What Happens to Your Body When You Stop Eating | Fasting; Starvation response; Ketosis
+What Happens If You Hold Your Pee Too Long | Urinary retention; Urinary bladder
+What Happens If You Drink Too Much Water | Water intoxication; Hyponatremia
+What Happens If You Swallow Chewing Gum | Chewing gum; Bezoar
+What Happens to Your Body in Space | Effect of spaceflight on the human body; Space adaptation syndrome
+What Happens When You Get Struck by Lightning | Lightning injury; Lichtenberg figure
+What Happens If You Drink Seawater | Seawater; Dehydration
+What Happens If You Stop Drinking Water | Dehydration; Thirst
+What Happens When You Hold Your Breath | Breath-holding; Freediving blackout
+What Happens If You Stare at the Sun | Solar retinopathy; Photic retinopathy
+What Happens to Your Body When You Quit Smoking | Smoking cessation; Nicotine withdrawal
+What Happens If You Drink Energy Drinks Every Day | Energy drink; Caffeine
+What Happens to Your Body After an All-Nighter | Sleep deprivation; Microsleep
+What Happens When You Crack Your Knuckles | Joint cracking
+What Happens If You Never Brush Your Teeth | Dental plaque; Tooth decay
+What Happens to Your Body When You Get Electrocuted | Electrical injury; Electric shock
+What Happens If You Sit All Day | Sedentary lifestyle
+What Happens When You Get a Brain Freeze | Cold-stimulus headache
+What Happens to Your Body When You Faint | Syncope (medicine); Vasovagal syncope
+What Happens During a Hangover | Hangover; Acetaldehyde
+What Happens When You Eat Super Spicy Food | Capsaicin; Pungency
+What Happens to Your Body Under Extreme Stress | Fight-or-flight response; Cortisol
+What Happens If You Take a Cold Shower Every Day | Cold shock response; Cold water immersion
+What Happens to Your Body in the Deep Ocean | Barotrauma; Decompression sickness
+What Happens When You Get Sunburned | Sunburn; Ultraviolet
+What Happens When a Mosquito Bites You | Mosquito; Itch
+What Happens If You Eat Too Much Salt | Sodium in biology; Hypertension
+What Happens to Your Body When You Have a Fever | Fever; Pyrogen
+What Happens When You Stop Exercising | Detraining; Muscle atrophy

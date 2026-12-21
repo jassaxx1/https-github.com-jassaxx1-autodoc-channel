@@ -1,91 +1,190 @@
 {
  "kind": "short",
- "title": "Day 1/30: One of Your Nostrils Is Barely Working #Shorts",
- "description": "Day 1 of 30 Days of Hidden Health Secrets with Dr. Bean. Right now, one side of your nose is doing most of the breathing. It's called the nasal cycle.",
+ "title": "What Happens If You Don't Sleep for 11 Days (Day 1/30) #Shorts",
+ "description": "In 1963, 17-year-old Randy Gardner stayed awake for 264 hours. Here's what happened to his brain, explained by Dr. Bean. Day 1 of 30 Days of What Happens If. Tomorrow: what happens to your body when you stop eating. Don't try this: Guinness stopped accepting these records for safety reasons.",
  "tags": [
-  "nasal cycle",
-  "nose",
-  "hidden health secrets",
-  "30 days",
+  "sleep deprivation",
+  "no sleep",
+  "Randy Gardner",
+  "what happens if",
   "human body",
+  "brain",
   "health facts",
-  "Dr. Bean",
-  "breathing"
+  "Dr. Bean"
  ],
- "thumbnail_text": "DAY 1: NOSE SECRET",
+ "thumbnail_text": "11 DAYS NO SLEEP",
  "scenes": [
   {
-   "narration": "Day 1 of 30: one of your nostrils is barely working right now.",
+   "narration": "Stay awake for 11 days, and your brain starts lying to you.",
    "visual_query": "",
    "fallback_query": "",
    "visual": {
-    "type": "host",
-    "text": "DAY 1/30",
-    "subtitle": "One nostril is on a break",
-    "action": "wave"
+    "type": "talk",
+    "expression": "shocked",
+    "action": "shrug",
+    "sign": "11 DAYS AWAKE",
+    "shot": "close"
    }
   },
   {
-   "narration": "Try it. One side lets in more air.",
+   "narration": "A 17-year-old actually did it, and the strangest part came at the very end.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "story",
+    "setting": "bedroom_night",
+    "characters": [
+     {
+      "who": "you",
+      "action": "yawn",
+      "expression": "tired"
+     }
+    ],
+    "sign": "1963"
+   }
+  },
+  {
+   "narration": "In 1963, Randy Gardner stayed awake for 264 hours straight.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "big_number",
+    "title": "No sleep at all",
+    "value": "264",
+    "suffix": " hours",
+    "label": "11 days and 25 minutes awake"
+   }
+  },
+  {
+   "narration": "Without sleep, your brain sneaks in tiny microsleeps you might not even notice.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "talk",
+    "expression": "serious",
+    "action": "think",
+    "sign": "MICROSLEEPS"
+   }
+  },
+  {
+   "narration": "The brain areas that keep you alert start burning less fuel.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "body",
+    "organ": "brain",
+    "label": "Alertness areas use less glucose"
+   }
+  },
+  {
+   "narration": "Gardner got moody and couldn't concentrate.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "story",
+    "setting": "living_room",
+    "characters": [
+     {
+      "who": "you",
+      "action": "slump",
+      "expression": "tired"
+     }
+    ],
+    "sign": "MOODY"
+   }
+  },
+  {
+   "narration": "His short-term memory began to fail.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "talk",
+    "expression": "worried",
+    "action": "think",
+    "shot": "medium"
+   }
+  },
+  {
+   "narration": "Then came paranoia, and hallucinations.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "story",
+    "setting": "bedroom_night",
+    "characters": [
+     {
+      "who": "you",
+      "action": "shocked",
+      "expression": "shocked"
+     }
+    ],
+    "sign": "HALLUCINATIONS"
+   }
+  },
+  {
+   "narration": "On day 10, he still beat a sleep scientist at pinball.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "story",
+    "setting": "living_room",
+    "characters": [
+     {
+      "who": "you",
+      "action": "happy",
+      "expression": "happy"
+     },
+     {
+      "who": "scientist",
+      "action": "facepalm"
+     }
+    ],
+    "sign": "DAY 10"
+   }
+  },
+  {
+   "narration": "But on day 11, asked to keep subtracting 7 from 100, he stopped at 65.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "big_number",
+    "title": "Day 11: 100 - 7 - 7...",
+    "value": "65",
+    "label": "where he stopped counting"
+   }
+  },
+  {
+   "narration": "Why? He'd forgotten what he was doing.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "talk",
+    "expression": "shocked",
+    "action": "shrug",
+    "sign": "DAY 11",
+    "shot": "close"
+   }
+  },
+  {
+   "narration": "Guinness later stopped accepting no-sleep records for safety reasons.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "talk",
+    "expression": "serious",
+    "action": "point",
+    "shot": "medium"
+   }
+  },
+  {
+   "narration": "So if you're ever tempted to",
    "visual_query": "",
    "fallback_query": "",
    "visual": {
     "type": "talk",
     "expression": "smug",
     "action": "talk",
-    "sign": "Try it!",
     "shot": "close"
-   }
-  },
-  {
-   "narration": "Inside your nose, curled bones swell with blood on one side, while the other side opens.",
-   "visual_query": "",
-   "fallback_query": "",
-   "visual": {
-    "type": "compare",
-    "title": "Inside your nose",
-    "left": {
-     "title": "Busy side",
-     "text": "Turbinates fill with blood"
-    },
-    "right": {
-     "title": "Open side",
-     "text": "More air flows through"
-    }
-   }
-  },
-  {
-   "narration": "Then they swap, in a cycle that averages two and a half hours.",
-   "visual_query": "",
-   "fallback_query": "",
-   "visual": {
-    "type": "big_number",
-    "title": "Then they swap",
-    "value": "2.5",
-    "suffix": " hours",
-    "label": "average length of one nasal cycle"
-   }
-  },
-  {
-   "narration": "Your brain runs it on autopilot, so you never notice.",
-   "visual_query": "",
-   "fallback_query": "",
-   "visual": {
-    "type": "talk",
-    "expression": "happy",
-    "action": "shrug",
-    "shot": "medium"
-   }
-  },
-  {
-   "narration": "Tomorrow, Day 2: why you're taller in the morning.",
-   "visual_query": "",
-   "fallback_query": "",
-   "visual": {
-    "type": "host",
-    "text": "DAY 2",
-    "subtitle": "Why you're taller in the morning",
-    "action": "point"
    }
   }
  ]

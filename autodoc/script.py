@@ -175,18 +175,19 @@ def _anim_guide(cfg: dict) -> str:
 HOST_GUIDE = """
 THE NARRATOR: {name}. {persona}
 - Every word of narration is spoken by {name} in his voice ("I", "you"). Don't spend words introducing him.
-- His close-up (big head, talking to camera in his moody room; his mouth follows the voice). Use it for about HALF
-  the scenes, always for the hook, the most surprising fact and the punchline:
+- His close-up (big head, talking to camera in his moody room; his mouth follows the voice). Use it for about 40%
+  of scenes: the hook, the open loop, the payoff, with a fitting expression each time:
   {{"type":"talk","expression":"smug|happy|shocked|serious|worried","action":"talk|point|shrug|think","item":"optional prop or actor shown next to him","sign":"optional short tag","shot":"close|medium"}}
 - Him next to a board (intro/outro): {{"type":"host","text":"max 4 words","subtitle":"optional, max 8 words","action":"wave|talk|point"}}
 - Use the other types for what happens in the body or in everyday life; never two "talk" scenes in a row."""
 
 SERIES_GUIDE = """
-SERIES: this is DAY {day} of {total} of "{series}".
-- Scene 1 narration starts exactly with "Day {day} of {total}:" followed straight away by the hook.
-  Scene 1 visual: {{"type":"host","text":"DAY {day}/{total}","subtitle":"the secret in 3-6 words","action":"wave"}}
+SERIES: this is day {day} of {total} of "{series}" (a DAY {day}/{total} tag is always on screen; don't say it).
+- Scene 1 is the hook, no greeting. Scene 1 visual: Dr. Bean close-up reacting, with the stakes as the sign:
+  {{"type":"talk","expression":"shocked|serious","action":"talk|shrug","sign":"e.g. 11 DAYS AWAKE","shot":"close"}}
 - {last_line}
-- Title: "Day {day}/{total}: <the hook, max 45 chars>" (a Short also ends with #Shorts). thumbnail_text starts with "DAY {day}"."""
+- Title: the curiosity question itself, max 55 chars, then " (Day {day}/{total})" (a Short then ends with #Shorts).
+  thumbnail_text: 2-4 punchy words of the stakes."""
 
 
 def _persona(cfg: dict, research: Research) -> str:
@@ -195,8 +196,8 @@ def _persona(cfg: dict, research: Research) -> str:
     if h.get("enabled"):
         out += HOST_GUIDE.format(name=h.get("name", "the host"), persona=" ".join(str(h.get("persona", "")).split()))
     if research.day:
-        nxt = (f'The LAST scene teases tomorrow, briefly: "Tomorrow, Day {research.day + 1}: {research.next_title}."'
-               if research.next_title else "The LAST scene says this was the final day, and thanks the viewer for all of it.")
+        nxt = ("The LAST scene loops back into the hook (no goodbye, no 'follow for more'). "
+               + (f"Mention tomorrow's topic ({research.next_title}) only in the description." if research.next_title else ""))
         out += SERIES_GUIDE.format(day=research.day, total=research.total, series=(cfg.get("series") or {}).get("name", ""),
                                    last_line=nxt)
     return out
@@ -229,7 +230,7 @@ def write(llm: LLM, cfg: dict, research: Research, kind: str, teaser: bool = Fal
         ch = cfg["channel"]
         hint = " ".join((ch.get("visual_hint") or DEFAULT_VISUAL_HINT).split())
         prompt = SHORT_PROMPT.format(words=words, seconds=fmt["target_seconds"], title=research.title,
-                                     scene_count="4-5" if fmt["target_seconds"] <= 30 else "5-7",
+                                     scene_count="4-5" if fmt["target_seconds"] <= 30 else ("10-13" if fmt["target_seconds"] >= 40 else "6-8"),
                                      structure=(ch.get("short_structure") or DEFAULT_SHORT_STRUCTURE).strip(),
                                      teaser='Last line: "Full video on the channel."' if teaser else "",
                                      visual_hint=hint, animation_guide=_anim_guide(cfg),

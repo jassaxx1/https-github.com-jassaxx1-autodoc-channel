@@ -533,5 +533,5 @@ def draw(ctx, name, w, h, floor_y, u, seed=0):
         _floor(ctx, w, h, floor_y, (0.7, 0.55, 0.42), lw)
         oval(ctx, w * 0.5, floor_y + (h - floor_y) * 0.3, w * 0.35, (h - floor_y) * 0.15)
         ink_fill(ctx, (0.55, 0.65, 0.8), lw)
-        anchors["sofa"] = (sx + sw / 2, sy + floor_y * 0.05)
+        anchors["sofa"] = (sx + sw / 2, sy + floor_y * 0.05, sw)
     return anchors

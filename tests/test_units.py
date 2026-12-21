@@ -226,7 +226,7 @@ def test_series_order():
     eps = topics.series_topics(cfg)
     assert len(eps) == 30
     day, line, nxt = topics.series_next(cfg, {"videos": [{"day": 1, "topic": eps[0], "kind": "short"}]})
-    assert day == 2 and line == eps[1] and nxt.startswith("Why You Can't Tickle")
+    assert day == 2 and line == eps[1] and nxt.startswith("What Happens If You Hold Your Pee")
     assert topics.series_episode(cfg, 30)[1] == ""
 
 

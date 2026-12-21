@@ -95,8 +95,13 @@ def produce(cfg: dict, script: scripting.Script, res: research.Research, workdir
     t0 = time.time()
 
     # 1. Voice. If the primary engine dies mid-video, redo everything with the fallback so the voice stays consistent.
+    tcfg = cfg
+    if fmt.get("tts_rate"):   # Shorts can talk a little faster
+        tcfg = type(cfg)(cfg)
+        tcfg["tts"] = {**cfg["tts"], "edge_rate": fmt["tts_rate"]}
+
     def narrate(engine):
-        nar = Narrator(cfg, engine)
+        nar = Narrator(tcfg, engine)
         return [(work / f"vo_{i:03d}.wav", nar.say(s.narration, work / f"vo_{i:03d}.wav")) for i, s in enumerate(script.scenes)], nar.used
     try:
         voiced, engine_used = narrate(tts_engine)
@@ -171,6 +176,12 @@ def produce(cfg: dict, script: scripting.Script, res: research.Research, workdir
         captions.write_ass(cues, ass, size, vertical=size[1] > size[0])
     narration = work / "narration.wav"
     audio.build_narration([p for p, _ in voiced], scene_durs, narration, TAIL)
+    if cfg["audio"].get("sfx", False):   # a boom on the hook, a whoosh on every cut, a pop on numbers and tags
+        events = [(0.0, "boom")] + [(max(0.0, st - 0.25), "whoosh") for st in starts[1:]]
+        for st, sp in zip(starts, specs):
+            if sp and (sp.get("type") == "big_number" or sp.get("sign") or sp.get("item")):
+                events.append((st + 0.35, "pop"))
+        audio.add_sfx(narration, events, cfg["audio"].get("sfx_volume", 0.3))
     music = audio.pick_music(cfg, sum(scene_durs) + TAIL, work, res.title + kind)
 
     # 4. Render.

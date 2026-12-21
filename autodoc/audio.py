@@ -34,6 +34,55 @@ def build_narration(scene_wavs: list[Path], scene_durs: list[float], out: Path, 
         dst.writeframes(b"\x00\x00" * int(tail * RATE))
 
 
+# ── sound effects (synthesised, copyright-free) ─────────────────
+def _whoosh(rng) -> np.ndarray:
+    n = int(0.42 * RATE)
+    noise = rng.standard_normal(n)
+    out = np.empty(n)
+    y = 0.0
+    t = np.linspace(0, 1, n)
+    cut = 0.03 + 0.35 * np.sin(np.pi * t) ** 2          # brighter in the middle: a sweep past the ear
+    for i in range(n):
+        y += cut[i] * (noise[i] - y)
+        out[i] = y
+    return out * np.sin(np.pi * t) ** 2 * 0.9
+
+
+def _pop() -> np.ndarray:
+    n = int(0.12 * RATE)
+    t = np.arange(n) / RATE
+    f = 950 * np.exp(-t * 18) + 280
+    return np.sin(2 * np.pi * np.cumsum(f) / RATE) * np.exp(-t * 32) * 0.9
+
+
+def _boom() -> np.ndarray:
+    n = int(0.9 * RATE)
+    t = np.arange(n) / RATE
+    f = 70 * np.exp(-t * 3) + 38
+    return np.sin(2 * np.pi * np.cumsum(f) / RATE) * np.exp(-t * 4.5) * 1.0
+
+
+def add_sfx(narration: Path, events: list[tuple[float, str]], volume: float = 0.3, seed: int = 1) -> None:
+    """Mix sound effects into the narration track: (time_s, "whoosh" | "pop" | "boom")."""
+    with wave.open(str(narration), "rb") as f:
+        rate, data = f.getframerate(), np.frombuffer(f.readframes(f.getnframes()), dtype=np.int16).astype(np.float64)
+    rng = np.random.default_rng(seed)
+    sounds = {"pop": _pop(), "boom": _boom()}
+    for at, kind in events:
+        snd = _whoosh(rng) if kind == "whoosh" else sounds.get(kind)
+        if snd is None:
+            continue
+        i = max(0, int(at * rate))
+        j = min(len(data), i + len(snd))
+        if j > i:
+            data[i:j] += snd[: j - i] * 32767 * volume
+    with wave.open(str(narration), "wb") as f:
+        f.setnchannels(1)
+        f.setsampwidth(2)
+        f.setframerate(rate)
+        f.writeframes(np.clip(data, -32767, 32767).astype(np.int16).tobytes())
+
+
 # Minor-key progressions (semitones from the root). They read as "documentary" without being dramatic.
 PROGRESSIONS = [[0, 8, 3, 10], [0, 5, 8, 7], [0, 8, 5, 7], [0, 3, 8, 10]]
 
