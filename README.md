@@ -42,13 +42,13 @@ topics.txt (40 health questions) / AI-suggested new topics
 
 ## Dr. Bean and the 30-day series
 
-Every video is presented by **Dr. Bean**, the channel's cartoon doctor: round glasses, a red bow tie, a white coat.
-He narrates in the first person:
-- **Story scenes:** he stands in the scene and explains.
-- **Inside-the-body scenes:** he presents from the side (long videos) or from a round badge at the top (Shorts).
-- **Intros, outros and thumbnails:** he appears big.
+Every video is presented by **Dr. Bean**, the channel's narrator.
+- **Look:** an illustrated character with a big round head, shaded skin, side-swept hair, round glasses, a white coat and a red bow tie.
+- **Close-ups:** about half of every video is Dr. Bean talking straight to camera in his moody, bulb-lit room. His mouth is lip-synced to the voice, and the captions sit over him.
+- **Other scenes:** they show the body or everyday life, with Dr. Bean in a corner badge.
+- **Length:** Shorts are kept under 30 seconds, for completion rate and re-watches on Reels and Shorts.
 
-To change his name or personality, edit `host:` in `config.yaml`.
+To change his name or personality, edit `host:` in `config.yaml`. The drawing lives in `autodoc/narrator.py`.
 
 **30 Days of Hidden Health Secrets** (`series/30-days.txt`) is a daily Short series.
 - Each episode opens with "Day N of 30…", shows a DAY N/30 tag and ends by teasing tomorrow's topic.

@@ -150,6 +150,11 @@ def produce(cfg: dict, script: scripting.Script, res: research.Research, workdir
     host = host_info(cfg, res)
     if host:   # the narrator appears in every animated scene
         items = [dict(it, _host=host) if isinstance(it, dict) else it for it in items]
+    for i, it in enumerate(items):   # lip-sync: the narrator's mouth follows his voice
+        if isinstance(it, dict):
+            env = voice_envelope(voiced[i][0], fmt["fps"])
+            if env:
+                items[i] = dict(it, _env=env, _fps=fmt["fps"])
     t_vis = time.time()
 
     # 3. Captions, narration bed, music.
@@ -337,6 +342,36 @@ def main(argv=None) -> int:
         topics.save_state(state)
     log.info("Done. Review: %s", workdir / "REVIEW.md")
     return 1 if failed else 0
+
+
+def voice_envelope(wav_path, fps: int) -> list[float]:
+    """Loudness of a mono 16-bit WAV per video frame, scaled 0..1 (for lip-sync)."""
+    import array
+    import wave
+    try:
+        with wave.open(str(wav_path), "rb") as wf:
+            if wf.getsampwidth() != 2:
+                return []
+            rate, ch = wf.getframerate(), wf.getnchannels()
+            data = array.array("h", wf.readframes(wf.getnframes()))
+    except Exception:  # noqa: BLE001 - no lip-sync is fine
+        return []
+    if ch > 1:
+        data = data[::ch]
+    hop = max(1, int(rate / fps))
+    rms = []
+    for i in range(0, len(data), hop):
+        chunk = data[i:i + hop]
+        rms.append((sum(x * x for x in chunk[::4]) / max(1, len(chunk[::4]))) ** 0.5)
+    if not rms:
+        return []
+    ref = sorted(rms)[int(len(rms) * 0.95)] or 1.0
+    out, prev = [], 0.0
+    for v in rms:
+        v = min(1.0, max(0.0, (v / ref - 0.12) / 0.75))
+        prev = v if v > prev else prev * 0.55 + v * 0.45   # open fast, close a bit slower
+        out.append(round(prev, 3))
+    return out
 
 
 def host_info(cfg: dict, res) -> dict | None:

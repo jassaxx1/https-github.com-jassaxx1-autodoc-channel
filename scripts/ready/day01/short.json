@@ -15,7 +15,7 @@
  "thumbnail_text": "DAY 1: NOSE SECRET",
  "scenes": [
   {
-   "narration": "Day 1 of 30 days of hidden health secrets. Right now, one of your nostrils is barely working.",
+   "narration": "Day 1 of 30: one of your nostrils is barely working right now.",
    "visual_query": "",
    "fallback_query": "",
    "visual": {
@@ -26,24 +26,19 @@
    }
   },
   {
-   "narration": "Try it. Breathe through each side. One usually lets in more air.",
+   "narration": "Try it. One side lets in more air.",
    "visual_query": "",
    "fallback_query": "",
    "visual": {
-    "type": "story",
-    "setting": "living_room",
-    "characters": [
-     {
-      "who": "you",
-      "action": "think",
-      "expression": "shocked"
-     }
-    ],
-    "sign": "Try it!"
+    "type": "talk",
+    "expression": "smug",
+    "action": "talk",
+    "sign": "Try it!",
+    "shot": "close"
    }
   },
   {
-   "narration": "Inside your nose, curled bones called turbinates swell with blood on one side, while the other side opens up.",
+   "narration": "Inside your nose, curled bones swell with blood on one side, while the other side opens.",
    "visual_query": "",
    "fallback_query": "",
    "visual": {
@@ -60,7 +55,7 @@
    }
   },
   {
-   "narration": "Then they swap. One cycle takes about two and a half hours on average.",
+   "narration": "Then they swap, in a cycle that averages two and a half hours.",
    "visual_query": "",
    "fallback_query": "",
    "visual": {
@@ -76,50 +71,14 @@
    "visual_query": "",
    "fallback_query": "",
    "visual": {
-    "type": "story",
-    "setting": "street",
-    "characters": [
-     {
-      "who": "you",
-      "action": "walk",
-      "expression": "happy"
-     }
-    ],
-    "sign": "Autopilot"
+    "type": "talk",
+    "expression": "happy",
+    "action": "shrug",
+    "shot": "medium"
    }
   },
   {
-   "narration": "The resting side stays moist, which helps humidify the air you breathe.",
-   "visual_query": "",
-   "fallback_query": "",
-   "visual": {
-    "type": "particles",
-    "label": "The resting side stays moist",
-    "from": "Nose",
-    "to": "Lungs",
-    "particle": "Moist air",
-    "mode": "flow"
-   }
-  },
-  {
-   "narration": "It may even help you smell a wider range of scents.",
-   "visual_query": "",
-   "fallback_query": "",
-   "visual": {
-    "type": "story",
-    "setting": "kitchen",
-    "characters": [
-     {
-      "who": "you",
-      "action": "happy",
-      "expression": "happy"
-     }
-    ],
-    "thought": "coffee"
-   }
-  },
-  {
-   "narration": "Tomorrow, Day 2: why you're taller in the morning. Follow so you don't miss it.",
+   "narration": "Tomorrow, Day 2: why you're taller in the morning.",
    "visual_query": "",
    "fallback_query": "",
    "visual": {

@@ -11,25 +11,25 @@ import cairo
 
 from .gfx import clamp, ease_in_out
 
-INK = (0.07, 0.07, 0.09)
+INK = (0.19, 0.12, 0.09)   # warm dark-brown outlines (matches the narrator)
 WHITE = (1, 1, 1)
-HEAD = (0.99, 0.99, 0.97)
+HEAD = (0.96, 0.85, 0.75)
 SICK = (0.80, 0.92, 0.72)
 
 OUTFITS = {   # shirt, pants, extras
-    "casual":   {"shirt": (0.20, 0.70, 0.66), "pants": (0.22, 0.30, 0.48)},
-    "you":      {"shirt": (0.20, 0.70, 0.66), "pants": (0.22, 0.30, 0.48)},
-    "friend":   {"shirt": (0.95, 0.55, 0.25), "pants": (0.25, 0.25, 0.30)},
+    "casual":   {"shirt": (0.20, 0.70, 0.66), "pants": (0.22, 0.30, 0.48), "hair": "short"},
+    "you":      {"shirt": (0.24, 0.42, 0.75), "pants": (0.22, 0.25, 0.35), "hair": "short"},
+    "friend":   {"shirt": (0.95, 0.55, 0.25), "pants": (0.25, 0.25, 0.30), "hair": "short", "hair_color": (0.15, 0.1, 0.08)},
     "woman":    {"shirt": (0.85, 0.35, 0.50), "pants": (0.30, 0.30, 0.45), "hair": "long"},
     "doctor":   {"shirt": (0.97, 0.97, 0.97), "pants": (0.30, 0.45, 0.70), "coat": True},
     "nurse":    {"shirt": (0.45, 0.75, 0.85), "pants": (0.45, 0.75, 0.85)},
     "police":   {"shirt": (0.12, 0.16, 0.30), "pants": (0.12, 0.16, 0.30), "cap": "police", "badge": True},
     "chef":     {"shirt": (0.97, 0.97, 0.97), "pants": (0.20, 0.20, 0.22), "cap": "chef"},
-    "athlete":  {"shirt": (0.90, 0.25, 0.25), "pants": (0.15, 0.15, 0.20), "shorts": True},
-    "pajamas":  {"shirt": (0.55, 0.62, 0.90), "pants": (0.55, 0.62, 0.90), "stripes": True},
-    "patient":  {"shirt": (0.70, 0.85, 0.95), "pants": (0.70, 0.85, 0.95)},
-    "office":   {"shirt": (0.92, 0.92, 0.95), "pants": (0.18, 0.18, 0.24), "tie": True},
-    "kid":      {"shirt": (0.98, 0.80, 0.25), "pants": (0.30, 0.50, 0.85), "scale": 0.72},
+    "athlete":  {"shirt": (0.90, 0.25, 0.25), "pants": (0.15, 0.15, 0.20), "shorts": True, "hair": "short"},
+    "pajamas":  {"shirt": (0.55, 0.62, 0.90), "pants": (0.55, 0.62, 0.90), "stripes": True, "hair": "short"},
+    "patient":  {"shirt": (0.70, 0.85, 0.95), "pants": (0.70, 0.85, 0.95), "hair": "short"},
+    "office":   {"shirt": (0.92, 0.92, 0.95), "pants": (0.18, 0.18, 0.24), "tie": True, "hair": "short"},
+    "kid":      {"shirt": (0.98, 0.80, 0.25), "pants": (0.30, 0.50, 0.85), "scale": 0.72, "hair": "short"},
     "old":      {"shirt": (0.60, 0.55, 0.50), "pants": (0.35, 0.33, 0.32), "hair": "bald"},
     "scientist": {"shirt": (0.97, 0.97, 0.97), "pants": (0.25, 0.25, 0.35), "coat": True, "glasses": True},
     # The channel's narrator ("Dr. Bean"): the same look in every video.
@@ -410,7 +410,24 @@ def figure(ctx, H, t, outfit="casual", action="idle", expr=None, item=None, talk
         rrect(ctx, -R * 1.08, -R * 0.9, R * 2.16, R * 2.0, R * 0.9)
         ink_fill(ctx, (0.35, 0.22, 0.15), lw)
     ctx.arc(0, 0, R, 0, 2 * math.pi)
-    ink_fill(ctx, SICK if expr == "sick" else HEAD, lw * 1.1)
+    if expr == "sick":
+        ink_fill(ctx, SICK, lw * 1.1)
+    else:   # shaded skin, lit from the top left
+        g = cairo.RadialGradient(-R * 0.35, -R * 0.45, R * 0.05, 0, 0, R * 1.15)
+        g.add_color_stop_rgb(0, 1.0, 0.93, 0.85)
+        g.add_color_stop_rgb(0.55, *HEAD)
+        g.add_color_stop_rgb(1, 0.80, 0.64, 0.55)
+        ctx.set_source(g)
+        ctx.fill_preserve()
+        col(ctx, INK)
+        ctx.set_line_width(lw * 1.1)
+        ctx.stroke()
+    if hair == "short":   # side-swept short hair
+        ctx.arc(0, 0, R * 1.05, math.pi - 0.1, 2 * math.pi + 0.1)
+        ctx.curve_to(R * 0.95, -R * 0.2, R * 0.75, -R * 0.42, R * 0.4, -R * 0.5)
+        ctx.curve_to(R * 0.1, -R * 0.58, -R * 0.5, -R * 0.5, -R * 0.85, -R * 0.2)
+        ctx.close_path()
+        ink_fill(ctx, of.get("hair_color", (0.35, 0.22, 0.14)), lw)
     if hair == "long":
         ctx.arc(0, -R * 0.05, R * 1.02, math.pi * 1.05, math.pi * 1.95)
         ctx.close_path()

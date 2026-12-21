@@ -27,7 +27,7 @@ channel:
     5. A short close, then exactly once: "{cta}"
   short_structure: |
     - Sentence 1 is the hook: the single most surprising fact, under 12 words.
-    - Then 3-5 fast sentences that pay it off, step by step inside the body.
+    - Then 2-3 fast sentences that pay it off, step by step inside the body.
     - End with a one-line takeaway or open question.
   visual_hint: >
     an anatomy illustration, medical diagram, molecule, microscope image or real photo
@@ -85,8 +85,8 @@ formats:
     width: 1080
     height: 1920
     fps: 30
-    target_seconds: 48
-    max_seconds: 58            # stay under 60 s so it's a Short in every region and surface
+    target_seconds: 24         # short and punchy: high completion rate and re-watches on Reels/Shorts
+    max_seconds: 29            # always under 30 s
     burn_captions: true
     caption_words: 2
 

@@ -208,13 +208,15 @@ def test_host_scenes_and_overlay(tmp_path):
     from autodoc import anim
     host = {"name": "Dr. Bean", "day": 3, "total": 30}
     sp = anim.validate({"type": "host", "text": "DAY 3/30", "subtitle": "x", "action": "dance"})
-    assert sp["action"] == "talk" and sp["expression"] == "happy"
+    assert sp["action"] == "wave" and sp["expression"] == "happy"
     for spec in (sp, anim.validate({"type": "body", "organ": "heart", "label": "x"}),
                  anim.validate({"type": "story", "setting": "kitchen", "characters": [{"who": "you"}]})):
         for size in ((1080, 1920), (1920, 1080)):
             anim.still(dict(spec, _host=host), size, 2.0, str(tmp_path / "f.png"))
-    sc = anim.Scene(dict(anim.validate({"type": "story", "characters": [{"who": "you"}]}), _host=host), 1080, 1920, 4)
-    assert any(c["who"] == "host" for c in sc.spec["characters"])   # the narrator joins the story
+    talk = anim.validate({"type": "talk", "expression": "sad", "action": "happy", "item": "coffee"})
+    assert talk["expression"] == "worried" and talk["action"] == "talk" and talk["shot"] == "close"
+    for size in ((1080, 1920), (1920, 1080)):
+        anim.still(dict(talk, _host=host, _env=[0.0, 0.5, 1.0] * 40), size, 1.0, str(tmp_path / "t.png"))
     assert "Dr. Bean" not in anim.visible_text(dict(sp, _host=host))
 
 
