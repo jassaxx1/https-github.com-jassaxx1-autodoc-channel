@@ -3,44 +3,47 @@
 # The articles are the ONLY facts the script may use (each one is cited in the description).
 # When this list runs out, the AI suggests new topics automatically (channel.topic_discovery).
 # Lines starting with # are ignored. Used topics are tracked in state/published.json.
+#
+# Ordered by expected reach: the viral "What happens to your body if/when..." format, with the
+# strongest hooks first (a "stop eating" simulation passed 28 million views). All articles checked.
 
-What Happens in Your Body After You Eat Sugar | Blood sugar level; Insulin; Glycemic index; Fructose
-What Caffeine Actually Does to Your Brain | Caffeine; Adenosine receptor; Adenosine
-What Happens to Your Body When You Don't Sleep | Sleep deprivation; Sleep; Circadian rhythm
-What Stress Does to Your Body | Fight-or-flight response; Cortisol; Hypothalamic–pituitary–adrenal axis
-What Happens to Your Body When You Fast | Fasting; Ketosis; Gluconeogenesis; Glycogen
-What Alcohol Does to Your Body, Hour by Hour | Short-term effects of alcohol consumption; Alcohol dehydrogenase; Hangover
-Why You Feel Hungry: The Hormones That Control Appetite | Ghrelin; Leptin; Hunger (physiology)
-How Your Body Actually Burns Fat | Lipolysis; Beta oxidation; Adipose tissue
-What Happens Inside Your Body When You Exercise | Exercise physiology; Endorphins; Muscle contraction
-Why Your Muscles Are Sore the Day After a Workout | Delayed onset muscle soreness; Muscle hypertrophy
-What Dehydration Does to Your Body | Dehydration; Thirst; Kidney
-How Your Body Digests a Meal, Step by Step | Human digestive system; Digestion; Small intestine
-How Your Gut Bacteria Affect Your Whole Body | Gut microbiota; Gut–brain axis
-What Happens During a Fever and Why It Helps | Fever; Pyrogen; Thermoregulation
-How Your Immune System Fights a Cold | Common cold; Rhinovirus; Innate immune system
-How Vaccines Train Your Immune System | Vaccine; Adaptive immune system; Immunological memory
-How Allergies Happen Inside Your Body | Allergy; Immunoglobulin E; Mast cell; Histamine
-What Is Inflammation, Really? | Inflammation; Chronic inflammation
-How Painkillers Actually Work | Paracetamol; Ibuprofen; Prostaglandin; Nociception
-How Antibiotics Kill Bacteria and Why They Stop Working | Antibiotic; Antimicrobial resistance
-What Nicotine Does to Your Brain | Nicotine; Nicotinic acetylcholine receptor; Nicotine dependence
-What Salt Does Inside Your Body | Sodium in biology; Hypertension; Blood pressure
-What Artificial Sweeteners Do in Your Body | Sugar substitute; Aspartame; Sucralose
-Why Spicy Food Feels Like It's Burning | Capsaicin; TRPV1; Pungency
-What Sunlight Does to Your Body | Vitamin D; Sunburn; Melatonin
-What Happens to Your Body in Extreme Cold | Hypothermia; Shivering; Brown adipose tissue
-What Happens When You Hold Your Breath | Breath-holding; Hypercapnia; Diving reflex
-What Happens in Your Brain During Deep Sleep | Slow-wave sleep; Glymphatic system; Sleep and memory
-What Happens in Your Brain When You Learn Something New | Neuroplasticity; Long-term potentiation; Memory consolidation
-Why Your Heart Rate Speeds Up and Slows Down | Heart rate; Autonomic nervous system; Sinoatrial node
-How Your Kidneys Clean Your Blood | Kidney; Nephron; Urine
-How Your Liver Keeps You Alive | Liver; Bile; Glycogen
-What Happens During a Heart Attack | Myocardial infarction; Coronary artery disease
-What Happens in Your Body When You Get Sunburned | Sunburn; Ultraviolet; Melanin
-How Your Body Uses Protein | Protein (nutrient); Amino acid; Muscle protein synthesis
-Why We Get Brain Freeze | Ice-cream headache; Trigeminal nerve
-Why We Yawn | Yawn; Contagious yawning
-What Happens in Your Body When You Laugh | Laughter; Endorphins
-What Blue Light at Night Does to Your Sleep | Melatonin; Circadian rhythm; Blue light
-How Your Body Heals a Cut | Wound healing; Coagulation; Platelet
+What Happens to Your Body When You Stop Eating for 3 Days | Fasting; Ketosis; Glycogen; Autophagy
+What Happens If You Swallow Gum | Chewing gum; Bezoar; Human digestive system
+What Really Happens When You Crack Your Knuckles | Joint cracking; Synovial fluid; Cavitation
+What Happens to Your Body If You Don't Sleep for 3 Days | Sleep deprivation; Microsleep; Sleep
+What Happens When You Hold Your Breath | Apnea; Hypercapnia; Diving reflex
+What Happens to Your Body When You Quit Sugar | Sugar; Blood sugar level; Insulin; Food addiction
+What Happens to Your Body When You Drink Energy Drinks Every Day | Energy drink; Caffeine; Taurine
+What Happens to Your Body When You Scroll Your Phone in Bed | Screen time; Melatonin; Circadian rhythm sleep disorder
+What Happens to Your Body in Space | Effect of spaceflight on the human body; Space adaptation syndrome; Weightlessness
+What Happens If You Drink Seawater | Seawater; Osmosis; Dehydration
+What Happens to Your Body When You Quit Smoking | Smoking cessation; Nicotine; Nicotine withdrawal
+What Happens to Your Body When You Stop Drinking Alcohol | Alcohol withdrawal syndrome; Long-term effects of alcohol; Liver
+Why You Suddenly Jerk Awake When Falling Asleep | Hypnic jerk; Myoclonus; Sleep onset
+What Happens When You Sit All Day | Sedentary lifestyle; Physical inactivity; Venous thrombosis
+What Happens to Your Body When You Take a Cold Shower | Cold shock response; Vasoconstriction; Brown adipose tissue
+What Happens Inside Your Body During a Hangover | Hangover; Acetaldehyde; Alcohol dehydrogenase
+What Happens When You Hold In Your Pee Too Long | Bladder; Urinary retention; Urination
+What Happens When You Eat Really Spicy Food | Capsaicin; TRPV1; Pungency
+What Causes Brain Freeze | Cold-stimulus headache; Pterygopalatine ganglion; Headache
+What Happens to Your Body When You Get Stressed | Fight-or-flight response; Cortisol; Adrenaline
+What Happens When You Drink Coffee Every Day | Caffeine; Adenosine receptor; Caffeine dependence
+What Happens to Your Body When You Walk Every Day | Walking; Exercise; Physical activity
+What Happens to Your Body When You Eat Fast Food Every Day | Fast food; Trans fat; Obesity
+Why Do We Get Hiccups | Hiccup; Thoracic diaphragm; Phrenic nerve
+Why Do We Get Goosebumps | Goose bumps; Arrector pili muscle; Fight-or-flight response
+Why Is Yawning Contagious | Yawn; Mirror neuron
+What Happens When You Get Struck by Lightning | Lightning injury; Lichtenberg figure; Electrical injury
+What Happens to Your Body When You Cry | Crying; Tears; Lacrimal gland
+What Happens When You Eat Too Much Salt | Salt; Sodium in biology; Hypertension
+What Happens When You Get a Fever | Fever; Thermoregulation; Hypothalamus
+What Happens When You Catch a Cold | Common cold; Rhinovirus; Innate immune system
+What Happens When You Hold In a Sneeze | Sneeze; Photic sneeze reflex; Eustachian tube
+What Happens When a Mosquito Bites You | Mosquito; Histamine; Mosquito bite allergy
+What Happens to Your Body When You Stop Exercising | Muscle atrophy; VO2 max; Physical fitness
+What Happens to Your Muscles When You Lift Weights | Muscle hypertrophy; Strength training; Delayed onset muscle soreness
+Why You Get Butterflies in Your Stomach | Enteric nervous system; Gut–brain axis; Fight-or-flight response
+What Happens When You Get Sunburned | Sunburn; Ultraviolet; Melanin
+What Happens When You Laugh | Laughter; Endorphins; Humor
+What Happens to Your Body When You Eat Chocolate | Chocolate; Theobromine; Flavan-3-ol
+What Happens to Your Body After You Die | Decomposition; Rigor mortis; Livor mortis

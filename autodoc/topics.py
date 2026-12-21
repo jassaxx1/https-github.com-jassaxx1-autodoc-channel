@@ -43,10 +43,12 @@ def brainstorm(llm: LLM, cfg: dict, state: dict, n: int = 10) -> list[str]:
     data = llm.json(
         "You plan videos for a YouTube channel. JSON only.",
         f"Channel niche: {cfg['channel']['niche']}.\n"
-        f"Suggest {n} NEW video topics as viewer questions people actually search for "
-        f"(e.g. 'What Happens in Your Body After You Eat Sugar'). Prefer everyday, curiosity-driven, "
-        f"evergreen subjects with well-established science. Avoid anything graphic, political, "
-        f"fringe, or that would need personal medical advice.\n"
+        f"Suggest {n} NEW video topics in the viral 'What happens to your body if/when you...' style "
+        f"(e.g. 'What Happens to Your Body When You Stop Eating for 3 Days', 'What Happens If You Swallow Gum', "
+        f"'Why You Suddenly Jerk Awake When Falling Asleep'). Best hooks: a relatable habit or a dare people "
+        f"wonder about, a time frame (3 days, 30 days, every day), or a weird body reflex. Must have "
+        f"well-established science. Avoid political, fringe or gory topics, and anything that needs personal "
+        f"medical advice or would encourage a dangerous challenge.\n"
         f"For each, list 2-4 English Wikipedia article titles that together explain it.\n"
         f'Return {{"topics": [{{"title": "...", "articles": ["...", "..."]}}]}}\n\n'
         f"Already covered (do not repeat or closely paraphrase):\n" + "\n".join(done))
