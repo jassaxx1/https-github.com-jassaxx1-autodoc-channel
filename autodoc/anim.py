@@ -24,7 +24,8 @@ from .gfx import (arrow, back_out, checkmark, clamp, cross, ease_in_out, ease_ou
                   rounded_rect, seg, short_text, text, wrap)
 
 TYPES = ("title", "big_number", "timeline", "flow", "chart", "body", "particles", "compare", "list",
-         "scene", "person", "dock", "story")
+         "scene", "person", "dock", "story", "host")
+HOST_ACTIONS = ("wave", "talk", "point", "happy", "think", "shrug", "shocked")
 MOTIONS = ("arrow", "travel", "none")
 ORGANS = ("brain", "eyes", "mouth", "lungs", "heart", "liver", "stomach", "pancreas", "kidneys",
           "intestines", "bladder", "muscles", "fat", "skin", "blood")
@@ -158,6 +159,16 @@ def validate(spec) -> dict | None:
         out["thought"] = th if th in C.PROPS or th in A.ACTORS else ""
         out["sign"] = short_text(spec.get("sign", ""), 32)
         return out
+    if t == "host":   # the narrator, big, in his clinic, next to a board (intros, outros, key moments)
+        out["text"] = short_text(spec.get("text") or spec.get("title"), 40)
+        out["subtitle"] = short_text(spec.get("subtitle", ""), 60)
+        act = str(spec.get("action", "wave")).strip().lower()
+        out["action"] = act if act in HOST_ACTIONS else "talk"
+        ex = str(spec.get("expression", "") or "").strip().lower()
+        out["expression"] = ex if ex in C.EXPRESSIONS else "happy"
+        item = str(spec.get("item", "") or "").strip().lower()
+        out["item"] = item if item in C.PROPS or item in A.ACTORS else ""
+        return out
     if t == "dock":
         out["key"] = short_text(spec.get("key", "") or "Signal", 22)
         out["blocker"] = short_text(spec.get("blocker", ""), 22)
@@ -197,6 +208,8 @@ def visible_text(spec: dict) -> str:
             parts.append(str(v))
         elif isinstance(v, dict):
             for k, x in v.items():
+                if k.startswith("_"):
+                    continue
                 if k not in ("type", "shape", "mode", "decimals", "organ", "actor", "action", "motion", "item",
                              "thought", "setting", "who", "expression", "talking"):
                     walk(x)
@@ -218,6 +231,17 @@ class Scene:
             self.area = (0.07 * w, 0.07 * h, 0.86 * w, 0.56 * h)
         else:
             self.area = (0.07 * w, 0.09 * h, 0.86 * w, 0.82 * h)
+        # The narrator ("host") is in every scene when the channel has one: spec["_host"] = {name, day, total}.
+        self.host = spec.get("_host") or None
+        self.host_side = self.host and spec.get("type") not in ("story", "host")
+        if self.host_side:   # make room for the presenter
+            self.area = (0.07 * w, 0.20 * h, 0.86 * w, 0.43 * h) if self.vertical else (0.27 * w, 0.09 * h, 0.68 * w, 0.82 * h)
+        if self.host and spec.get("type") == "story":
+            cast = spec["characters"]
+            if not any(c["who"] == "host" for c in cast) and len(cast) < 3:
+                spec = dict(spec, characters=cast + [{"who": "host", "action": "point" if seed % 2 else "talk",
+                                                      "expression": "happy", "item": "", "talking": True, "hat": ""}])
+                self.spec = spec
         self.rng = random.Random(seed)
         self.blobs = [(self.rng.random(), self.rng.random(), 0.25 + self.rng.random() * 0.35,
                        PALETTE[i % len(PALETTE)], self.rng.random() * 6.28) for i in range(4)]
@@ -225,6 +249,10 @@ class Scene:
         self.cam = self.rng.random() * 6.28
         self.bg = self._background()
         self.story_bg, self.anchors = None, {}
+        if spec.get("type") == "host":
+            self.floor_y = h * (0.80 if self.vertical else 0.86)
+            self.story_bg = cairo.ImageSurface(cairo.FORMAT_RGB24, w, h)
+            self.anchors = SETS.draw(cairo.Context(self.story_bg), "clinic", w, h, self.floor_y, min(w, h) / 1080.0, 7)
         if spec.get("type") == "story":
             self.floor_y = h * (0.66 if self.vertical else 0.80)
             self.story_bg = cairo.ImageSurface(cairo.FORMAT_RGB24, w, h)
@@ -282,6 +310,69 @@ class Scene:
         ctx.restore()
         ctx.pop_group_to_source()
         ctx.paint_with_alpha(fade)
+        if self.host:
+            self._host_overlay(ctx, t)
+
+    # ── the narrator ────────────────────────────────────────────
+    def _pill(self, ctx, label, x, y, size, fill, ink=None, anchor="left"):
+        ctx.select_font_face(FONT, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
+        ctx.set_font_size(size)
+        ext = ctx.text_extents(label)
+        bw, bh = ext.width + size * 1.1, size * 1.55
+        x0 = x - bw / 2 if anchor == "center" else x
+        C.rrect(ctx, x0, y - bh / 2, bw, bh, bh / 2)
+        C.ink_fill(ctx, fill, max(2.0, size * 0.09))
+        ctx.move_to(x0 + bw / 2 - ext.width / 2 - ext.x_bearing, y - ext.height / 2 - ext.y_bearing)
+        C.col(ctx, ink or C.INK)
+        ctx.show_text(label)
+        return bw
+
+    def _host_action(self, t):
+        if self.spec.get("type") == "host":
+            return self.spec["action"]
+        # point at the content for a moment, then keep explaining
+        return "point" if (t % 7.0) < 2.6 else "talk"
+
+    def _host_overlay(self, ctx, t):
+        w, h, u = self.w, self.h, min(self.w, self.h) / 1080.0
+        hs = self.host
+        day = f"DAY {hs['day']}/{hs.get('total', 30)}" if hs.get("day") else ""
+        name = (hs.get("name") or "").upper()
+        if self.host_side and self.vertical:   # round presenter badge at the top
+            r = h * 0.068
+            cx, cy = w * 0.075 + r, h * 0.105
+            g = cairo.RadialGradient(cx, cy - r * 0.3, r * 0.1, cx, cy, r)
+            g.add_color_stop_rgb(0, 0.62, 0.92, 0.88)
+            g.add_color_stop_rgb(1, 0.20, 0.62, 0.66)
+            ctx.save()
+            ctx.arc(cx, cy, r, 0, 2 * math.pi)
+            ctx.set_source(g)
+            ctx.fill_preserve()
+            ctx.clip()
+            H = r * 3.1
+            ctx.translate(cx - H * 0.02, cy + H * 0.98)
+            C.figure(ctx, H, t, "host", "talk", "happy", None, True, 5)
+            ctx.restore()
+            ctx.arc(cx, cy, r, 0, 2 * math.pi)
+            C.col(ctx, C.INK)
+            ctx.set_line_width(6 * u)
+            ctx.stroke()
+            tx = cx + r + 22 * u
+            if name:
+                self._pill(ctx, name, tx, cy - r * 0.32, 40 * u, (1.0, 0.86, 0.25))
+            if day:
+                self._pill(ctx, day, tx, cy + r * 0.42, 36 * u, (0.98, 0.98, 0.98))
+            return
+        if self.host_side:   # presenter standing at the left of the board
+            H = h * 0.66
+            ctx.save()
+            ctx.translate(w * 0.13, h * 0.965)
+            C.figure(ctx, H, t, "host", self._host_action(t), "happy", None, True, 5)
+            ctx.restore()
+            if name:
+                self._pill(ctx, name, w * 0.13, h * 0.965 - H * 1.02 - 40 * u, 34 * u, (1.0, 0.86, 0.25), anchor="center")
+        if day and self.spec.get("type") != "host":   # series tag in the corner (the host's board says it already)
+            self._pill(ctx, day, 26 * u, (0.04 if self.vertical else 0.06) * h, 34 * u, (0.98, 0.98, 0.98))
 
     def _heading(self, ctx, title, p, y=None):
         if not title:
@@ -1028,6 +1119,46 @@ class Scene:
                 C.col(ctx, C.INK)
                 ctx.show_text(self.spec["sign"])
                 ctx.restore()
+
+
+    def _host(self, ctx, t, p):
+        """The narrator, big, in his clinic, next to a board with a short line (intros and outros)."""
+        w, h, u = self.w, self.h, min(self.w, self.h) / 1080.0
+        ctx.set_source_surface(self.story_bg, 0, 0)
+        ctx.paint()
+        SETS.overlay(ctx, self.anchors, t, u)
+        sp = self.spec
+        if self.vertical:
+            bx, by, bw, bh = w * 0.07, h * 0.085, w * 0.86, h * 0.21
+            hx, H = w * 0.5, h * 0.44
+        else:
+            bx, by, bw, bh = w * 0.47, h * 0.12, w * 0.47, h * 0.50
+            hx, H = w * 0.25, h * 0.68
+            if not (sp.get("text") or sp.get("subtitle")):   # no board (thumbnails): big, on the right
+                hx, H = w * 0.72, h * 0.70
+        bp = back_out(seg(p, 0.05, 0.45))
+        if bp > 0 and (sp.get("text") or sp.get("subtitle")):
+            ctx.save()
+            ctx.translate(bx + bw / 2, by + bh / 2)
+            ctx.scale(bp, bp)
+            C.rrect(ctx, -bw / 2, -bh / 2, bw, bh, 24 * u)
+            C.ink_fill(ctx, (0.13, 0.36, 0.40), 7 * u)
+            C.rrect(ctx, -bw / 2 + 16 * u, -bh / 2 + 16 * u, bw - 32 * u, bh - 32 * u, 16 * u)
+            C.col(ctx, (1, 1, 1), 0.18)
+            ctx.set_line_width(3 * u)
+            ctx.stroke()
+            big = (96 if self.vertical else 84) * u
+            th = text(ctx, sp.get("text", ""), 0, -bh * 0.36, big, (1.0, 0.86, 0.25), 1.0, max_w=bw * 0.86, max_lines=2)
+            text(ctx, sp.get("subtitle", ""), 0, -bh * 0.36 + th + 18 * u, 46 * u, (1, 1, 1), 1.0,
+                 max_w=bw * 0.84, max_lines=2)
+            ctx.restore()
+        enter = clamp(t / min(1.2, self.dur * 0.4))
+        ctx.save()
+        ctx.translate(hx, self.floor_y + (1 - ease_out(enter)) * H * 0.25)
+        talking = bool(sp.get("text") or sp.get("subtitle"))   # a thumbnail pose keeps the expression clear
+        C.figure(ctx, H, t, "host", sp.get("action", "wave"), sp.get("expression") or "happy",
+                 sp.get("item") or None, talking, 5)
+        ctx.restore()
 
 
 def render_segment(args) -> str:

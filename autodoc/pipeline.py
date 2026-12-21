@@ -147,6 +147,9 @@ def produce(cfg: dict, script: scripting.Script, res: research.Research, workdir
         frame_image(v.path, dst, size)
         visuals.append(v)
         items.append(dst)
+    host = host_info(cfg, res)
+    if host:   # the narrator appears in every animated scene
+        items = [dict(it, _host=host) if isinstance(it, dict) else it for it in items]
     t_vis = time.time()
 
     # 3. Captions, narration bed, music.
@@ -183,8 +186,10 @@ def produce(cfg: dict, script: scripting.Script, res: research.Research, workdir
         pick = next((sp for t in ("story", "person", "scene", "dock", "body", "particles", "flow", "chart")
                      for sp in specs if sp and sp["type"] == t), None)
         bg = work / "thumb_bg.png"
+        if host:   # series look: the narrator, big and surprised, on every thumbnail
+            pick = anim.validate({"type": "host", "action": "shocked", "expression": "shocked"})
         if pick:
-            anim.still(pick, (1280, 720), 5.0, str(bg), seconds=6)
+            anim.still(dict(pick, _host=host) if host else pick, (1280, 720), 5.0, str(bg), seconds=6)
         else:
             bg = title_card("", work / "thumb_bg.jpg", (1280, 720), res.title).path
     thumbnail.make(bg, script.thumbnail_text or res.title, thumb)
@@ -245,6 +250,8 @@ def main(argv=None) -> int:
     ap.add_argument("--script", action="append", metavar="JSON",
                     help="render from an existing/edited script file (e.g. out/.../long_script.json); "
                          "skips writing and fact-checking. Use with --topic. Repeatable.")
+    ap.add_argument("--day", type=int, help="make this day of the series (default: the next one)")
+    ap.add_argument("--no-series", action="store_true", help="make a normal video, not the next series episode")
     ap.add_argument("--upload-only", metavar="DIR",
                     help="upload videos that were already made (an out/<date-topic> folder) and stop")
     ap.add_argument("--tts", choices=["edge", "piper", "espeak"], help="override tts.engine")
@@ -276,13 +283,27 @@ def main(argv=None) -> int:
 
     llm = LLM(cfg, offline=a.offline or bool(given))
     state = topics.load_state()
+    episode = None   # (day, topic line, next title) when this run makes a series episode
+    if a.day:
+        episode = (a.day, *topics.series_episode(cfg, a.day))
+    elif not (a.topic or a.offline or a.no_series):
+        episode = topics.series_next(cfg, state)
     if a.offline:
         res = research.offline_fixture()
+    elif episode and not a.topic:
+        res = research.fetch(episode[1], cfg["llm"]["max_source_chars"])
     elif a.topic:
         topic = a.topic if given else topics.plan(llm, a.topic)
         res = research.fetch(topic, cfg["llm"]["max_source_chars"])
     else:
         res = topics.pick(llm, cfg, state)
+    if episode:
+        res.day, res.next_title = episode[0], episode[2]
+        res.total = len(topics.series_topics(cfg))
+        log.info("Series episode: day %d/%d", res.day, res.total)
+        if a.format == "auto" and not given:
+            sf = (cfg.get("series") or {}).get("format", "short")
+            kinds = ["long", "short"] if sf == "both" else [sf]
 
     workdir = Path(a.out) / f"{dt.date.today().isoformat()}-{slugify(res.title)}"
     workdir.mkdir(parents=True, exist_ok=True)
@@ -316,6 +337,13 @@ def main(argv=None) -> int:
         topics.save_state(state)
     log.info("Done. Review: %s", workdir / "REVIEW.md")
     return 1 if failed else 0
+
+
+def host_info(cfg: dict, res) -> dict | None:
+    h = cfg.get("host") or {}
+    if not h.get("enabled"):
+        return None
+    return {"name": h.get("name", ""), "day": getattr(res, "day", 0), "total": getattr(res, "total", 0)}
 
 
 def upload_folder(folder: Path, cfg: dict) -> int:

@@ -40,6 +40,22 @@ topics.txt (40 health questions) / AI-suggested new topics
 
 **Cost: $0.** Every service is free. See [docs/MATH.md](docs/MATH.md) for render times, Actions minutes, API quotas, LLM token budgets and the monetization math.
 
+## Dr. Bean and the 30-day series
+
+Every video is presented by **Dr. Bean**, the channel's cartoon doctor: round glasses, a red bow tie, a white coat.
+He narrates in the first person:
+- **Story scenes:** he stands in the scene and explains.
+- **Inside-the-body scenes:** he presents from the side (long videos) or from a round badge at the top (Shorts).
+- **Intros, outros and thumbnails:** he appears big.
+
+To change his name or personality, edit `host:` in `config.yaml`.
+
+**30 Days of Hidden Health Secrets** (`series/30-days.txt`) is a daily Short series.
+- Each episode opens with "Day N of 30…", shows a DAY N/30 tag and ends by teasing tomorrow's topic.
+- The daily run makes the next day automatically. Use `./video day 5` to make a specific day.
+- When the 30 days are done, the bot goes back to `topics.txt`.
+- Configure it under `series:` in `config.yaml`.
+
 ## Make a video: one click or one command
 
 ### 📱 One click (phone or browser, nothing to install)
@@ -63,7 +79,8 @@ git clone https://github.com/jassaxx1/https-github.com-jassaxx1-autodoc-channel.
 
 | Command | What it does |
 |---|---|
-| `./video` | next topic from `topics.txt`, Short + long |
+| `./video` | the next day of the 30-day series (then topics from `topics.txt`) |
+| `./video day 5` | a specific day of the series |
 | `./video make "what happens if you skip breakfast"` | any idea; the AI finds the right Wikipedia sources |
 | `./video short "idea"` / `./video long "idea"` | one format only |
 | `./video ready christmas` | render a hand-checked script from `scripts/ready/` (no AI) |

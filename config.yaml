@@ -37,6 +37,22 @@ channel:
   hashtags: "#health #science #humanbody"
   topic_discovery: llm          # when topics.txt runs out: llm (AI suggests new questions) | onthisday
 
+# The narrator: one cartoon character who presents and explains every video.
+host:
+  enabled: true
+  name: "Dr. Bean"
+  persona: >
+    Dr. Bean is the channel's friendly cartoon doctor (round glasses, red bow tie, white coat).
+    He narrates every video in the first person, talks to the viewer as "you", and sounds
+    curious and a little playful, like a favourite teacher letting you in on a secret.
+
+# A numbered series. While topics remain, the daily run makes the next day's episode.
+series:
+  enabled: true
+  name: "30 Days of Hidden Health Secrets"
+  file: series/30-days.txt
+  format: short                # each day is a Short (set both to also make a long video)
+
 schedule:
   # On these days the run makes 1 long video plus 1 Short teaser from the same topic.
   # On the other days it makes 1 standalone Short.

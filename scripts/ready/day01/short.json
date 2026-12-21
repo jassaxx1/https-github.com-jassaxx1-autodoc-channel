@@ -1,0 +1,133 @@
+{
+ "kind": "short",
+ "title": "Day 1/30: One of Your Nostrils Is Barely Working #Shorts",
+ "description": "Day 1 of 30 Days of Hidden Health Secrets with Dr. Bean. Right now, one side of your nose is doing most of the breathing. It's called the nasal cycle.",
+ "tags": [
+  "nasal cycle",
+  "nose",
+  "hidden health secrets",
+  "30 days",
+  "human body",
+  "health facts",
+  "Dr. Bean",
+  "breathing"
+ ],
+ "thumbnail_text": "DAY 1: NOSE SECRET",
+ "scenes": [
+  {
+   "narration": "Day 1 of 30 days of hidden health secrets. Right now, one of your nostrils is barely working.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "host",
+    "text": "DAY 1/30",
+    "subtitle": "One nostril is on a break",
+    "action": "wave"
+   }
+  },
+  {
+   "narration": "Try it. Breathe through each side. One usually lets in more air.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "story",
+    "setting": "living_room",
+    "characters": [
+     {
+      "who": "you",
+      "action": "think",
+      "expression": "shocked"
+     }
+    ],
+    "sign": "Try it!"
+   }
+  },
+  {
+   "narration": "Inside your nose, curled bones called turbinates swell with blood on one side, while the other side opens up.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "compare",
+    "title": "Inside your nose",
+    "left": {
+     "title": "Busy side",
+     "text": "Turbinates fill with blood"
+    },
+    "right": {
+     "title": "Open side",
+     "text": "More air flows through"
+    }
+   }
+  },
+  {
+   "narration": "Then they swap. One cycle takes about two and a half hours on average.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "big_number",
+    "title": "Then they swap",
+    "value": "2.5",
+    "suffix": " hours",
+    "label": "average length of one nasal cycle"
+   }
+  },
+  {
+   "narration": "Your brain runs it on autopilot, so you never notice.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "story",
+    "setting": "street",
+    "characters": [
+     {
+      "who": "you",
+      "action": "walk",
+      "expression": "happy"
+     }
+    ],
+    "sign": "Autopilot"
+   }
+  },
+  {
+   "narration": "The resting side stays moist, which helps humidify the air you breathe.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "particles",
+    "label": "The resting side stays moist",
+    "from": "Nose",
+    "to": "Lungs",
+    "particle": "Moist air",
+    "mode": "flow"
+   }
+  },
+  {
+   "narration": "It may even help you smell a wider range of scents.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "story",
+    "setting": "kitchen",
+    "characters": [
+     {
+      "who": "you",
+      "action": "happy",
+      "expression": "happy"
+     }
+    ],
+    "thought": "coffee"
+   }
+  },
+  {
+   "narration": "Tomorrow, Day 2: why you're taller in the morning. Follow so you don't miss it.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "host",
+    "text": "DAY 2",
+    "subtitle": "Why you're taller in the morning",
+    "action": "point"
+   }
+  }
+ ]
+}

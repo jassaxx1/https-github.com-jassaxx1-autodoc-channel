@@ -23,6 +23,9 @@ class Research:
     text: str
     sources: list[str] = field(default_factory=list)
     articles: list[str] = field(default_factory=list)   # Wikipedia titles used (good image-search fallbacks)
+    day: int = 0                   # series episode number (0 = not part of the series)
+    total: int = 0                 # episodes in the series
+    next_title: str = ""           # tomorrow's episode, for the teaser
 
 
 def polite_get(url: str, params: dict | None = None, tries: int = 4) -> requests.Response:

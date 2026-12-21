@@ -16,7 +16,7 @@ on:
         options: [auto, short, long, both]
         default: auto
       topic:
-        description: "Optional: force a topic (Wikipedia article name)"
+        description: "Optional: any idea or question (empty = next day of the 30-day series)"
         required: false
       script:
         description: "Optional: a ready-made script folder in scripts/ready/ (skips AI writing)"
@@ -111,6 +111,7 @@ jobs:
           if [ -n "$SCRIPT_DIR" ]; then   # hand-checked script: scripts/ready/<name>/{topic.txt,short.json,long.json}
             d="scripts/ready/$SCRIPT_DIR"
             args+=(--topic "$(cat "$d/topic.txt")")
+            [ -f "$d/day.txt" ] && args+=(--day "$(cat "$d/day.txt")")
             for f in "$d"/*.json; do   # only the chosen format (short/long), all for both/auto
               case "$FORMAT" in short|long) [ "$(basename "$f" .json)" = "$FORMAT" ] || continue;; esac
               args+=(--script "$f")

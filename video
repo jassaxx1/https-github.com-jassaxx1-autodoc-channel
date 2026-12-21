@@ -46,9 +46,9 @@ case "$cmd" in
     say "Ready. Paste your Gemini key into .env, then run: ./video"
     ;;
 
-  next|"")          # next topic from topics.txt; ./video next short
-    f="${1:-both}"; fmt_ok "$f" || die "Format must be short, long or both"
-    need_key; say "Making the next topic from topics.txt ($f)"
+  next|"")          # next day of the series (when it's finished: next topic from topics.txt)
+    f="${1:-auto}"; fmt_ok "$f" || die "Format must be short, long or both"
+    need_key; say "Making the next episode"
     render --format "$f" --no-upload
     ;;
 
@@ -69,6 +69,7 @@ case "$cmd" in
     name="${1:-}"; f="${2:-both}"; d="scripts/ready/$name"
     [ -n "$name" ] && [ -d "$d" ] || die "Usage: ./video ready <name>. Available: $(ls scripts/ready | tr '\n' ' ')"
     args=(--topic "$(cat "$d/topic.txt")" --no-upload)
+    [ -f "$d/day.txt" ] && args+=(--day "$(cat "$d/day.txt")")
     for j in "$d"/*.json; do
       case "$f" in short|long) [ "$(basename "$j" .json)" = "$f" ] || continue;; esac
       args+=(--script "$j")
@@ -97,6 +98,12 @@ case "$cmd" in
     say "Started on GitHub. Watch it here: https://github.com/$REPO_SLUG/actions"
     ;;
 
+  day)              # ./video day 5  — make a given day of the 30-day series
+    [ -n "${1:-}" ] || die "Usage: ./video day <1-30>"
+    need_key; say "Making series day $1"
+    render --day "$1" --no-upload
+    ;;
+
   topics)           # what's left in the queue
     "$PY" - <<'EOF'
 from autodoc import topics, research
@@ -121,7 +128,8 @@ EOF
 Usage: ./video <command>
 
   setup                      install everything (once)
-  (nothing) / next [short]   make the next topic from topics.txt (Short + long by default)
+  (nothing) / next          make the next day of "30 Days of Hidden Health Secrets"
+  day <n>                    make a given day of the series
   make "idea" [short|long]   make a video about anything, e.g. ./video make "what happens if you skip breakfast"
   short "idea" / long "idea" same, one format
   ready <name> [short|long]  render a hand-checked script from scripts/ready/ (christmas, sleep, ...)

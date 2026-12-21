@@ -7,20 +7,20 @@ body:
     id: idea
     attributes:
       label: Idea
-      description: "Any question or topic. Leave empty to use the next topic from topics.txt."
+      description: "Any question or topic. Leave empty for the next day of the 30-day series."
       placeholder: "What happens to your body if you skip breakfast"
   - type: dropdown
     id: format
     attributes:
       label: Format
-      options: ["Short + long", "Short only", "Long only"]
+      options: ["Short only", "Short + long", "Long only"]
       default: 0
   - type: dropdown
     id: ready
     attributes:
       label: Ready-made script (optional)
       description: "Pick one to skip AI writing and use a hand-checked script from scripts/ready/."
-      options: ["none", "christmas", "sleep"]
+      options: ["none", "day01", "christmas", "sleep"]
       default: 0
   - type: checkboxes
     id: upload

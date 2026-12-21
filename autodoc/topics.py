@@ -37,6 +37,33 @@ def backlog() -> list[str]:
             if ln.strip() and not ln.lstrip().startswith("#")]
 
 
+def series_topics(cfg: dict) -> list[str]:
+    se = cfg.get("series") or {}
+    f = ROOT / se.get("file", "")
+    if not se.get("enabled") or not f.is_file():
+        return []
+    return [ln.strip() for ln in f.read_text(encoding="utf-8").splitlines() if ln.strip() and not ln.lstrip().startswith("#")]
+
+
+def series_next(cfg: dict, state: dict) -> tuple[int, str, str] | None:
+    """(day, topic line, next day's title) of the next unmade episode, or None when the series is done."""
+    eps = series_topics(cfg)
+    done = {v.get("day") for v in state["videos"] if v.get("day")}
+    for i, line in enumerate(eps, 1):
+        if i not in done:
+            nxt = research.parse_topic(eps[i])[0] if i < len(eps) else ""
+            return i, line, nxt
+    return None
+
+
+def series_episode(cfg: dict, day: int) -> tuple[str, str]:
+    """(topic line, next title) for a given day number."""
+    eps = series_topics(cfg)
+    if not 1 <= day <= len(eps):
+        raise ValueError(f"The series has {len(eps)} days; there is no day {day}")
+    return eps[day - 1], (research.parse_topic(eps[day])[0] if day < len(eps) else "")
+
+
 def brainstorm(llm: LLM, cfg: dict, state: dict, n: int = 10) -> list[str]:
     """Ask the LLM for fresh topic lines ('Question | Article; Article') in the channel's niche."""
     done = [v.get("title") or v["topic"] for v in state["videos"]][-80:]
@@ -125,5 +152,8 @@ def pick(llm: LLM, cfg: dict, state: dict, min_chars: int = 3500) -> research.Re
 
 
 def record(state: dict, r: research.Research, kind: str, title: str, video_id: str | None, outdir: str) -> None:
-    state["videos"].append({"date": dt.date.today().isoformat(), "topic": r.topic, "article": r.title,
-                            "kind": kind, "title": title, "youtube_id": video_id, "output": outdir})
+    entry = {"date": dt.date.today().isoformat(), "topic": r.topic, "article": r.title,
+             "kind": kind, "title": title, "youtube_id": video_id, "output": outdir}
+    if r.day:
+        entry["day"] = r.day
+    state["videos"].append(entry)

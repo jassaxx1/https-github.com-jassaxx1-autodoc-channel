@@ -32,7 +32,11 @@ OUTFITS = {   # shirt, pants, extras
     "kid":      {"shirt": (0.98, 0.80, 0.25), "pants": (0.30, 0.50, 0.85), "scale": 0.72},
     "old":      {"shirt": (0.60, 0.55, 0.50), "pants": (0.35, 0.33, 0.32), "hair": "bald"},
     "scientist": {"shirt": (0.97, 0.97, 0.97), "pants": (0.25, 0.25, 0.35), "coat": True, "glasses": True},
+    # The channel's narrator ("Dr. Bean"): the same look in every video.
+    "host":     {"shirt": (0.98, 0.98, 0.98), "pants": (0.16, 0.22, 0.38), "coat": True, "inner": (0.16, 0.68, 0.64),
+                 "glasses": "big", "hair": "tuft", "bowtie": True, "stetho": True},
 }
+HOST_HAIR = (0.30, 0.18, 0.12)
 EXPRESSIONS = ("neutral", "happy", "angry", "sad", "shocked", "tired", "sick", "worried", "smug")
 ACTIONS = ("idle", "talk", "point", "walk", "wave", "drink", "eat", "run", "sleep", "lie", "phone", "think",
            "shocked", "stressed", "yawn", "exercise", "stomachache", "headache", "happy", "facepalm", "shrug",
@@ -271,10 +275,16 @@ def figure(ctx, H, t, outfit="casual", action="idle", expr=None, item=None, talk
             for k in range(1, 4):
                 yy = top + k * (hip[1] - top) / 4
                 line(ctx, [(-tw / 2 + lw, yy), (tw / 2 - lw, yy)], (1, 1, 1), lw * 0.8)
+        if of.get("inner"):   # coloured shirt showing in the coat's V-neck
+            ctx.move_to(-H * 0.055, top + H * 0.002)
+            ctx.line_to(0, top + H * 0.1)
+            ctx.line_to(H * 0.055, top + H * 0.002)
+            ctx.close_path()
+            ink_fill(ctx, of["inner"], lw * 0.6)
         if of.get("coat"):
             line(ctx, [(0, top + H * 0.02), (0, hip[1] + H * 0.02)], INK, lw * 0.7)
             line(ctx, [(-H * 0.05, top), (0, top + H * 0.08), (H * 0.05, top)], INK, lw * 0.7)
-            if outfit == "doctor":   # stethoscope
+            if outfit == "doctor" or of.get("stetho"):   # stethoscope
                 ctx.arc(0, top + H * 0.06, H * 0.06, 0.2, math.pi - 0.2)
                 col(ctx, (0.3, 0.3, 0.35))
                 ctx.set_line_width(lw)
@@ -288,6 +298,20 @@ def figure(ctx, H, t, outfit="casual", action="idle", expr=None, item=None, talk
             ink_fill(ctx, INK, lw * 0.3)
             rrect(ctx, -H * 0.015, hip[1] - H * 0.03, H * 0.03, H * 0.03, 2)
             ink_fill(ctx, (0.8, 0.8, 0.8), lw * 0.4)
+        if of.get("bowtie"):   # red bow tie that wiggles a little while talking
+            wig = math.sin(t * 3.0 + seed) * 0.08
+            ctx.save()
+            ctx.translate(0, top + H * 0.04)
+            ctx.rotate(wig)
+            for sx in (-1, 1):
+                ctx.move_to(0, 0)
+                ctx.line_to(sx * H * 0.065, -H * 0.034)
+                ctx.line_to(sx * H * 0.065, H * 0.034)
+                ctx.close_path()
+                ink_fill(ctx, (0.88, 0.22, 0.28), lw * 0.55)
+            oval(ctx, 0, 0, H * 0.018, H * 0.02)
+            ink_fill(ctx, (0.75, 0.15, 0.2), lw * 0.5)
+            ctx.restore()
         if of.get("tie"):
             ctx.move_to(0, top + H * 0.01)
             ctx.line_to(H * 0.02, top + H * 0.04)
@@ -391,8 +415,26 @@ def figure(ctx, H, t, outfit="casual", action="idle", expr=None, item=None, talk
         ctx.arc(0, -R * 0.05, R * 1.02, math.pi * 1.05, math.pi * 1.95)
         ctx.close_path()
         ink_fill(ctx, (0.35, 0.22, 0.15), lw)
+    if hair == "tuft":   # the host's swoopy quiff (bounces a little)
+        b = math.sin(t * 2.2 + seed) * R * 0.05
+        ctx.move_to(-R * 0.72, -R * 0.68)
+        ctx.curve_to(-R * 0.75, -R * 1.25, -R * 0.1, -R * 1.45 + b, R * 0.25, -R * 1.18 + b)
+        ctx.curve_to(R * 0.55, -R * 1.55 + b, R * 1.05, -R * 1.15 + b, R * 0.62, -R * 0.82)
+        ctx.curve_to(R * 0.4, -R * 0.98, R * 0.1, -R * 0.95, -R * 0.05, -R * 0.82)
+        ctx.curve_to(-R * 0.3, -R * 0.92, -R * 0.55, -R * 0.88, -R * 0.72, -R * 0.68)
+        ctx.close_path()
+        ink_fill(ctx, HOST_HAIR, lw)
     face(ctx, R, t, expr, talking, seed)
-    if of.get("glasses"):
+    if of.get("glasses") == "big":   # round, thick-rimmed specs: the host's trademark
+        for sx in (-1, 1):
+            ctx.arc(R * 0.18 + sx * R * 0.31, -R * 0.06, R * 0.23, 0, 2 * math.pi)
+            col(ctx, (0.55, 0.85, 1.0), 0.18)
+            ctx.fill_preserve()
+            col(ctx, INK)
+            ctx.set_line_width(lw * 0.95)
+            ctx.stroke()
+        line(ctx, [(R * 0.18 - R * 0.08, -R * 0.1), (R * 0.18 + R * 0.08, -R * 0.1)], INK, lw * 0.8)
+    elif of.get("glasses"):
         for sx in (-1, 1):
             ctx.arc(R * 0.18 + sx * R * 0.3, -R * 0.05, R * 0.17, 0, 2 * math.pi)
             col(ctx, INK)

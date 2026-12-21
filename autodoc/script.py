@@ -170,6 +170,36 @@ def _anim_guide(cfg: dict) -> str:
                                   props="|".join(C.PROPS))
 
 
+HOST_GUIDE = """
+THE NARRATOR: {name}. {persona}
+- Every word of narration is spoken by {name}. Write in his voice ("I", "you"). Say his name at most once, early.
+- In "story" scenes add him as a character: {{"who":"host","action":"talk|point|think|shrug|happy","talking":true}}
+  (he explains while "you" lives the moment). The main character "you" still goes first.
+- Extra animation type for {name} talking straight to camera next to a board:
+  {{"type":"host","text":"max 4 words on the board","subtitle":"optional, max 8 words","action":"wave|talk|point|happy|think|shrug|shocked"}}
+  Use it for the first scene and at most one more scene."""
+
+SERIES_GUIDE = """
+SERIES: this is DAY {day} of {total} of "{series}".
+- Scene 1 narration starts exactly with "Day {day} of {total} days of hidden health secrets." and then the hook.
+  Scene 1 visual: {{"type":"host","text":"DAY {day}/{total}","subtitle":"the secret in 3-6 words","action":"wave"}}
+- {last_line}
+- Title: "Day {day}/{total}: <the hook, max 45 chars>" (a Short also ends with #Shorts). thumbnail_text starts with "DAY {day}"."""
+
+
+def _persona(cfg: dict, research: Research) -> str:
+    out = ""
+    h = cfg.get("host") or {}
+    if h.get("enabled"):
+        out += HOST_GUIDE.format(name=h.get("name", "the host"), persona=" ".join(str(h.get("persona", "")).split()))
+    if research.day:
+        nxt = (f'The LAST scene teases tomorrow: "Tomorrow, Day {research.day + 1}: {research.next_title}. Follow so you don\'t miss it."'
+               if research.next_title else "The LAST scene says this was the final day, and thanks the viewer for all of it.")
+        out += SERIES_GUIDE.format(day=research.day, total=research.total, series=(cfg.get("series") or {}).get("name", ""),
+                                   last_line=nxt)
+    return out
+
+
 def _to_script(kind: str, data: dict) -> Script:
     scenes = [Scene(narration=s["narration"].strip(), visual_query=s.get("visual_query", "").strip(),
                     fallback_query=s.get("fallback_query", "").strip(), visual=anim.validate(s.get("visual")))
@@ -201,6 +231,9 @@ def write(llm: LLM, cfg: dict, research: Research, kind: str, teaser: bool = Fal
                                      teaser='Last line: "Full video on the channel."' if teaser else "",
                                      visual_hint=hint, animation_guide=_anim_guide(cfg),
                                      source_title=", ".join(research.articles) or research.title, source=research.text)
+    persona = _persona(cfg, research)
+    if persona:
+        prompt = prompt.replace("\n\nJSON shape:", persona + "\n\nJSON shape:", 1)
     script = _to_script(kind, llm.json(_system(cfg), prompt))
     if script.words > words * 1.3:  # one retry if it ran badly long
         log.info("Script too long (%d words, budget %d); asking for a tighter version", script.words, words)

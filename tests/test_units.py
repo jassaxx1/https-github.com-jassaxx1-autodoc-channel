@@ -202,3 +202,27 @@ def test_plan_free_form_question(monkeypatch):
     line = topics.plan(FakeLLM(), "skip breakfast?")
     assert line == "What Happens If You Skip Breakfast | Breakfast"
     assert topics.plan(FakeLLM(), "A | B") == "A | B"  # already a topic line
+
+
+def test_host_scenes_and_overlay(tmp_path):
+    from autodoc import anim
+    host = {"name": "Dr. Bean", "day": 3, "total": 30}
+    sp = anim.validate({"type": "host", "text": "DAY 3/30", "subtitle": "x", "action": "dance"})
+    assert sp["action"] == "talk" and sp["expression"] == "happy"
+    for spec in (sp, anim.validate({"type": "body", "organ": "heart", "label": "x"}),
+                 anim.validate({"type": "story", "setting": "kitchen", "characters": [{"who": "you"}]})):
+        for size in ((1080, 1920), (1920, 1080)):
+            anim.still(dict(spec, _host=host), size, 2.0, str(tmp_path / "f.png"))
+    sc = anim.Scene(dict(anim.validate({"type": "story", "characters": [{"who": "you"}]}), _host=host), 1080, 1920, 4)
+    assert any(c["who"] == "host" for c in sc.spec["characters"])   # the narrator joins the story
+    assert "Dr. Bean" not in anim.visible_text(dict(sp, _host=host))
+
+
+def test_series_order():
+    from autodoc import topics
+    cfg = {"series": {"enabled": True, "file": "series/30-days.txt"}}
+    eps = topics.series_topics(cfg)
+    assert len(eps) == 30
+    day, line, nxt = topics.series_next(cfg, {"videos": [{"day": 1, "topic": eps[0], "kind": "short"}]})
+    assert day == 2 and line == eps[1] and nxt.startswith("Why You Can't Tickle")
+    assert topics.series_episode(cfg, 30)[1] == ""
