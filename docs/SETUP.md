@@ -36,6 +36,15 @@ After that, **Actions → Produce videos → Run workflow** makes the videos and
    Sign in with the account that owns the channel.
 6. Add the three printed values as repository secrets: `YT_CLIENT_ID`, `YT_CLIENT_SECRET`, `YT_REFRESH_TOKEN`.
 7. To allow custom thumbnails, verify the channel by phone at youtube.com/verify.
+8. Actions → **Check YouTube** → Run workflow. It should print `YouTube connected: <your channel>`.
+
+**No computer? Get the token on your phone instead of steps 4–5:**
+create the OAuth client as type **Web application** with the authorized redirect URI
+`https://developers.google.com/oauthplayground`. Open that address, tap the gear icon, tick
+**Use your own OAuth credentials** and paste the client ID and secret. In "Step 1" type the scopes
+`https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.force-ssl`,
+tap **Authorize APIs**, sign in with the channel's account, then in "Step 2" tap
+**Exchange authorization code for tokens** and copy the **Refresh token**.
 
 ### The private-upload rule (read this)
 

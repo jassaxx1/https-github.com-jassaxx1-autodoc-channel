@@ -59,3 +59,30 @@ def upload(video: Path, meta: dict, cfg: dict, thumbnail: Path | None = None, sr
         except Exception as e:  # noqa: BLE001
             log.warning("Captions not uploaded: %s", e)
     return vid
+
+
+def check() -> int:
+    """Print which channel the YT_* secrets upload to (run by the 'Check YouTube' workflow)."""
+    if not configured():
+        missing = [k for k in ("YT_CLIENT_ID", "YT_CLIENT_SECRET", "YT_REFRESH_TOKEN") if not os.environ.get(k)]
+        print("Missing secrets: " + ", ".join(missing))
+        return 2
+    try:
+        items = _client().channels().list(part="snippet,statistics", mine=True).execute().get("items", [])
+    except Exception as e:  # noqa: BLE001
+        print(f"YouTube connection does not work: {str(e)[:300]}")
+        if "invalid_grant" in str(e):
+            print("The refresh token was revoked or expired: make a new one (if the app is still in 'Testing', "
+                  "publish it to 'In production' first, or the token dies after 7 days).")
+        return 1
+    if not items:
+        print("Signed in, but this Google account has no YouTube channel. Sign in with the account that owns it.")
+        return 1
+    ch = items[0]
+    print(f"YouTube connected: {ch['snippet']['title']} ({ch['statistics'].get('subscriberCount', '?')} subscribers)")
+    return 0
+
+
+if __name__ == "__main__":
+    import sys
+    sys.exit(check())

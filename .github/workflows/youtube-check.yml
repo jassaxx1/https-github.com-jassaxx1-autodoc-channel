@@ -1,0 +1,26 @@
+name: Check YouTube
+
+# Run this after saving the YT_CLIENT_ID, YT_CLIENT_SECRET and YT_REFRESH_TOKEN secrets:
+# it shows which channel the videos will be uploaded to.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyyaml google-api-python-client google-auth
+      - name: Check the YouTube connection
+        shell: bash
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: python -m autodoc.upload | tee -a "$GITHUB_STEP_SUMMARY"
