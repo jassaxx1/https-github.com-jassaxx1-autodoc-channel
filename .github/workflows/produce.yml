@@ -5,6 +5,9 @@ on:
     # Every day at 13:23 UTC. On config.schedule.long_days it makes a long video plus a Short,
     # on the other days a Short only.
     - cron: "23 13 * * *"
+  issues:
+    # One-click from the phone: New issue → "🎬 Make a video" (only the repo owner's issues run).
+    types: [opened]
   workflow_dispatch:
     inputs:
       format:
@@ -25,6 +28,7 @@ on:
 
 permissions:
   contents: write     # commit state/published.json so topics never repeat
+  issues: write       # reply on "Make a video" issues
 
 concurrency:
   group: produce
@@ -32,10 +36,39 @@ concurrency:
 
 jobs:
   produce:
+    # The repo is public: only the owner's "Make a video" issues may start a run.
+    if: >-
+      github.event_name != 'issues' ||
+      (github.event.issue.user.login == github.repository_owner &&
+       contains(github.event.issue.labels.*.name, 'make-video'))
     runs-on: ubuntu-latest
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
+
+      - name: Read the "Make a video" form
+        id: form
+        if: github.event_name == 'issues'
+        env:
+          BODY: ${{ github.event.issue.body }}
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import os, re
+          body = os.environ.get("BODY") or ""
+          def field(name):
+              m = re.search(r"###\s*" + re.escape(name) + r"[^\n]*\n+(.*?)(?=\n###|\Z)", body, re.S)
+              v = (m.group(1).strip() if m else "")
+              return "" if v in ("_No response_", "none") else v
+          idea = " ".join(field("Idea").split())[:200]
+          fmt = {"Short only": "short", "Long only": "long"}.get(field("Format"), "both")
+          ready = field("Ready-made script")
+          ready = ready if re.fullmatch(r"[a-z0-9_-]+", ready or "") else ""
+          up = "yes" if re.search(r"- \[[xX]\] Upload", body) else "no"
+          print(f"topic={idea}\nformat={fmt}\nscript={ready}\nupload={up}")
+          PY
+          gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body "🎬 On it! Making your video now (takes about 10-25 min). Live progress: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
 
       - uses: actions/setup-python@v5
         with:
@@ -69,10 +102,10 @@ jobs:
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
-          FORMAT: ${{ inputs.format || 'auto' }}
-          TOPIC: ${{ inputs.topic }}
-          SCRIPT_DIR: ${{ inputs.script }}
-          UPLOAD: ${{ inputs.upload == false && 'no' || 'yes' }}
+          FORMAT: ${{ steps.form.outputs.format || inputs.format || 'auto' }}
+          TOPIC: ${{ steps.form.outputs.topic || inputs.topic }}
+          SCRIPT_DIR: ${{ steps.form.outputs.script || inputs.script }}
+          UPLOAD: ${{ steps.form.outputs.upload || (inputs.upload == false && 'no' || 'yes') }}
         run: |
           args=(--format "$FORMAT")
           if [ -n "$SCRIPT_DIR" ]; then   # hand-checked script: scripts/ready/<name>/{topic.txt,short.json,long.json}
@@ -97,6 +130,28 @@ jobs:
           path: out/
           retention-days: 7
           if-no-files-found: ignore
+
+      - name: Reply on the issue with the result
+        if: always() && github.event_name == 'issues'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}
+          OUTCOME: ${{ job.status }}
+        run: |
+          run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          {
+            if [ "$OUTCOME" = success ]; then
+              echo "✅ **Your video is ready!**"
+              echo
+              echo "⬇️ Download it: open $run , scroll to **Artifacts** and tap **videos-$GITHUB_RUN_NUMBER** (a zip with the .mp4 files, kept 7 days)."
+            else
+              echo "❌ Something went wrong. Details: $run"
+            fi
+            echo
+            cat out/*/REVIEW.md 2>/dev/null | head -60 || true
+          } > reply.md
+          gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body-file reply.md
+          [ "$OUTCOME" = success ] && gh issue close "$ISSUE" --repo "$GITHUB_REPOSITORY" || true
 
       - name: Save state
         if: always()

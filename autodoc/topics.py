@@ -61,6 +61,37 @@ def brainstorm(llm: LLM, cfg: dict, state: dict, n: int = 10) -> list[str]:
     return out
 
 
+def plan(llm: LLM, question: str) -> str:
+    """Turn a free-form question ('what happens if I drink 5 coffees') into a topic line
+    'Catchy Title | Article; Article', keeping only articles that exist on Wikipedia."""
+    if "|" in question or llm.offline:
+        return question
+    try:
+        data = llm.json(
+            "You plan health explainer videos. JSON only.",
+            f"Video idea: {question}\n"
+            "Write a catchy YouTube title in the 'What Happens to Your Body...' style (keep the idea's meaning), "
+            "and list 2-4 English Wikipedia article titles that together explain the science.\n"
+            '{"title": "...", "articles": ["...", "..."]}')
+    except Exception as e:  # noqa: BLE001
+        log.warning("Could not plan %r (%s); searching Wikipedia directly", question, e)
+        return question
+    arts = []
+    for a in data.get("articles", [])[:4]:
+        try:
+            t = research.resolve_title(str(a).strip())
+        except Exception:  # noqa: BLE001
+            t = None
+        if t and t not in arts:
+            arts.append(t)
+    title = (data.get("title") or question).strip()
+    if not arts:
+        return question
+    line = f"{title} | {'; '.join(arts)}"
+    log.info("Planned topic: %s", line)
+    return line
+
+
 def pick(llm: LLM, cfg: dict, state: dict, min_chars: int = 3500) -> research.Research:
     """Return research for the first suitable unused topic: backlog first, then automatic discovery."""
     used = used_topics(state)

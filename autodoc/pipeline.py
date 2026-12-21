@@ -245,6 +245,8 @@ def main(argv=None) -> int:
     ap.add_argument("--script", action="append", metavar="JSON",
                     help="render from an existing/edited script file (e.g. out/.../long_script.json); "
                          "skips writing and fact-checking. Use with --topic. Repeatable.")
+    ap.add_argument("--upload-only", metavar="DIR",
+                    help="upload videos that were already made (an out/<date-topic> folder) and stop")
     ap.add_argument("--tts", choices=["edge", "piper", "espeak"], help="override tts.engine")
     ap.add_argument("--out", default=str(ROOT / "out"))
     ap.add_argument("--config", default=None)
@@ -254,6 +256,8 @@ def main(argv=None) -> int:
                         datefmt="%H:%M:%S")
 
     cfg = load_config(a.config)
+    if a.upload_only:
+        return upload_folder(Path(a.upload_only), cfg)
     if a.offline:
         cfg = _OfflineCfg(cfg)
     fmt = a.format
@@ -275,7 +279,8 @@ def main(argv=None) -> int:
     if a.offline:
         res = research.offline_fixture()
     elif a.topic:
-        res = research.fetch(a.topic, cfg["llm"]["max_source_chars"])
+        topic = a.topic if given else topics.plan(llm, a.topic)
+        res = research.fetch(topic, cfg["llm"]["max_source_chars"])
     else:
         res = topics.pick(llm, cfg, state)
 
@@ -310,6 +315,41 @@ def main(argv=None) -> int:
     if not a.offline:
         topics.save_state(state)
     log.info("Done. Review: %s", workdir / "REVIEW.md")
+    return 1 if failed else 0
+
+
+def upload_folder(folder: Path, cfg: dict) -> int:
+    """Upload every <kind>_meta.json video in an output folder that has no YouTube id yet."""
+    if not upload.configured():
+        log.error("YouTube is not connected: set YT_CLIENT_ID, YT_CLIENT_SECRET and YT_REFRESH_TOKEN")
+        return 2
+    metas = sorted(folder.glob("*_meta.json"))
+    if not metas:
+        log.error("No *_meta.json in %s", folder)
+        return 2
+    state, failed = topics.load_state(), False
+    for mp in metas:
+        meta = json.loads(mp.read_text(encoding="utf-8"))
+        if meta.get("youtube_id"):
+            log.info("%s already uploaded: %s", meta["kind"], meta["youtube_id"])
+            continue
+        kind = meta["kind"]
+        files = {k: folder / Path(meta[k]).name for k in ("video", "thumbnail", "srt")}
+        try:
+            vid = upload.upload(files["video"], meta, cfg, files["thumbnail"] if files["thumbnail"].exists() else None,
+                                files["srt"] if kind == "long" and files["srt"].exists() else None)
+        except Exception as e:  # noqa: BLE001
+            log.error("Upload of %s failed: %s", kind, e)
+            failed = True
+            continue
+        meta["youtube_id"] = vid
+        write_json(mp, meta)
+        for v in reversed(state["videos"]):
+            if v.get("kind") == kind and v.get("title") == meta["title"]:
+                v["youtube_id"] = vid
+                break
+        log.info("Uploaded %s: https://youtu.be/%s", kind, vid)
+    topics.save_state(state)
     return 1 if failed else 0
 
 

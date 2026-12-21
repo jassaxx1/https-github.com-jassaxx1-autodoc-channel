@@ -1,0 +1,133 @@
+#!/usr/bin/env bash
+# One command for the whole channel. Run ./video help to see everything.
+set -euo pipefail
+cd "$(dirname "$0")"
+REPO_SLUG="${REPO_SLUG:-jassaxx1/https-github.com-jassaxx1-autodoc-channel}"
+
+# Keys live in a .env file (never committed): GEMINI_API_KEY=..., optional GROQ_API_KEY and YT_* for upload.
+if [ -f .env ]; then set -a; . ./.env; set +a; fi
+PY="python3"; [ -x .venv/bin/python ] && PY=".venv/bin/python"
+
+say() { printf '\033[1;36m▶ %s\033[0m\n' "$*"; }
+die() { printf '\033[1;31m✖ %s\033[0m\n' "$*" >&2; exit 1; }
+latest() { ls -dt out/*/ 2>/dev/null | head -1; }
+fmt_ok() { case "$1" in short|long|both|auto) return 0;; *) return 1;; esac; }
+
+need_setup() {
+  command -v ffmpeg >/dev/null || die "FFmpeg is missing. Run: ./video setup"
+  "$PY" -c "import cairo, edge_tts" 2>/dev/null || die "Python packages are missing. Run: ./video setup"
+}
+need_key() {
+  [ -n "${GEMINI_API_KEY:-}${GROQ_API_KEY:-}" ] || die "No AI key. Put GEMINI_API_KEY=your-key in a .env file (see README)."
+}
+finish() {
+  local d; d="$(latest)"
+  [ -n "$d" ] || return 0
+  say "Done! Your videos are in $d"
+  ls -1 "$d" | grep -E '\.(mp4|jpg|srt)$' | sed 's/^/   /'
+}
+render() { need_setup; "$PY" -m autodoc "$@"; finish; }
+
+cmd="${1:-help}"; shift || true
+case "$cmd" in
+  setup)
+    say "Installing FFmpeg, Cairo and fonts"
+    if command -v apt-get >/dev/null; then
+      SUDO=""; [ "$(id -u)" -ne 0 ] && SUDO="sudo"
+      $SUDO apt-get update -qq && $SUDO apt-get install -y -qq ffmpeg libcairo2-dev pkg-config fonts-dejavu-core python3-venv
+    elif command -v brew >/dev/null; then
+      brew install ffmpeg cairo pkg-config
+    else
+      echo "Install ffmpeg and cairo with your package manager, then run ./video setup again."
+    fi
+    say "Installing Python packages into .venv"
+    python3 -m venv .venv && .venv/bin/pip install -q --upgrade pip && .venv/bin/pip install -q -r requirements.txt
+    [ -f .env ] || printf 'GEMINI_API_KEY=\n# GROQ_API_KEY=\n# YT_CLIENT_ID=\n# YT_CLIENT_SECRET=\n# YT_REFRESH_TOKEN=\n' > .env
+    say "Ready. Paste your Gemini key into .env, then run: ./video"
+    ;;
+
+  next|"")          # next topic from topics.txt; ./video next short
+    f="${1:-both}"; fmt_ok "$f" || die "Format must be short, long or both"
+    need_key; say "Making the next topic from topics.txt ($f)"
+    render --format "$f" --no-upload
+    ;;
+
+  make)             # ./video make "what happens if you drink 5 coffees" [short|long|both]
+    [ -n "${1:-}" ] || die 'Usage: ./video make "your idea or question" [short|long|both]'
+    idea="$1"; f="${2:-both}"; fmt_ok "$f" || die "Format must be short, long or both"
+    need_key; say "Making: $idea ($f)"
+    render --format "$f" --topic "$idea" --no-upload
+    ;;
+
+  short|long|both)  # ./video short "idea"   (idea optional)
+    need_key
+    if [ -n "${1:-}" ]; then render --format "$cmd" --topic "$1" --no-upload
+    else render --format "$cmd" --no-upload; fi
+    ;;
+
+  ready)            # ./video ready christmas  — hand-checked script, no AI needed
+    name="${1:-}"; d="scripts/ready/$name"
+    [ -n "$name" ] && [ -d "$d" ] || die "Usage: ./video ready <name>. Available: $(ls scripts/ready | tr '\n' ' ')"
+    args=(--topic "$(cat "$d/topic.txt")" --no-upload)
+    for j in "$d"/*.json; do args+=(--script "$j"); done
+    say "Rendering ready-made script: $name"
+    render "${args[@]}"
+    ;;
+
+  upload)           # ./video upload [folder]   (default: the newest folder in out/)
+    d="${1:-$(latest)}"; [ -n "$d" ] || die "Nothing to upload yet. Make a video first."
+    "$PY" -m autodoc --upload-only "$d"
+    ;;
+
+  publish)          # make + upload in one go
+    need_key; need_setup
+    if [ -n "${1:-}" ]; then "$PY" -m autodoc --format "${2:-both}" --topic "$1"; else "$PY" -m autodoc --format both; fi
+    finish
+    ;;
+
+  cloud)            # ./video cloud ["idea"] [short|long|both] [upload]  — runs on GitHub, nothing to install
+    command -v gh >/dev/null || die "Needs the GitHub CLI (gh). Or use the phone button: see README."
+    idea="${1:-}"; f="${2:-both}"; up="${3:-false}"; [ "$up" = upload ] && up=true
+    fmt_ok "$f" || die "Format must be short, long or both"
+    gh api -X POST "repos/$REPO_SLUG/actions/workflows/produce.yml/dispatches" \
+      -f ref=main -F "inputs[format]=$f" -F "inputs[upload]=$up" -f "inputs[topic]=$idea" >/dev/null
+    say "Started on GitHub. Watch it here: https://github.com/$REPO_SLUG/actions"
+    ;;
+
+  topics)           # what's left in the queue
+    "$PY" - <<'EOF'
+from autodoc import topics, research
+used = topics.used_topics(topics.load_state())
+left = [t for t in topics.backlog() if research.parse_topic(t)[0].lower() not in used]
+print(f"{len(left)} topics left (next one first):")
+for i, t in enumerate(left, 1):
+    print(f"{i:3}. {research.parse_topic(t)[0]}")
+EOF
+    ;;
+
+  test)             # quick check without internet or keys
+    need_setup; say "Running tests"; "$PY" -m pytest -q
+    say "Making an offline test Short"; "$PY" -m autodoc --offline --format short --out out/_test
+    say "Test video: $(ls -t out/_test/*/short.mp4 | head -1)"
+    ;;
+
+  latest) d="$(latest)"; [ -n "$d" ] && { echo "$d"; cat "$d/REVIEW.md" 2>/dev/null | head -40; } || echo "No videos yet." ;;
+
+  help|-h|--help|*)
+    cat <<'EOF'
+Usage: ./video <command>
+
+  setup                      install everything (once)
+  (nothing) / next [short]   make the next topic from topics.txt (Short + long by default)
+  make "idea" [short|long]   make a video about anything, e.g. ./video make "what happens if you skip breakfast"
+  short "idea" / long "idea" same, one format
+  ready <name>               render a hand-checked script from scripts/ready/ (christmas, sleep, ...)
+  upload [folder]            upload the newest videos to YouTube
+  publish ["idea"]           make AND upload in one go
+  cloud ["idea"] [format]    run on GitHub instead of this computer
+  topics                     list the topics still in the queue
+  latest                     show the newest videos and their review
+  test                       offline self-test (no keys needed)
+EOF
+    ;;
+esac

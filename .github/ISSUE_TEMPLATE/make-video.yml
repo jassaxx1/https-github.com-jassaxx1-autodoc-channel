@@ -1,0 +1,30 @@
+name: "🎬 Make a video"
+description: "One click: the bot writes, animates and voices a video about your idea."
+title: "🎬 Make a video"
+labels: ["make-video"]
+body:
+  - type: input
+    id: idea
+    attributes:
+      label: Idea
+      description: "Any question or topic. Leave empty to use the next topic from topics.txt."
+      placeholder: "What happens to your body if you skip breakfast"
+  - type: dropdown
+    id: format
+    attributes:
+      label: Format
+      options: ["Short + long", "Short only", "Long only"]
+      default: 0
+  - type: dropdown
+    id: ready
+    attributes:
+      label: Ready-made script (optional)
+      description: "Pick one to skip AI writing and use a hand-checked script from scripts/ready/."
+      options: ["none", "christmas", "sleep"]
+      default: 0
+  - type: checkboxes
+    id: upload
+    attributes:
+      label: YouTube
+      options:
+        - label: Upload to YouTube when done

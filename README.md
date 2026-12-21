@@ -40,7 +40,41 @@ topics.txt (40 health questions) / AI-suggested new topics
 
 **Cost: $0.** Every service is free. See [docs/MATH.md](docs/MATH.md) for render times, Actions minutes, API quotas, LLM token budgets and the monetization math.
 
-## Quick start
+## Make a video: one click or one command
+
+### 📱 One click (phone or browser, nothing to install)
+
+1. Open the repo → **Issues → New issue → 🎬 Make a video**.
+2. Type an idea (or leave it empty for the next topic in `topics.txt`), pick Short/long, then tap **Create**.
+3. The bot replies on the issue right away, and again in about 10–25 minutes with a download link and the review. Only the repo owner's issues start a run.
+
+Tip: bookmark `https://github.com/jassaxx1/https-github.com-jassaxx1-autodoc-channel/issues/new?template=make-video.yml` on your home screen. That bookmark *is* the button.
+
+Alternative: **Actions → Produce videos → Run workflow** (also works in the GitHub app).
+
+### 💻 One command (your own computer: Linux, Mac or WSL)
+
+```bash
+git clone https://github.com/jassaxx1/https-github.com-jassaxx1-autodoc-channel.git channel && cd channel
+./video setup          # once: installs FFmpeg + Python packages, creates .env
+# paste your Gemini key into .env:  GEMINI_API_KEY=...
+./video                # makes the next topic (Short + long) → out/<date-topic>/
+```
+
+| Command | What it does |
+|---|---|
+| `./video` | next topic from `topics.txt`, Short + long |
+| `./video make "what happens if you skip breakfast"` | any idea; the AI finds the right Wikipedia sources |
+| `./video short "idea"` / `./video long "idea"` | one format only |
+| `./video ready christmas` | render a hand-checked script from `scripts/ready/` (no AI) |
+| `./video upload` | upload the newest videos to YouTube (needs `YT_*` in `.env`) |
+| `./video publish "idea"` | make **and** upload in one go |
+| `./video cloud "idea"` | run it on GitHub instead (needs `gh`) |
+| `./video topics` · `./video latest` · `./video test` | queue, newest result, offline self-test |
+
+`.env` is git-ignored, so your keys never leave your computer.
+
+## Automatic setup (daily schedule)
 
 1. Push this repo to GitHub (public recommended).
 2. Go to **Settings → Actions → General** and allow read/write workflow permissions.

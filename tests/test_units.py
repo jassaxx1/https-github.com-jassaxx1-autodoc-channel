@@ -187,3 +187,18 @@ def test_stick_figure_story(tmp_path):
                                               "thought": "sugar"})]):
         for size in ((320, 180), (180, 320)):
             anim.still(sp, size, 1.0, str(tmp_path / f"s{i}_{size[0]}.png"))
+
+
+def test_plan_free_form_question(monkeypatch):
+    from autodoc import research, topics
+
+    class FakeLLM:
+        offline = False
+
+        def json(self, system, user, max_tokens=3500):
+            return {"title": "What Happens If You Skip Breakfast", "articles": ["Breakfast", "Nonexistent xyz", "Breakfast"]}
+
+    monkeypatch.setattr(research, "resolve_title", lambda t: None if "xyz" in t else t)
+    line = topics.plan(FakeLLM(), "skip breakfast?")
+    assert line == "What Happens If You Skip Breakfast | Breakfast"
+    assert topics.plan(FakeLLM(), "A | B") == "A | B"  # already a topic line
