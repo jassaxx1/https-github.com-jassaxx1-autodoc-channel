@@ -40,7 +40,21 @@ class LLM:
         return env is None or bool(os.environ.get(env))
 
     def json(self, system: str, user: str, max_tokens: int = 3500) -> dict:
-        """Ask for a JSON object. Tries every provider in the chain before giving up."""
+        """Ask for a JSON object. Tries every provider in the chain; if they are all just busy
+        (overloaded / rate limited, which on free tiers passes in minutes), waits and tries again."""
+        waits = self.cfg.get("busy_retry_waits", [60, 180, 300])
+        for i in range(len(waits) + 1):
+            try:
+                return self._json_once(system, user, max_tokens)
+            except LLMError as e:
+                busy = "overloaded" in str(e) or "rate limited" in str(e)
+                if not busy or i == len(waits):
+                    raise
+                log.warning("All LLM providers are busy; waiting %ss and trying again (%d/%d)", waits[i], i + 1, len(waits))
+                time.sleep(waits[i])
+        raise LLMError("unreachable")
+
+    def _json_once(self, system: str, user: str, max_tokens: int) -> dict:
         errors = []
         for provider in self.chain:
             try:

@@ -226,3 +226,18 @@ def test_series_order():
     day, line, nxt = topics.series_next(cfg, {"videos": [{"day": 1, "topic": eps[0], "kind": "short"}]})
     assert day == 2 and line == eps[1] and nxt.startswith("Why You Can't Tickle")
     assert topics.series_episode(cfg, 30)[1] == ""
+
+
+def test_llm_waits_when_busy(monkeypatch):
+    from autodoc import llm as L
+    monkeypatch.setenv("GEMINI_API_KEY", "x")
+    client = L.LLM({"llm": {"providers": ["gemini"], "models": {"gemini": "m"}, "busy_retry_waits": [0, 0]}})
+    calls = []
+
+    def fake(system, user, max_tokens):
+        calls.append(1)
+        if len(calls) < 3:
+            raise L.LLMError("All LLM providers failed:\ngemini: m: HTTP 503 (overloaded); trying the next model")
+        return {"ok": True}
+    monkeypatch.setattr(client, "_json_once", fake)
+    assert client.json("s", "u") == {"ok": True} and len(calls) == 3
