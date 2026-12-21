@@ -71,7 +71,45 @@ def resolve_title(topic: str) -> str | None:
     return hits[0]["title"] if hits else None
 
 
-def _article(name: str, max_chars: int) -> tuple[str, str, str]:
+STOP = set("what when where which while with your youre from that this they them their there than then into does "
+           "doesnt cant dont have about after before body really happens happen every some most more".split())
+
+
+def _keywords(question: str) -> set[str]:
+    return {w[:5] for w in re.findall(r"[a-z]+", question.lower().replace("'", "")) if len(w) >= 4 and w not in STOP}
+
+
+def _focus(text: str, max_chars: int, question: str) -> str:
+    """Shorten a long article: keep the lead, then the paragraphs that best match the video's question
+    (in their original order), so a key fact deep in a long article is not cut off."""
+    if len(text) <= max_chars:
+        return text
+    keys = _keywords(question)
+    paras = text.split("\n")
+    lead, budget, i = [], int(max_chars * 0.4), 0
+    while i < len(paras) and sum(len(x) + 1 for x in lead) + len(paras[i]) <= budget:
+        lead.append(paras[i])
+        i += 1
+    rest = list(enumerate(paras[i:], i))
+    if not keys:
+        scored = rest
+    else:
+        def score(item):
+            words = {w[:5] for w in re.findall(r"[a-z]+", item[1].lower())}
+            return -len(keys & words) / (1 + len(item[1]) / 2000)
+        scored = sorted(rest, key=score)
+    chosen, used = [], sum(len(x) + 1 for x in lead)
+    for idx, para in scored:
+        if para.startswith("##") or not para.strip():
+            continue
+        if used + len(para) + 1 > max_chars:
+            continue
+        chosen.append((idx, para))
+        used += len(para) + 1
+    return "\n".join(lead + [p for _, p in sorted(chosen)])
+
+
+def _article(name: str, max_chars: int, question: str = "") -> tuple[str, str, str]:
     title = resolve_title(name)
     if not title:
         raise ValueError(f"No Wikipedia article found for {name!r}")
@@ -79,6 +117,8 @@ def _article(name: str, max_chars: int) -> tuple[str, str, str]:
                  "inprop": "url", "titles": title})
     page = data["query"]["pages"][0]
     text = clean_extract(page.get("extract", ""))
+    if question:
+        text = _focus(text, max_chars, question)
     if len(text) > max_chars:
         text = text[:max_chars].rsplit("\n", 1)[0]
     return page["title"], page["fullurl"], text
@@ -104,7 +144,7 @@ def fetch(topic: str, max_chars: int = 14000) -> Research:
     parts, urls, found = [], [], []
     for name, budget in zip(names, budgets):
         try:
-            t, url, text = _article(name, budget)
+            t, url, text = _article(name, budget, title)
         except Exception as e:  # noqa: BLE001 - one missing article should not sink the topic
             log.warning("Research: skipping %r: %s", name, e)
             continue

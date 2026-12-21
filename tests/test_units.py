@@ -261,3 +261,11 @@ def test_factcheck_keeps_series_framing():
     assert out.scenes[0].narration == "Day 2 of 30 days of hidden health secrets. Your spine discs squash during the day."
     assert out.scenes[0].visual["type"] == "host" and out.scenes[0].visual["subtitle"] == ""
     assert out.scenes[1].narration.startswith("Tomorrow")
+
+
+def test_focus_keeps_relevant_paragraph_from_long_article():
+    from autodoc import research
+    filler = "\n".join(f"Paragraph {i} about growth charts and nutrition statistics." * 6 for i in range(200))
+    text = "Lead paragraph about height.\n" + filler + "\nPeople are taller in the morning than in the evening.\n" + filler
+    out = research._focus(text, 3000, "You Are Taller in the Morning Than at Night")
+    assert out.startswith("Lead paragraph") and "taller in the morning" in out and len(out) <= 3000
