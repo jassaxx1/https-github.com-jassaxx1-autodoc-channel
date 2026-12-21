@@ -39,7 +39,7 @@ class LLM:
         env = ENDPOINTS[provider][1]
         return env is None or bool(os.environ.get(env))
 
-    def json(self, system: str, user: str, max_tokens: int = 3500) -> dict:
+    def json(self, system: str, user: str, max_tokens: int = 6000) -> dict:
         """Ask for a JSON object. Tries every provider in the chain; if they are all just busy
         (overloaded / rate limited, which on free tiers passes in minutes), waits and tries again."""
         waits = self.cfg.get("busy_retry_waits", [60, 180, 300])
@@ -47,7 +47,7 @@ class LLM:
             try:
                 return self._json_once(system, user, max_tokens)
             except LLMError as e:
-                busy = "overloaded" in str(e) or "rate limited" in str(e)
+                busy = any(k in str(e) for k in ("overloaded", "rate limited", "not JSON", "cut off"))
                 if not busy or i == len(waits):
                     raise
                 log.warning("All LLM providers are busy; waiting %ss and trying again (%d/%d)", waits[i], i + 1, len(waits))
@@ -122,6 +122,12 @@ class LLM:
             except (ValueError, KeyError, IndexError, TypeError):
                 raise LLMError(f"unexpected response (HTTP {r.status_code}, "
                                f"{r.headers.get('content-type')}): {r.text[:400]!r}") from None
+            if content.strip() and choice.get("finish_reason") == "length":
+                if body["max_tokens"] < 16000:   # cut off mid-answer: give it more room once
+                    log.info("%s/%s reply was cut off; retrying with more room", provider, model)
+                    body["max_tokens"] = int(body["max_tokens"] * 2)
+                    continue
+                raise LLMError("reply was cut off (too long)")
             if content.strip():
                 return content
             if "response_format" in body:
