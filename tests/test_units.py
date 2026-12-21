@@ -271,3 +271,39 @@ def test_focus_keeps_relevant_paragraph_from_long_article():
     text = "Lead paragraph about height.\n" + filler + "\nPeople are taller in the morning than in the evening.\n" + filler
     out = research._focus(text, 3000, "You Are Taller in the Morning Than at Night")
     assert out.startswith("Lead paragraph") and "taller in the morning" in out and len(out) <= 3000
+
+
+def test_instagram_caption_and_flow(monkeypatch, tmp_path):
+    from autodoc import instagram as ig
+    cfg = {"instagram": {"hashtags": ["reels", "health"], "call_to_action": "Follow!"}}
+    meta = {"title": "What Happens If You Don't Sleep (Day 1/30) #Shorts",
+            "description": "Story here. #Shorts\n\nSources:\n• https://x", "tags": ["sleep deprivation", "brain"]}
+    cap = ig.caption(meta, cfg)
+    assert cap.startswith("What Happens If You Don't Sleep (Day 1/30)\n")
+    assert "#shorts" not in cap.lower().split("\n")[0] and "Sources" not in cap
+    assert "#sleepdeprivation" in cap and "#reels" in cap and "Follow!" in cap
+
+    calls = []
+
+    def fake(method, url, params=None, data=None, headers=None, timeout=120):
+        calls.append(url)
+        if url.endswith("/me"):
+            return {"user_id": "42", "username": "drbean"}
+        if url.endswith("/42/media"):
+            assert params["media_type"] == "REELS" and params["upload_type"] == "resumable"
+            return {"id": "C1"}
+        if "rupload" in url:
+            assert headers["file_size"] == "5" and data == b"video"
+            return {"success": True}
+        if url.endswith("/C1"):
+            return {"status_code": "FINISHED"}
+        if url.endswith("media_publish"):
+            return {"id": "M1"}
+        return {"permalink": "https://instagram.com/reel/x"}
+
+    monkeypatch.setenv("IG_ACCESS_TOKEN", "t")
+    monkeypatch.setattr(ig, "_call", fake)
+    v = tmp_path / "short.mp4"
+    v.write_bytes(b"video")
+    assert ig.post_reel(v, meta, cfg) == {"id": "M1", "permalink": "https://instagram.com/reel/x"}
+    assert any("rupload" in c for c in calls)

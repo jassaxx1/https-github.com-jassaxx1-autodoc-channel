@@ -138,3 +138,17 @@ YouTube demonetizes "inauthentic" (mass-produced, repetitive) content, and a ful
   (`visuals.time_budget_s`). If that runs out, it reuses earlier images or shows text cards instead of failing.
   `REVIEW.md` reports how many real images each video got.
 - Wikipedia text is CC BY-SA: scripts are rewritten in new words and each description links the source article.
+
+## Instagram (Reels, free)
+
+Every Short is also posted as an Instagram Reel when the `IG_ACCESS_TOKEN` secret exists.
+This uses the official Instagram API with Instagram Login, so no Facebook Page is needed.
+
+1. In the Instagram app, switch to a **Professional account (Creator)**: Settings → Account type and tools.
+2. At developers.facebook.com, create an app with the use case **"Manage messaging & content on Instagram"**.
+3. Open Instagram → **API setup with Instagram business login** → **Generate token**, then log in with the channel's account.
+   If asked, accept the tester invite in Instagram: Settings → Apps and websites → Tester invites.
+4. Save the token as the repo secret **`IG_ACCESS_TOKEN`**.
+5. Actions → **Check Instagram** → Run workflow. It should print `Instagram connected: @yourname`.
+
+The token lasts 60 days and every run renews it. If the check ever says the token stopped working, repeat steps 3 and 4.

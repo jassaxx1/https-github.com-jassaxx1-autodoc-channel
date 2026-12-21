@@ -1,0 +1,24 @@
+name: Check Instagram
+
+# Run this after saving the IG_ACCESS_TOKEN secret: it shows which account is connected
+# and how many days the token has left (every run renews it).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyyaml
+      - name: Check the Instagram connection
+        shell: bash
+        env:
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+        run: python -m autodoc.instagram --check | tee -a "$GITHUB_STEP_SUMMARY"

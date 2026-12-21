@@ -27,4 +27,4 @@ body:
     attributes:
       label: YouTube
       options:
-        - label: Upload to YouTube when done
+        - label: Post it when done (YouTube + Instagram Reels, if connected)

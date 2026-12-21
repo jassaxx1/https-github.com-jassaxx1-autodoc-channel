@@ -136,3 +136,12 @@ upload:
   synthetic_media: false       # set true if you add AI-generated realistic imagery
   upload_captions: true
   set_thumbnail: true          # needs a phone-verified channel
+
+# Instagram Reels (free Instagram API). Turns on when the IG_ACCESS_TOKEN secret exists; Shorts only.
+instagram:
+  enabled: true
+  api_version: v23.0
+  share_to_feed: true          # also show the Reel in the profile grid
+  cover_ms: 1200               # cover frame: the hook close-up
+  call_to_action: "Follow so you don't miss tomorrow's episode 👀"
+  hashtags: [reels, health, humanbody, science, didyouknow, facts]

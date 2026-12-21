@@ -11,7 +11,7 @@ import time
 from pathlib import Path
 
 from . import actors as A
-from . import anim, audio, captions, render, research, script as scripting, thumbnail, topics, upload
+from . import anim, audio, captions, render, research, script as scripting, thumbnail, topics, upload, instagram
 from .llm import LLM
 from .tts import Narrator
 from .util import ROOT, duration, load_config, log, run, slugify, write_json
@@ -250,7 +250,8 @@ def write_report(workdir: Path, res: research.Research, metas: list[dict], scrip
                   f"- Length: {m['seconds']}s · {m['scenes']} scenes · {m['words']} words · voice: {m['tts_engine']}",
                   f"- Visuals: {m.get('animated_scenes', 0)} animated scenes, {m['real_images']} real images ({m['scenes']} scenes)",
                   f"- Fact-check: {'ran' if m['factchecked'] else 'NOT RUN (offline or --script)'}, {m['factcheck_issues']} claim(s) corrected",
-                  f"- YouTube: {('https://youtu.be/' + m['youtube_id']) if m.get('youtube_id') else 'not uploaded'}", ""]
+                  f"- YouTube: {('https://youtu.be/' + m['youtube_id']) if m.get('youtube_id') else 'not uploaded'}",
+                  f"- Instagram: {m.get('instagram_url') or m.get('instagram_id') or 'not posted'}", ""]
         for issue in s.factcheck.get("issues", []):
             lines.append(f"  - Scene {issue.get('scene')}: \"{issue.get('claim')}\": {issue.get('problem')}")
         lines += ["", "### Script", ""] + [f"{i + 1}. {sc.narration}" for i, sc in enumerate(s.scenes)] + [""]
@@ -328,6 +329,8 @@ def main(argv=None) -> int:
     do_upload = upload.configured() and not a.no_upload and not a.offline
     if not do_upload:
         log.info("Upload disabled (no YT_* secrets, --no-upload, or --offline); files stay in %s", workdir)
+    do_ig = (instagram.configured() and (cfg.get("instagram") or {}).get("enabled", True)
+             and not a.no_upload and not a.offline)
     metas, scripts, failed = [], [], False
     for kind in kinds:
         if kind in given:
@@ -343,6 +346,9 @@ def main(argv=None) -> int:
             except Exception as e:  # noqa: BLE001
                 log.error("Upload failed: %s", e)
                 failed = True
+        if do_ig and kind == "short":
+            failed = _post_instagram(meta, cfg) or failed
+            write_json(workdir / "short_meta.json", meta)
         metas.append(meta)
         scripts.append(s)
         if not a.offline:
@@ -392,8 +398,26 @@ def host_info(cfg: dict, res) -> dict | None:
     return {"name": h.get("name", ""), "day": getattr(res, "day", 0), "total": getattr(res, "total", 0)}
 
 
+def _post_instagram(meta: dict, cfg: dict) -> bool:
+    """Post a Short as a Reel; returns True if it failed."""
+    try:
+        r = instagram.post_reel(Path(meta["video"]), meta, cfg)
+        meta["instagram_id"], meta["instagram_url"] = r["id"], r["permalink"]
+        return False
+    except Exception as e:  # noqa: BLE001
+        log.error("Instagram post failed: %s", e)
+        return True
+
+
 def upload_folder(folder: Path, cfg: dict) -> int:
-    """Upload every <kind>_meta.json video in an output folder that has no YouTube id yet."""
+    """Upload every <kind>_meta.json video in an output folder that has no YouTube id (or Instagram post) yet."""
+    if instagram.configured() and (cfg.get("instagram") or {}).get("enabled", True):
+        for mp in sorted(folder.glob("short_meta.json")):
+            meta = json.loads(mp.read_text(encoding="utf-8"))
+            if not meta.get("instagram_id"):
+                meta["video"] = str(folder / Path(meta["video"]).name)
+                if not _post_instagram(meta, cfg):
+                    write_json(mp, meta)
     if not upload.configured():
         log.error("YouTube is not connected: set YT_CLIENT_ID, YT_CLIENT_SECRET and YT_REFRESH_TOKEN")
         return 2
