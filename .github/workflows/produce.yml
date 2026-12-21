@@ -18,6 +18,9 @@ on:
       topic:
         description: "Optional: any idea or question (empty = next day of the 30-day series)"
         required: false
+      day:
+        description: "Optional: (re)make this day of the 30-day series, e.g. 5"
+        required: false
       script:
         description: "Optional: a ready-made script folder in scripts/ready/ (skips AI writing)"
         required: false
@@ -105,6 +108,7 @@ jobs:
           FORMAT: ${{ steps.form.outputs.format || inputs.format || 'auto' }}
           TOPIC: ${{ steps.form.outputs.topic || inputs.topic }}
           SCRIPT_DIR: ${{ steps.form.outputs.script || inputs.script }}
+          DAY: ${{ inputs.day }}
           UPLOAD: ${{ steps.form.outputs.upload || (inputs.upload == false && 'no' || 'yes') }}
         run: |
           args=(--format "$FORMAT")
@@ -118,6 +122,8 @@ jobs:
             done
           elif [ -n "$TOPIC" ]; then
             args+=(--topic "$TOPIC")
+          elif [[ "$DAY" =~ ^[0-9]+$ ]]; then
+            args+=(--day "$DAY")
           fi
           [ "$UPLOAD" = "no" ] && args+=(--no-upload)
           python -m autodoc "${args[@]}"

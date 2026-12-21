@@ -241,3 +241,23 @@ def test_llm_waits_when_busy(monkeypatch):
         return {"ok": True}
     monkeypatch.setattr(client, "_json_once", fake)
     assert client.json("s", "u") == {"ok": True} and len(calls) == 3
+
+
+def test_factcheck_keeps_series_framing():
+    from autodoc import anim, script as S
+    from autodoc.research import Research
+
+    class FakeLLM:
+        offline = False
+
+        def json(self, system, user, max_tokens=2500):
+            return {"issues": [{"scene": 0, "fixed_narration": "Your spine discs squash during the day."},
+                               {"scene": 1, "fixed_narration": "changed"}]}
+    sc = S.Script("short", "t", "d", [], "", [
+        S.Scene("Day 2 of 30 days of hidden health secrets. You shrink every day.", "",
+                visual=anim.validate({"type": "host", "text": "DAY 2/30", "subtitle": "You shrink"})),
+        S.Scene("Tomorrow, Day 3: why you can't tickle yourself.", "")])
+    out = S.fact_check(FakeLLM(), sc, Research("t", "t", "u", "src"))
+    assert out.scenes[0].narration == "Day 2 of 30 days of hidden health secrets. Your spine discs squash during the day."
+    assert out.scenes[0].visual["type"] == "host" and out.scenes[0].visual["subtitle"] == ""
+    assert out.scenes[1].narration.startswith("Tomorrow")

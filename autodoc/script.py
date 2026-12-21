@@ -138,6 +138,8 @@ numbers, quotes, causes, or certainty the source does not have). Style choices a
 For each flagged scene return a corrected narration of similar length that the SOURCE fully supports.
 
 JSON shape: {{"issues": [{{"scene": <index>, "claim": "...", "problem": "...", "fixed_narration": "..."}}]}}
+Do NOT flag the show's framing, which is not a factual claim: the narrator introducing himself, the series intro
+("Day N of 30 days of hidden health secrets."), the teaser for tomorrow's episode, or a call to follow/subscribe.
 Return {{"issues": []}} if everything is supported.
 
 SCRIPT:
@@ -265,10 +267,18 @@ def fact_check(llm: LLM, script: Script, research: Research) -> Script:
         i = issue.get("scene")
         fixed = (issue.get("fixed_narration") or "").strip()
         if isinstance(i, int) and 0 <= i < len(script.scenes):
+            sc = script.scenes[i]
+            if sc.narration.lstrip().lower().startswith("tomorrow"):   # the series teaser is framing, not a claim
+                continue
+            m = re.match(r"\s*(Day \d+ of \d+[^.!?]*[.!?])", sc.narration)
+            if fixed and m and not fixed.lower().startswith("day "):   # keep the series intro line
+                fixed = m.group(1) + " " + fixed
             if fixed:
-                script.scenes[i].narration = fixed
-            if script.scenes[i].visual:   # on-screen text may hold the bad claim: show an image instead
-                script.scenes[i].visual = None
+                sc.narration = fixed
+            if sc.visual and sc.visual.get("type") == "host":   # keep the narrator, drop his board's claim
+                sc.visual = dict(sc.visual, subtitle="")
+            elif sc.visual:   # on-screen text may hold the bad claim: draw a new one from the words
+                sc.visual = None
     script.factcheck = {"issues": issues, "checked": True}
     log.info("Fact-check (%s): %d issue(s) corrected", script.kind, len(issues))
     return script
