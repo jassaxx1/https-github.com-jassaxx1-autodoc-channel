@@ -86,7 +86,50 @@ def _espeak(text: str, out: Path, cfg: dict) -> None:
     raw.unlink(missing_ok=True)
 
 
-ENGINES = {"edge": _edge, "piper": _piper, "espeak": _espeak}
+KOKORO_BASE = "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main"
+_KOKORO = {}
+
+
+def _download(url: str, path: Path) -> None:
+    if path.exists():
+        return
+    log.info("Downloading %s", path.name)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with requests.get(url, stream=True, timeout=300) as r:
+        r.raise_for_status()
+        tmp = path.with_suffix(path.suffix + ".part")
+        with open(tmp, "wb") as f:
+            for chunk in r.iter_content(1 << 20):
+                f.write(chunk)
+        tmp.rename(path)
+
+
+def _kokoro(text: str, out: Path, cfg: dict) -> None:
+    """Kokoro-82M (Apache-2.0), run locally with ONNX: natural, expressive and free."""
+    import numpy as np
+    import soundfile as sf
+    from kokoro_onnx import Kokoro
+
+    voice = cfg.get("kokoro_voice", "am_michael")
+    folder = CACHE / "kokoro"
+    model = folder / "model_quantized.onnx"
+    _download(f"{KOKORO_BASE}/onnx/model_quantized.onnx", model)
+    vbin = folder / f"{voice}.bin"
+    _download(f"{KOKORO_BASE}/voices/{voice}.bin", vbin)
+    key = (str(model), voice)
+    if key not in _KOKORO:
+        npz = folder / f"voices_{voice}.npz"
+        if not npz.exists():
+            np.savez(npz, **{voice: np.fromfile(vbin, dtype=np.float32).reshape(-1, 1, 256)})
+        _KOKORO[key] = Kokoro(str(model), str(npz))
+    samples, sr = _KOKORO[key].create(text, voice=voice, speed=float(cfg.get("kokoro_speed", 1.1)), lang="en-us")
+    raw = out.with_suffix(".raw.wav")
+    sf.write(str(raw), samples, sr)
+    _to_wav(raw, out)
+    raw.unlink(missing_ok=True)
+
+
+ENGINES = {"edge": _edge, "piper": _piper, "espeak": _espeak, "kokoro": _kokoro}
 
 
 class Narrator:

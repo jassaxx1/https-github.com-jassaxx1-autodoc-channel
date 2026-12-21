@@ -20,23 +20,49 @@
  "thumbnail_text": "5 BODY SECRETS",
  "scenes": [
   {
-   "narration": "Your body hides five secrets, and you can test them right now.",
+   "narration": "Up to one in five people are missing this tendon. Are you?",
    "visual_query": "",
    "fallback_query": "",
    "visual": {
-    "type": "talk",
+    "type": "closeup",
     "title": "",
-    "text": "",
-    "subtitle": "",
-    "action": "shrug",
-    "expression": "shocked",
-    "item": "",
-    "sign": "5 HIDDEN SECRETS",
-    "shot": "close"
+    "subject": "wrist",
+    "label": "",
+    "sign": "do you have this tendon?",
+    "rate": "normal"
    }
   },
   {
-   "narration": "Stay for number one: a built-in dive mode.",
+   "narration": "Your body hides five secrets like this. Test them with me.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "pov",
+    "title": "",
+    "setting": "bedroom_night",
+    "pose": "bed_phone",
+    "expression": "tired",
+    "text": "pov: testing body secrets at 2am",
+    "clock": "02:00",
+    "item": "",
+    "who": "you"
+   }
+  },
+  {
+   "narration": "Five: touch your thumb to your ring finger, and bend your wrist.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "closeup",
+    "title": "",
+    "subject": "wrist",
+    "label": "",
+    "sign": "#5: the missing tendon",
+    "rate": "normal"
+   }
+  },
+  {
+   "narration": "No tendon? Relax. Your grip is just as strong.",
    "visual_query": "",
    "fallback_query": "",
    "visual": {
@@ -47,82 +73,34 @@
     "action": "point",
     "expression": "smug",
     "item": "",
-    "sign": "",
+    "sign": "no tendon? no problem",
     "shot": "medium"
    }
   },
   {
-   "narration": "Five: touch your thumb to your ring finger and bend your wrist.",
+   "narration": "Four: every eye has a blind spot, where the optic nerve leaves.",
    "visual_query": "",
    "fallback_query": "",
    "visual": {
-    "type": "story",
+    "type": "closeup",
     "title": "",
-    "setting": "living_room",
-    "characters": [
-     {
-      "who": "you",
-      "action": "point",
-      "expression": "",
-      "item": "",
-      "talking": false,
-      "hat": ""
-     }
-    ],
-    "thought": "",
-    "sign": "#5 TRY IT"
+    "subject": "eye",
+    "label": "",
+    "sign": "#4: the blind spot",
+    "rate": "normal"
    }
   },
   {
-   "narration": "See a tendon pop up? That's the palmaris longus.",
+   "narration": "Close your left eye, stare at the plus, and move closer. The dot vanishes!",
    "visual_query": "",
    "fallback_query": "",
    "visual": {
-    "type": "body",
+    "type": "closeup",
     "title": "",
-    "organ": "muscles",
-    "label": "Palmaris longus tendon"
-   }
-  },
-  {
-   "narration": "Up to twenty percent of people don't have it, with the same grip strength.",
-   "visual_query": "",
-   "fallback_query": "",
-   "visual": {
-    "type": "big_number",
-    "title": "Missing in up to",
-    "value": 20.0,
-    "decimals": 0,
-    "prefix": "",
-    "suffix": "%",
-    "label": "of people. Same grip strength."
-   }
-  },
-  {
-   "narration": "Four: each eye has a blind spot where the optic nerve leaves.",
-   "visual_query": "",
-   "fallback_query": "",
-   "visual": {
-    "type": "body",
-    "title": "",
-    "organ": "eyes",
-    "label": "#4 The blind spot"
-   }
-  },
-  {
-   "narration": "Your brain quietly paints over the hole.",
-   "visual_query": "",
-   "fallback_query": "",
-   "visual": {
-    "type": "talk",
-    "title": "",
-    "text": "",
-    "subtitle": "",
-    "action": "think",
-    "expression": "serious",
-    "item": "",
-    "sign": "BRAIN FILLS IT IN",
-    "shot": "close"
+    "subject": "blindspot_test",
+    "label": "",
+    "sign": "try it right now",
+    "rate": "normal"
    }
   },
   {
@@ -130,35 +108,28 @@
    "visual_query": "",
    "fallback_query": "",
    "visual": {
-    "type": "story",
+    "type": "pov",
     "title": "",
-    "setting": "street",
-    "characters": [
-     {
-      "who": "you",
-      "action": "sneeze",
-      "expression": "shocked",
-      "item": "",
-      "talking": false,
-      "hat": ""
-     }
-    ],
-    "thought": "",
-    "sign": "#3 SUN SNEEZE"
+    "setting": "bedroom_morning",
+    "pose": "shocked",
+    "expression": "shocked",
+    "text": "#3: when the sun hits your eyes",
+    "clock": "",
+    "item": "",
+    "who": "you"
    }
   },
   {
-   "narration": "Up to thirty-five percent of people do. It's inherited, and called ACHOO syndrome.",
+   "narration": "Up to thirty-five percent of people do. It's inherited, called ACHOO syndrome.",
    "visual_query": "",
    "fallback_query": "",
    "visual": {
-    "type": "big_number",
-    "title": "Photic sneezers",
-    "value": 35.0,
-    "decimals": 0,
-    "prefix": "",
-    "suffix": "%",
-    "label": "up to 35% of people"
+    "type": "closeup",
+    "title": "",
+    "subject": "sneeze",
+    "label": "",
+    "sign": "achoo syndrome is real",
+    "rate": "normal"
    }
   },
   {
@@ -166,76 +137,58 @@
    "visual_query": "",
    "fallback_query": "",
    "visual": {
-    "type": "story",
+    "type": "pov",
     "title": "",
     "setting": "bathroom",
-    "characters": [
-     {
-      "who": "you",
-      "action": "scratch",
-      "expression": "",
-      "item": "",
-      "talking": false,
-      "hat": ""
-     }
-    ],
-    "thought": "",
-    "sign": "#2 EAR COUGH"
-   }
-  },
-  {
-   "narration": "A branch of the vagus nerve reaches your ear.",
-   "visual_query": "",
-   "fallback_query": "",
-   "visual": {
-    "type": "talk",
-    "title": "",
-    "text": "",
-    "subtitle": "",
-    "action": "talk",
-    "expression": "talk",
+    "pose": "think",
+    "expression": "worried",
+    "text": "#2: the ear cough",
+    "clock": "",
     "item": "",
-    "sign": "ARNOLD'S NERVE",
-    "shot": "medium"
+    "who": "you"
    }
   },
   {
-   "narration": "One: hold your breath and put your face in cold water.",
+   "narration": "Blame a branch of the vagus nerve.",
    "visual_query": "",
    "fallback_query": "",
    "visual": {
-    "type": "story",
+    "type": "closeup",
     "title": "",
-    "setting": "bathroom",
-    "characters": [
-     {
-      "who": "you",
-      "action": "shocked",
-      "expression": "shocked",
-      "item": "",
-      "talking": false,
-      "hat": ""
-     }
-    ],
-    "thought": "",
-    "sign": "#1 COLD WATER"
+    "subject": "ear",
+    "label": "",
+    "sign": "the vagus nerve did it",
+    "rate": "normal"
    }
   },
   {
-   "narration": "Your heart slows, and blood rushes to your heart and brain.",
+   "narration": "One: hold your breath and dunk your face in cold water.",
    "visual_query": "",
    "fallback_query": "",
    "visual": {
-    "type": "chart",
-    "title": "Diving reflex",
-    "shape": "fall",
-    "x_label": "seconds",
-    "y_label": "heart rate",
-    "annotation": "heart slows"
+    "type": "closeup",
+    "title": "",
+    "subject": "cold_face",
+    "label": "",
+    "sign": "#1: dive mode",
+    "rate": "normal"
    }
   },
   {
-   "narration": "The same diving reflex seals and dolphins use.",
+   "narration": "Your heart slows down, saving oxygen for your heart and brain.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "closeup",
+    "title": "",
+    "subject": "heart",
+    "label": "",
+    "sign": "your heart slows down",
+    "rate": "slow"
+   }
+  },
+  {
+   "narration": "It's the diving reflex seals and dolphins use.",
    "visual_query": "",
    "fallback_query": "",
    "visual": {
@@ -246,24 +199,24 @@
     "action": "shrug",
     "expression": "shocked",
     "item": "",
-    "sign": "DIVE MODE",
+    "sign": "same as seals",
     "shot": "close"
    }
   },
   {
-   "narration": "Which secret did your body reveal? Comment the number.",
+   "narration": "Which secret does your body have? Comment the number!",
    "visual_query": "",
    "fallback_query": "",
    "visual": {
-    "type": "talk",
+    "type": "pov",
     "title": "",
-    "text": "",
-    "subtitle": "",
-    "action": "point",
-    "expression": "smug",
+    "setting": "bedroom_night",
+    "pose": "bed_phone",
+    "expression": "happy",
+    "text": "comment your number",
+    "clock": "02:01",
     "item": "",
-    "sign": "",
-    "shot": "close"
+    "who": "you"
    }
   }
  ]

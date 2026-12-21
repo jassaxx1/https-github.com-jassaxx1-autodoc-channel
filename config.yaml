@@ -96,13 +96,21 @@ formats:
     # 50 s x ~55% watched (27 s) beats 25 s x ~75% (19 s) on watch time per view.
     target_seconds: 50
     max_seconds: 58            # stay under 60 s so it's a Short in every region and surface
-    tts_rate: "+4%"            # a touch faster than long videos: keeps the energy up
+    tts_rate: "+14%"           # energetic: top Shorts talk fast (Edge fallback)
+    kokoro_speed: 1.18         # the same for the Kokoro voice
+    scene_pause: 0.06          # no dead air between scenes
+    crossfade: 0.22            # snappy cuts
+    tail: 0.25                 # end right after the last word, so the loop feels seamless
+    fades: false               # frame 1 is the hook; the end loops straight back to the start
+    style: cozy                # moody relatable POV rooms (bright = vivid colours, rays, jump cuts)
     burn_captions: true
     caption_words: 2
 
 tts:
-  engine: edge                 # edge (free neural voices, no key) | piper (offline) | espeak
-  fallback: piper              # used automatically if edge fails
+  engine: kokoro               # kokoro (natural open voice, runs locally) | edge (online, no key) | piper | espeak
+  fallback: edge               # used automatically if the main engine fails
+  kokoro_voice: am_michael     # picked by ear from 6 samples
+  kokoro_speed: 1.12
   edge_voice: en-US-AndrewNeural  # warm, confident. Others: en-US-AvaNeural, en-US-BrianNeural, en-GB-RyanNeural
   edge_rate: "-8%"
   piper_voice: en_US-ryan-high

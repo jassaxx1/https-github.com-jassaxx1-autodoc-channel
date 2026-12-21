@@ -90,7 +90,7 @@ TRANSITIONS = ("fade", "smoothleft", "fade", "circleopen", "fade", "smoothup", "
 def assemble(segments: list[Path], scene_durs: list[float], narration: Path, music: Path | None,
              ass: Path | None, out: Path, cfg: dict, fmt: dict, tail: float) -> None:
     """One final encode: crossfade chain + optional burned captions + ducked music + loudness normalisation."""
-    fps, xf = fmt["fps"], cfg["visuals"]["crossfade"]
+    fps, xf = fmt["fps"], fmt.get("crossfade", cfg["visuals"]["crossfade"])
     total = sum(scene_durs) + tail
     inputs, filters = [], []
     for s in segments:
@@ -104,7 +104,9 @@ def assemble(segments: list[Path], scene_durs: list[float], narration: Path, mus
         tr = TRANSITIONS[i % len(TRANSITIONS)] if cfg["visuals"].get("varied_transitions", True) else "fade"
         filters.append(f"[{last}][v{i}]xfade=transition={tr}:duration={xf}:offset={t:.3f}[x{i}]")
         last = f"x{i}"
-    vchain = f"[{last}]fade=t=in:d=0.4,fade=t=out:st={total - 1.2:.3f}:d=1.2"
+    # Shorts start on the hook (no fade from black) and loop cleanly (no fade-out).
+    vchain = (f"[{last}]fade=t=in:d=0.4,fade=t=out:st={total - 1.2:.3f}:d=1.2" if fmt.get("fades", True)
+              else f"[{last}]null")
     if ass:
         fonts = ROOT / "assets" / "fonts"
         vchain += f",subtitles='{_escape_filter_path(ass)}'"

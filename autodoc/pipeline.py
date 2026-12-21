@@ -89,16 +89,18 @@ def produce(cfg: dict, script: scripting.Script, res: research.Research, workdir
     kind = script.kind
     fmt = cfg["formats"][kind]
     size = (fmt["width"], fmt["height"])
-    pause = cfg["tts"]["scene_pause"]
+    pause = fmt.get("scene_pause", cfg["tts"]["scene_pause"])   # Shorts: tight cuts
+    tail = fmt.get("tail", TAIL)
     work = workdir / f"_{kind}"
     work.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
 
     # 1. Voice. If the primary engine dies mid-video, redo everything with the fallback so the voice stays consistent.
     tcfg = cfg
-    if fmt.get("tts_rate"):   # Shorts can talk a little faster
+    if fmt.get("tts_rate") or fmt.get("kokoro_speed"):   # Shorts can talk a little faster
         tcfg = type(cfg)(cfg)
-        tcfg["tts"] = {**cfg["tts"], "edge_rate": fmt["tts_rate"]}
+        tcfg["tts"] = {**cfg["tts"], **({"edge_rate": fmt["tts_rate"]} if fmt.get("tts_rate") else {}),
+                       **({"kokoro_speed": fmt["kokoro_speed"]} if fmt.get("kokoro_speed") else {})}
 
     def narrate(engine):
         nar = Narrator(tcfg, engine)
@@ -155,6 +157,8 @@ def produce(cfg: dict, script: scripting.Script, res: research.Research, workdir
     host = host_info(cfg, res)
     if host:   # the narrator appears in every animated scene
         items = [dict(it, _host=host) if isinstance(it, dict) else it for it in items]
+    if fmt.get("style"):   # e.g. "bright": vivid colours, jump cuts
+        items = [dict(it, _style=fmt["style"]) if isinstance(it, dict) else it for it in items]
     for i, it in enumerate(items):   # lip-sync: the narrator's mouth follows his voice
         if isinstance(it, dict):
             env = voice_envelope(voiced[i][0], fmt["fps"])
@@ -173,24 +177,24 @@ def produce(cfg: dict, script: scripting.Script, res: research.Research, workdir
     ass = None
     if fmt["burn_captions"]:
         ass = work / "captions.ass"
-        captions.write_ass(cues, ass, size, vertical=size[1] > size[0])
+        captions.write_ass(cues, ass, size, vertical=size[1] > size[0], style=fmt.get("style", ""))
     narration = work / "narration.wav"
-    audio.build_narration([p for p, _ in voiced], scene_durs, narration, TAIL)
+    audio.build_narration([p for p, _ in voiced], scene_durs, narration, tail)
     if cfg["audio"].get("sfx", False):   # a boom on the hook, a whoosh on every cut, a pop on numbers and tags
         events = [(0.0, "boom")] + [(max(0.0, st - 0.25), "whoosh") for st in starts[1:]]
         for st, sp in zip(starts, specs):
             if sp and (sp.get("type") == "big_number" or sp.get("sign") or sp.get("item")):
                 events.append((st + 0.35, "pop"))
         audio.add_sfx(narration, events, cfg["audio"].get("sfx_volume", 0.3))
-    music = audio.pick_music(cfg, sum(scene_durs) + TAIL, work, res.title + kind)
+    music = audio.pick_music(cfg, sum(scene_durs) + tail, work, res.title + kind)
 
     # 4. Render.
-    xf = cfg["visuals"]["crossfade"]
-    seg_lengths = [d + xf for d in scene_durs[:-1]] + [scene_durs[-1] + TAIL]
+    xf = fmt.get("crossfade", cfg["visuals"]["crossfade"])
+    seg_lengths = [d + xf for d in scene_durs[:-1]] + [scene_durs[-1] + tail]
     segments = render.render_segments(items, seg_lengths, size, fmt["fps"], work)
     t_seg = time.time()
     video = workdir / f"{kind}.mp4"
-    render.assemble(segments, scene_durs, narration, music, ass, video, cfg, fmt, TAIL)
+    render.assemble(segments, scene_durs, narration, music, ass, video, cfg, fmt, tail)
     t_end = time.time()
 
     # 5. Thumbnail and metadata.
@@ -271,7 +275,7 @@ def main(argv=None) -> int:
     ap.add_argument("--no-series", action="store_true", help="make a normal video, not the next series episode")
     ap.add_argument("--upload-only", metavar="DIR",
                     help="upload videos that were already made (an out/<date-topic> folder) and stop")
-    ap.add_argument("--tts", choices=["edge", "piper", "espeak"], help="override tts.engine")
+    ap.add_argument("--tts", choices=["kokoro", "edge", "piper", "espeak"], help="override tts.engine")
     ap.add_argument("--out", default=str(ROOT / "out"))
     ap.add_argument("--config", default=None)
     ap.add_argument("-v", "--verbose", action="store_true")

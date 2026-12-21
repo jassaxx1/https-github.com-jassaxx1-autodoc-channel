@@ -377,11 +377,21 @@ def figure(ctx, R, t, expr="smug", action="talk", m=0.0, seed=0, look=0.0):
 
 
 # ── the narrator's room ─────────────────────────────────────────
-def room(ctx, w, h, floor_y, seed=0):
-    """A moody room: dark panelled wall, wooden floor with a round rug, a hanging bulb (static part)."""
+# Bright rooms for Shorts: (wall top, wall bottom, rail, floor top, floor bottom, rug A, rug B)
+BRIGHT_ROOMS = [
+    ((1.00, 0.80, 0.36), (0.98, 0.62, 0.30), (0.93, 0.48, 0.22), (0.62, 0.36, 0.22), (0.45, 0.24, 0.14), (0.16, 0.68, 0.70), (0.98, 0.93, 0.75)),
+    ((0.36, 0.78, 0.96), (0.22, 0.56, 0.90), (0.16, 0.42, 0.78), (0.70, 0.45, 0.28), (0.50, 0.30, 0.18), (1.00, 0.72, 0.25), (1.00, 0.95, 0.80)),
+    ((0.98, 0.55, 0.62), (0.86, 0.36, 0.52), (0.72, 0.24, 0.42), (0.62, 0.38, 0.26), (0.44, 0.25, 0.16), (0.30, 0.80, 0.72), (1.00, 0.92, 0.80)),
+    ((0.52, 0.88, 0.62), (0.26, 0.70, 0.52), (0.16, 0.55, 0.42), (0.68, 0.42, 0.26), (0.48, 0.28, 0.17), (0.98, 0.50, 0.40), (1.00, 0.95, 0.82)),
+]
+
+
+def room(ctx, w, h, floor_y, seed=0, bright=False):
+    """A room: dark panelled wall (or a bright coloured one), wooden floor with a round rug, a hanging bulb."""
+    pal = BRIGHT_ROOMS[seed % len(BRIGHT_ROOMS)] if bright else None
     g = cairo.LinearGradient(0, 0, 0, floor_y)
-    g.add_color_stop_rgb(0, 0.10, 0.13, 0.12)
-    g.add_color_stop_rgb(1, 0.20, 0.25, 0.22)
+    g.add_color_stop_rgb(0, *(pal[0] if pal else (0.10, 0.13, 0.12)))
+    g.add_color_stop_rgb(1, *(pal[1] if pal else (0.20, 0.25, 0.22)))
     ctx.set_source(g)
     ctx.rectangle(0, 0, w, floor_y)
     ctx.fill()
@@ -392,7 +402,7 @@ def room(ctx, w, h, floor_y, seed=0):
         ctx.set_line_width(max(2, w * 0.004))
         ctx.stroke()
     ctx.rectangle(0, floor_y * 0.5, w, h * 0.012)   # dado rail
-    _c(ctx, (0.30, 0.34, 0.31))
+    _c(ctx, pal[2] if pal else (0.30, 0.34, 0.31))
     ctx.fill()
     # framed poster: a simple heart diagram
     px, py, pw = w * 0.8, floor_y * 0.28, w * 0.16
@@ -413,8 +423,8 @@ def room(ctx, w, h, floor_y, seed=0):
     ctx.restore()
     # floor
     g = cairo.LinearGradient(0, floor_y, 0, h)
-    g.add_color_stop_rgb(0, 0.30, 0.20, 0.13)
-    g.add_color_stop_rgb(1, 0.20, 0.13, 0.08)
+    g.add_color_stop_rgb(0, *(pal[3] if pal else (0.30, 0.20, 0.13)))
+    g.add_color_stop_rgb(1, *(pal[4] if pal else (0.20, 0.13, 0.08)))
     ctx.set_source(g)
     ctx.rectangle(0, floor_y, w, h - floor_y)
     ctx.fill()
@@ -427,8 +437,8 @@ def room(ctx, w, h, floor_y, seed=0):
         ctx.stroke()
     # round rug with rings
     cx, cy = w * 0.5, floor_y + (h - floor_y) * 0.45
-    for k, col in enumerate(((0.55, 0.38, 0.22), (0.86, 0.72, 0.52), (0.55, 0.38, 0.22), (0.86, 0.72, 0.52),
-                             (0.55, 0.38, 0.22))):
+    ra, rb = (pal[5], pal[6]) if pal else ((0.55, 0.38, 0.22), (0.86, 0.72, 0.52))
+    for k, col in enumerate((ra, rb, ra, rb, ra)):
         rr = min(w, h * 0.75) * (0.62 - k * 0.11)
         ctx.save()
         ctx.translate(cx, cy)
@@ -477,7 +487,7 @@ def light(ctx, w, h, t, strength=1.0):
     ctx.fill()
 
 
-def key_light(ctx, w, h, cx, cy, r, t):
+def key_light(ctx, w, h, cx, cy, r, t, shade=0.35):
     """Warm light from the bulb falling on the character (add over him), plus a darker lower frame."""
     flick = 1 + 0.03 * math.sin(t * 23) * math.sin(t * 7.3)
     ctx.save()
@@ -490,7 +500,7 @@ def key_light(ctx, w, h, cx, cy, r, t):
     ctx.restore()
     g = cairo.LinearGradient(0, h * 0.55, 0, h)
     g.add_color_stop_rgba(0, 0, 0, 0, 0)
-    g.add_color_stop_rgba(1, 0, 0, 0, 0.35)
+    g.add_color_stop_rgba(1, 0, 0, 0, shade)
     ctx.set_source(g)
     ctx.paint()
 

@@ -313,3 +313,18 @@ def test_big_number_revalidation_keeps_integer():
     from autodoc import anim
     once = anim.validate({"type": "big_number", "value": "20", "suffix": "%"})
     assert anim.validate(once)["decimals"] == 0
+
+
+def test_pov_and_closeup_scenes_render(tmp_path):
+    from autodoc import anim
+    pov = anim.validate({"type": "pov", "setting": "bedroom", "pose": "phone", "expression": "angry",
+                         "text": "pov: it's 3am", "clock": "03:00"})
+    assert pov["setting"] == "bedroom_night" and pov["expression"] == "annoyed" and pov["clock"] == "03:00"
+    cu = anim.validate({"type": "closeup", "subject": "blind spot"})
+    assert cu["subject"] == "eye"
+    assert anim.validate({"type": "closeup", "subject": "toenail"}) is None
+    story = anim.validate({"type": "story", "setting": "bedroom_night", "characters": [{"who": "you", "action": "phone"}]})
+    for i, sp in enumerate((pov, cu, story, anim.validate({"type": "talk"}))):
+        for style in ("cozy", "bright", ""):
+            anim.still(dict(sp, _style=style, _host={"name": "Dr. Bean", "day": 2, "total": 30}), (216, 384), 1.5,
+                       str(tmp_path / f"{i}{style}.png"), seed=i)

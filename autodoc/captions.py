@@ -56,12 +56,28 @@ def write_srt(cues, path: Path) -> None:
     path.write_text("\n".join(lines), encoding="utf-8")
 
 
-def write_ass(cues, path: Path, size: tuple[int, int], vertical: bool) -> str:
+_STOP = {"THE", "AND", "YOUR", "YOU", "THAT", "THIS", "WITH", "FROM", "INTO", "WHAT", "WHEN", "THEY", "THEIR",
+         "HAVE", "JUST", "THEN", "THERE", "WHICH", "ABOUT", "EVEN", "SOME", "IT'S", "DON'T"}
+
+
+def _key_word(words: list[str]) -> int | None:
+    """Index of the word to highlight: a number first, else the longest meaningful word (5+ letters)."""
+    for i, w in enumerate(words):
+        if any(ch.isdigit() for ch in w):
+            return i
+    best = [(len(re.sub(r"[^A-Z]", "", w)), i) for i, w in enumerate(words) if re.sub(r"[^A-Z']", "", w) not in _STOP]
+    best = [b for b in best if b[0] >= 5]
+    return max(best)[1] if best else None
+
+
+def write_ass(cues, path: Path, size: tuple[int, int], vertical: bool, style: str = "") -> str:
     """Returns the font family name, which libass needs to find the font."""
     w, h = size
     family = ImageFont.truetype(find_font()).getname()[0]
     if vertical:   # big, punchy, above the Shorts UI
-        fs, outline, margin_v, upper = int(h * 0.056), 9, int(h * 0.30), True
+        fs, outline, margin_v, upper = int(h * 0.066), 11, int(h * 0.29), True
+        if style == "cozy":   # keep the scene clear: smaller, low, above the app buttons
+            fs, outline, margin_v = int(h * 0.05), 9, int(h * 0.17)
     else:          # classic subtitle
         fs, outline, margin_v, upper = int(h * 0.046), 3, int(h * 0.06), False
     header = f"""[Script Info]
@@ -79,10 +95,16 @@ Style: Default,{family},{fs},&H00FFFFFF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
     events = []
-    for a, b, text in cues:
+    for n, (a, b, text) in enumerate(cues):
         t = text.replace("{", "(").replace("}", ")")
-        if upper:   # Shorts: shouty caps that pop in
-            t = r"{\fscx70\fscy70\t(0,110,\fscx106\fscy106)\t(110,180,\fscx100\fscy100)}" + t.upper()
+        if upper:   # Shorts: shouty caps that pop in, the key word in yellow
+            words = t.upper().split()
+            k = _key_word(words)
+            if k is not None:
+                words[k] = r"{\c&H00D7FF&}" + words[k] + r"{\c&HFFFFFF&}"
+            rot = (-2, 0, 2, 0)[n % 4]
+            t = (r"{\fscx60\fscy60\frz%d\t(0,100,\fscx112\fscy112)\t(100,170,\fscx100\fscy100)}" % rot
+                 + " ".join(words))
         events.append(f"Dialogue: 0,{_ts_ass(a)},{_ts_ass(b)},Default,,0,0,0,,{t}")
     path.write_text(header + "\n".join(events) + "\n", encoding="utf-8")
     return family

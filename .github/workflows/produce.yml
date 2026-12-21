@@ -92,7 +92,9 @@ jobs:
       - name: Cache Piper voice
         uses: actions/cache@v4
         with:
-          path: ~/.cache/autodoc/piper
+          path: |
+            ~/.cache/autodoc/piper
+            ~/.cache/autodoc/kokoro
           key: piper-${{ hashFiles('config.yaml') }}
           restore-keys: piper-
 

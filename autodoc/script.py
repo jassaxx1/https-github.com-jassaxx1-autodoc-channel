@@ -175,11 +175,19 @@ def _anim_guide(cfg: dict) -> str:
 HOST_GUIDE = """
 THE NARRATOR: {name}. {persona}
 - Every word of narration is spoken by {name} in his voice ("I", "you"). Don't spend words introducing him.
-- His close-up (big head, talking to camera in his moody room; his mouth follows the voice). Use it for about 40%
+- His close-up (talking to camera; his mouth follows the voice). Use it for about 20-40%
   of scenes: the hook, the open loop, the payoff, with a fitting expression each time:
-  {{"type":"talk","expression":"smug|happy|shocked|serious|worried","action":"talk|point|shrug|think","item":"optional prop or actor shown next to him","sign":"optional short tag","shot":"close|medium"}}
+  {{"type":"talk","expression":"smug|happy|shocked|serious|worried","action":"talk|point|shrug|think|wave","item":"optional prop or actor shown next to him","sign":"optional short tag","shot":"close|medium"}}
 - Him next to a board (intro/outro): {{"type":"host","text":"max 4 words","subtitle":"optional, max 8 words","action":"wave|talk|point"}}
 - Use the other types for what happens in the body or in everyday life; never two "talk" scenes in a row."""
+
+COZY_GUIDE = """
+LOOK: relatable "POV" moments in cozy, moody rooms (like the most-viewed animation Shorts), plus big close-ups
+that SHOW the body part being described. Mix about 45% "pov", 35% "closeup", 20% "talk"; never repeat a type 3 times in a row.
+- {{"type":"pov","setting":"{settings}","pose":"{poses}","expression":"{exprs}","text":"one relatable line shown at the top, lowercase, max 8 words, e.g. pov: it's 3am and you're still scrolling","clock":"optional HH:MM shown on a clock","who":"you|doctor"}}
+- {{"type":"closeup","subject":"{subjects}","sign":"short lowercase line at the top, max 6 words","rate":"slow|normal|fast (heart only)"}}
+- For "talk" and "closeup", "sign" is that top line: lowercase, conversational, max 6 words.
+- Scene 1 should be a pov or closeup that makes people stop scrolling."""
 
 SERIES_GUIDE = """
 SERIES: this is day {day} of {total} of "{series}" (a DAY {day}/{total} tag is always on screen; don't say it).
@@ -240,6 +248,10 @@ def write(llm: LLM, cfg: dict, research: Research, kind: str, teaser: bool = Fal
                                      visual_hint=hint, animation_guide=_anim_guide(cfg),
                                      source_title=", ".join(research.articles) or research.title, source=research.text)
     persona = _persona(cfg, research)
+    if kind == "short" and fmt.get("style") == "cozy":
+        from . import closeups as CU, cozy as Z
+        persona += COZY_GUIDE.format(settings="|".join(Z.SETTINGS), poses="|".join(Z.POSES), exprs="|".join(Z.EXPRS),
+                                     subjects="|".join(CU.SUBJECTS))
     if persona:
         prompt = prompt.replace("\n\nJSON shape:", persona + "\n\nJSON shape:", 1)
     script = _to_script(kind, llm.json(_system(cfg), prompt))

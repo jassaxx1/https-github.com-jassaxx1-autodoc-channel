@@ -17,6 +17,8 @@ import cairo
 
 from . import actors as A
 from . import cartoon as C
+from . import closeups as CU
+from . import cozy as Z
 from . import narrator as N
 from . import sets as SETS
 from .gfx import *  # noqa: F401,F403 - theme + drawing helpers
@@ -25,10 +27,36 @@ from .gfx import (arrow, back_out, checkmark, clamp, cross, ease_in_out, ease_ou
                   rounded_rect, seg, short_text, text, wrap)
 
 TYPES = ("title", "big_number", "timeline", "flow", "chart", "body", "particles", "compare", "list",
-         "scene", "person", "dock", "story", "host", "talk")
+         "scene", "person", "dock", "story", "host", "talk", "closeup", "pov")
 NARRATOR_EXPR = {"sad": "worried", "angry": "serious", "neutral": "talk", "tired": "serious", "sick": "worried",
                  "smile": "happy", "surprised": "shocked"}
 NARRATOR_ACT = {"happy": "talk", "shocked": "shrug", "explain": "talk", "idle": "idle"}
+
+
+# Cartoon / narrator actions -> poses of the cozy character.
+COZY_POSE = {"sleep": "bed", "lie": "bed", "yawn": "yawn", "phone": "phone", "drink": "drink", "eat": "drink",
+             "shocked": "shocked", "stressed": "hold_head", "headache": "hold_head", "stomachache": "hold_belly",
+             "stuffed": "hold_belly", "think": "think", "point": "point", "shrug": "shrug", "wave": "wave",
+             "sit": "sit", "slump": "sit", "sneeze": "shocked", "happy": "wave", "cheers": "drink", "scratch": "think",
+             "facepalm": "hold_head", "talk": "talk", "idle": "stand", "walk": "stand", "run": "stand",
+             "exercise": "stand"}
+COZY_EXPR = {"angry": "annoyed", "surprised": "shocked", "smile": "happy", "neutral": "neutral", "serious": "neutral"}
+
+
+def _cozy_pose(v, default="stand"):
+    v = str(v or "").strip().lower()
+    return v if v in Z.POSES else COZY_POSE.get(v, default)
+
+
+def _cozy_expr(v, default="neutral"):
+    v = str(v or "").strip().lower()
+    return v if v in Z.EXPRS else COZY_EXPR.get(v, default)
+
+
+# Vivid backgrounds for the bright style (top-left, bottom-right), one per scene in turn.
+BRIGHT_BG = [((0.98, 0.36, 0.33), (0.55, 0.08, 0.40)), ((0.20, 0.45, 0.98), (0.28, 0.10, 0.60)),
+             ((0.05, 0.66, 0.60), (0.04, 0.26, 0.50)), ((1.00, 0.56, 0.12), (0.80, 0.16, 0.24)),
+             ((0.62, 0.30, 0.98), (0.22, 0.08, 0.50))]
 
 
 def _n_expr(v, default="talk"):
@@ -176,6 +204,26 @@ def validate(spec) -> dict | None:
         out["thought"] = th if th in C.PROPS or th in A.ACTORS else ""
         out["sign"] = short_text(spec.get("sign", ""), 32)
         return out
+    if t == "pov":   # a relatable moment in a cozy room, with one line of text at the top
+        out["setting"] = Z.setting_name(spec.get("setting"))
+        out["pose"] = _cozy_pose(spec.get("pose") or spec.get("action"))
+        out["expression"] = _cozy_expr(spec.get("expression"), "tired")
+        out["text"] = short_text(spec.get("text") or spec.get("caption") or spec.get("sign", ""), 80)
+        clock = str(spec.get("clock", "") or "").strip()
+        out["clock"] = clock if re.fullmatch(r"\d{1,2}:\d{2}", clock) else ""
+        item = str(spec.get("item", "") or "").strip().lower()
+        out["item"] = item if item in ("phone", "coffee", "mug") else ""
+        out["who"] = "doctor" if str(spec.get("who", "")).lower() in ("doctor", "dr. bean", "host", "narrator") else "you"
+        return out
+    if t == "closeup":   # a big animated close-up of exactly the thing being described
+        out["subject"] = CU.subject_name(spec.get("subject") or spec.get("organ") or spec.get("title"))
+        if not out["subject"]:
+            return None
+        out["label"] = short_text(spec.get("label", ""), 40)
+        out["sign"] = short_text(spec.get("sign", ""), 32)
+        rate = str(spec.get("rate", "") or "").strip().lower()
+        out["rate"] = rate if rate in ("slow", "normal", "fast") else "normal"
+        return out
     if t in ("host", "talk"):   # the narrator: "talk" = close-up talking to camera, "host" = next to a board
         out["text"] = short_text(spec.get("text") or (spec.get("title") if t == "host" else ""), 40)
         out["subtitle"] = short_text(spec.get("subtitle", ""), 60)
@@ -251,10 +299,13 @@ class Scene:
             self.area = (0.07 * w, 0.09 * h, 0.86 * w, 0.82 * h)
         # The narrator ("host") is in every scene when the channel has one: spec["_host"] = {name, day, total}.
         self.host = spec.get("_host") or None
-        self.host_side = self.host and spec.get("type") not in ("story", "host", "talk")
+        self.host_side = self.host and spec.get("type") not in ("story", "host", "talk", "closeup")
         if self.host_side:   # make room for the presenter
             self.area = (0.07 * w, 0.20 * h, 0.86 * w, 0.43 * h) if self.vertical else (0.27 * w, 0.09 * h, 0.68 * w, 0.82 * h)
+        self.bright = spec.get("_style") == "bright"
+        self.cozy = spec.get("_style") == "cozy"
         self.rng = random.Random(seed)
+        self.seed = seed
         self.blobs = [(self.rng.random(), self.rng.random(), 0.25 + self.rng.random() * 0.35,
                        PALETTE[i % len(PALETTE)], self.rng.random() * 6.28) for i in range(4)]
         self.particles = [(self.rng.random(), self.rng.random(), self.rng.random()) for _ in range(46)]
@@ -266,8 +317,12 @@ class Scene:
         if spec.get("type") in ("host", "talk"):   # the narrator's room (static part drawn once)
             self.floor_y = h * (0.66 if self.vertical else 0.74)
             self.story_bg = cairo.ImageSurface(cairo.FORMAT_RGB24, w, h)
-            N.room(cairo.Context(self.story_bg), w, h, self.floor_y, seed)
-        if spec.get("type") == "story":
+            N.room(cairo.Context(self.story_bg), w, h, self.floor_y, seed, bright=self.bright)
+        self.cz = self._cozy_plan(spec, seed) if (self.cozy and self.vertical) or spec.get("type") == "pov" else None
+        if self.cz:
+            self.story_bg = cairo.ImageSurface(cairo.FORMAT_RGB24, w, h)
+            self.cz_lights = Z.room(cairo.Context(self.story_bg), w, h, self.cz["setting"], seed, self.cz["clock"])
+        elif spec.get("type") == "story":
             self.floor_y = h * (0.66 if self.vertical else 0.80)
             self.story_bg = cairo.ImageSurface(cairo.FORMAT_RGB24, w, h)
             self.anchors = SETS.draw(cairo.Context(self.story_bg), spec["setting"], w, h, self.floor_y,
@@ -276,11 +331,15 @@ class Scene:
     def _background(self):
         surf = cairo.ImageSurface(cairo.FORMAT_RGB24, self.w, self.h)
         ctx = cairo.Context(surf)
-        g = cairo.LinearGradient(0, 0, 0, self.h)
-        g.add_color_stop_rgb(0, *BG_TOP)
-        g.add_color_stop_rgb(1, *BG_BOTTOM)
+        g = cairo.LinearGradient(0, 0, self.w * 0.3, self.h)
+        top, bottom = (BRIGHT_BG[self.seed % len(BRIGHT_BG)] if self.bright else
+                       ((0.16, 0.20, 0.32), (0.07, 0.08, 0.14)) if self.cozy else (BG_TOP, BG_BOTTOM))
+        g.add_color_stop_rgb(0, *top)
+        g.add_color_stop_rgb(1, *bottom)
         ctx.set_source(g)
         ctx.paint()
+        if self.bright or self.cozy:
+            return surf
         # faint dot grid for a "lab" feel
         step = 54 * self.u
         rgba(ctx, TEXT, 0.035)
@@ -298,9 +357,107 @@ class Scene:
     def intro(self, t):
         return clamp(t / min(3.2, self.dur * 0.6))
 
+    def _cozy_plan(self, sp, seed):
+        """How a pov/story/talk/host scene looks in the cozy style: setting, pose, face, top text."""
+        t = sp.get("type")
+        if t == "pov":
+            return {"setting": sp["setting"], "pose": sp["pose"], "expr": sp["expression"], "text": sp.get("text", ""),
+                    "clock": sp.get("clock", ""), "item": sp.get("item", ""), "doctor": sp.get("who") == "doctor",
+                    "close": False}
+        if t == "story":
+            ch = (sp.get("characters") or [{}])[0]
+            setting = Z.setting_name(sp.get("setting", "").replace("_night", "").replace("bedroom", "bedroom_night"))
+            pose = _cozy_pose(ch.get("action"))
+            if pose == "phone" and setting == "bedroom_night":
+                pose = "bed_phone"
+            return {"setting": setting, "pose": pose, "expr": _cozy_expr(ch.get("expression"), "tired"),
+                    "text": (sp.get("sign") or "").capitalize(), "clock": "", "item": "", "doctor": False, "close": False}
+        if t in ("talk", "host"):
+            pose = _cozy_pose(sp.get("action"), "talk")
+            return {"setting": ("office", "living_night", "bedroom_night")[seed % 3] if t == "talk" else "office",
+                    "pose": "talk" if pose in ("stand", "idle") else pose,
+                    "expr": _cozy_expr({"talk": "talk", "smug": "smug", "happy": "happy", "shocked": "shocked",
+                                        "serious": "neutral", "worried": "worried"}.get(sp.get("expression"), "talk")),
+                    "text": (sp.get("sign") or sp.get("text") or "").capitalize(), "clock": "", "item": "",
+                    "doctor": True, "close": t == "talk" and sp.get("shot") != "medium"}
+        return None
+
+    def _cozy_frame(self, ctx, t):
+        cz, w, h = self.cz, self.w, self.h
+        ctx.set_source_surface(self.story_bg, 0, 0)
+        ctx.paint()
+        x, y, R = Z.anchor(cz["setting"], cz["pose"], w, h)
+        if cz["close"]:   # close-up: big head, body out of frame at the bottom
+            x, y, R = w * 0.5, h * 0.44, w * 0.27
+        # gentle camera: a slow push-in plus one soft cut to a closer framing halfway
+        k = 1.0 + 0.04 * clamp(t / self.dur) + (0.08 if t > self.dur * 0.55 and self.dur > 2.5 else 0.0)
+        ctx.save()
+        ctx.translate(x, y)
+        ctx.scale(k, k)
+        ctx.translate(-x, -y)
+        pop = back_out(seg(t, 0.0, 0.3))
+        m = N.mouth_open(self.env, t, self.env_fps) if cz["doctor"] else 0.0
+        ctx.save()
+        ctx.translate(x, y + R * 3.5)
+        ctx.scale(1, 0.9 + 0.1 * pop)
+        ctx.translate(-x, -(y + R * 3.5))
+        Z.character(ctx, x, y, R, cz["pose"], cz["expr"], t, m, doctor=cz["doctor"], item=cz["item"])
+        ctx.restore()
+        Z.foreground(ctx, w, h, cz["setting"], cz["pose"], t)
+        ctx.restore()
+        Z.lighting(ctx, w, h, self.cz_lights, t, face=(x, y, R), phone=cz["pose"] in ("phone", "bed_phone"))
+        Z.grain(ctx, w, h, t)
+        Z.top_text(ctx, w, h, cz["text"], ease_out(seg(t, 0.0, 0.25)))
+        if self.host and self.host.get("day"):
+            u = min(w, h) / 1080.0
+            self._pill(ctx, f"DAY {self.host['day']}/{self.host.get('total', 30)}", 26 * u, 0.04 * h, 34 * u,
+                       (0.98, 0.98, 0.98))
+
+    def _rays(self, ctx, t):
+        """Slowly turning sunburst behind the content: energy without distraction."""
+        cx, cy = self.w / 2, self.h * (0.38 if self.vertical else 0.5)
+        R = max(self.w, self.h) * 1.2
+        n = 18
+        for i in range(n):
+            a0 = t * 0.18 + i * 2 * math.pi / n
+            ctx.move_to(cx, cy)
+            ctx.arc(cx, cy, R, a0, a0 + math.pi / n)
+            ctx.close_path()
+            ctx.set_source_rgba(1, 1, 1, 0.07)
+            ctx.fill()
+        glow(ctx, cx, cy, min(self.w, self.h) * 0.55, (1, 1, 1), 0.10)
+
+    def _card(self, ctx):
+        """Dark glass card behind infographics, so every colour stays readable on a vivid background."""
+        x, y, w, h = self.area
+        pad = 26 * self.u
+        rounded_rect(ctx, x - pad, y - pad, w + 2 * pad, h + 2 * pad, 40 * self.u)
+        ctx.set_source_rgba(0.05, 0.04, 0.12, 0.62)
+        ctx.fill_preserve()
+        ctx.set_source_rgba(1, 1, 1, 0.22)
+        ctx.set_line_width(3 * self.u)
+        ctx.stroke()
+
+    def _camera(self, t):
+        """Zoom and offset: jump cuts every ~1.5 s with a little punch (bright style), or a slow push-in."""
+        if self.bright and self.spec["type"] != "title" and self.spec.get("subject") != "blindspot_test":
+            beat = 1.5
+            shot = int(t / beat)
+            kv, dx, dy = ((1.0, 0, 0), (1.12, -0.025, 0.02), (1.06, 0.03, -0.012))[(shot + self.seed) % 3]
+            punch = 0.05 * math.exp(-(t - shot * beat) * 9) if shot > 0 else 0.0
+            return kv * (1 + punch + 0.02 * clamp(t / self.dur)), dx * self.w, dy * self.h
+        k = 1.0 + 0.045 * ease_in_out(clamp(t / self.dur))
+        if self.spec["type"] == "talk" and self.dur > 2.6 and t > self.dur * 0.5:
+            k *= 1.14   # punch-in cut halfway through a close-up: a pattern interrupt that keeps attention
+        return k, 0.0, 0.0
+
     def frame(self, ctx, t):
+        if self.cz:
+            return self._cozy_frame(ctx, t)
         ctx.set_source_surface(self.bg, 0, 0)
         ctx.paint()
+        if self.bright:
+            self._rays(ctx, t)
         for x, y, r, col, ph in self.blobs:   # slow drifting colour glows
             cx = (x + 0.04 * math.sin(t * 0.25 + ph)) * self.w
             cy = (y + 0.04 * math.cos(t * 0.2 + ph)) * self.h
@@ -315,19 +472,23 @@ class Scene:
         ctx.push_group()
         ctx.save()
         # slow camera push-in with a slight drift, so nothing is ever a still frame
-        k = 1.0 + 0.045 * ease_in_out(clamp(t / self.dur))
+        k, dx, dy = self._camera(t)
         cx, cy = self.w / 2 + math.sin(t * 0.3 + self.cam) * 10 * self.u, self.h * (0.35 if self.vertical else 0.5)
-        if self.spec["type"] == "talk" and self.dur > 2.6 and t > self.dur * 0.5:
-            k *= 1.14   # punch-in cut halfway through a close-up: a pattern interrupt that keeps attention
+        if self.spec["type"] == "talk" and k > 1.1:
             cy = self.h * (0.42 if self.vertical else 0.45)
-        ctx.translate(cx, cy)
+        ctx.translate(cx + dx, cy + dy)
         ctx.scale(k, k)
         ctx.translate(-cx, -cy)
+        if self.bright and self.spec["type"] not in ("story", "host", "talk", "closeup", "title"):
+            self._card(ctx)
         getattr(self, "_" + self.spec["type"])(ctx, t, self.intro(t))
         ctx.restore()
         ctx.pop_group_to_source()
         ctx.paint_with_alpha(fade)
-        N.vignette(ctx, self.w, self.h, 0.5 if self.spec["type"] in ("talk", "host") else 0.32)
+        N.vignette(ctx, self.w, self.h, (0.18 if self.bright else 0.5) if self.spec["type"] in ("talk", "host")
+                   else (0.12 if self.bright else 0.32))
+        if self.cozy:
+            Z.grain(ctx, self.w, self.h, t)
         if self.host:
             self._host_overlay(ctx, t)
 
@@ -359,7 +520,7 @@ class Scene:
         N.figure(ctx, R, t, sp.get("expression") or "talk", sp.get("action") or "talk", m, 5,
                  look=0.6 if sp.get("item") else 0.0)
         ctx.restore()
-        N.key_light(ctx, self.w, self.h, cx, head_y, R, t)
+        N.key_light(ctx, self.w, self.h, cx, head_y, R, t, shade=0.12 if self.bright else 0.35)
 
     def _item_bubble(self, ctx, t, p, x, y, r):
         bp = back_out(seg(p, 0.1, 0.45))
@@ -385,7 +546,7 @@ class Scene:
         sp = self.spec
         ctx.set_source_surface(self.story_bg, 0, 0)
         ctx.paint()
-        N.light(ctx, w, h, t)
+        N.light(ctx, w, h, t, 0.55 if self.bright else 1.0)
         item = sp.get("item")
         if self.vertical:
             if sp.get("shot") == "medium":
@@ -402,14 +563,43 @@ class Scene:
             self._item_bubble(ctx, t, p, ix, iy, ir)
         self._sign(ctx, p, sp.get("sign"))
 
+    def _closeup(self, ctx, t, p):
+        sp = self.spec
+        x0, y0, aw, ah = self.area
+        top = y0 + (90 if self.vertical else 40) * self.u   # room for the sign
+        cx, cy = x0 + aw / 2, (top + y0 + ah) / 2
+        S = min(aw / 2, (y0 + ah - top) / 2) * 0.92
+        if self.cozy and self.vertical:   # fill the frame: the cozy look has no tag bar
+            cx, cy, S = self.w / 2, self.h * 0.43, self.w * 0.40
+        CU.set_style("cozy" if self.cozy else "")
+        pop = back_out(seg(t, 0.0, 0.35))
+        ctx.save()
+        ctx.translate(cx, cy)
+        ctx.scale(0.6 + 0.4 * pop, 0.6 + 0.4 * pop)
+        ctx.translate(-cx, -cy)
+        CU.draw(ctx, sp["subject"], cx, cy, S, t, p, w=aw, rate=sp.get("rate", "normal"))
+        ctx.restore()
+        if sp.get("label"):
+            k = back_out(seg(t, 0.4, 0.75))
+            if k > 0:
+                ctx.save()
+                ctx.translate(cx, (self.h * 0.68) if self.cozy else (y0 + ah + 10 * self.u))
+                ctx.scale(k, k)
+                self._pill(ctx, sp["label"], 0, 0, 46 * self.u, (1.0, 0.86, 0.25), C.INK, anchor="center")
+                ctx.restore()
+        self._sign(ctx, p, sp.get("sign"))
+
     def _sign(self, ctx, p, label):
         if not label:
+            return
+        if self.cozy:   # the cozy look puts its words at the top, like a phone caption
+            Z.top_text(ctx, self.w, self.h, label, ease_out(seg(p, 0.0, 0.3)))
             return
         w, h, u = self.w, self.h, min(self.w, self.h) / 1080.0
         sp_ = back_out(seg(p, 0.05, 0.4))
         if sp_ <= 0:
             return
-        fs = 52 * u
+        fs = (66 if self.bright else 52) * u
         ctx.select_font_face(FONT, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
         ctx.set_font_size(fs)
         ext = ctx.text_extents(label)
@@ -444,7 +634,10 @@ class Scene:
             ctx.fill_preserve()
             ctx.clip()
             ctx.translate(cx, cy + r * 0.12)
-            N.head(ctx, r * 0.66, t, "talk", N.mouth_open(self.env, t, self.env_fps), 0.0, 5)
+            if self.cozy:
+                Z.head(ctx, 0, r * 0.05, r * 0.7, "talk", t, N.mouth_open(self.env, t, self.env_fps), doctor=True)
+            else:
+                N.head(ctx, r * 0.66, t, "talk", N.mouth_open(self.env, t, self.env_fps), 0.0, 5)
             ctx.restore()
             ctx.arc(cx, cy, r, 0, 2 * math.pi)
             C.col(ctx, (1.0, 0.86, 0.25))
@@ -1217,7 +1410,7 @@ class Scene:
         w, h, u = self.w, self.h, min(self.w, self.h) / 1080.0
         ctx.set_source_surface(self.story_bg, 0, 0)
         ctx.paint()
-        N.light(ctx, w, h, t)
+        N.light(ctx, w, h, t, 0.55 if self.bright else 1.0)
         sp = self.spec
         if self.vertical:
             bx, by, bw, bh = w * 0.07, h * 0.075, w * 0.86, h * 0.2
@@ -1271,9 +1464,9 @@ def render_segment(args) -> str:
     return str(out)
 
 
-def still(spec: dict, size: tuple[int, int], t: float, path: str, seconds: float = 6.0) -> None:
+def still(spec: dict, size: tuple[int, int], t: float, path: str, seconds: float = 6.0, seed: int = 0) -> None:
     """Render one frame to PNG (thumbnails, previews)."""
     w, h = size
     surf = cairo.ImageSurface(cairo.FORMAT_RGB24, w, h)
-    Scene(spec, w, h, seconds).frame(cairo.Context(surf), t)
+    Scene(spec, w, h, seconds, seed).frame(cairo.Context(surf), t)
     surf.write_to_png(path)
