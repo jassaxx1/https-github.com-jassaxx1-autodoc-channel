@@ -307,3 +307,9 @@ def test_instagram_caption_and_flow(monkeypatch, tmp_path):
     v.write_bytes(b"video")
     assert ig.post_reel(v, meta, cfg) == {"id": "M1", "permalink": "https://instagram.com/reel/x"}
     assert any("rupload" in c for c in calls)
+
+
+def test_big_number_revalidation_keeps_integer():
+    from autodoc import anim
+    once = anim.validate({"type": "big_number", "value": "20", "suffix": "%"})
+    assert anim.validate(once)["decimals"] == 0

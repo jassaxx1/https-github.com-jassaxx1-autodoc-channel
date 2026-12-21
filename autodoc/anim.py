@@ -72,6 +72,8 @@ def validate(spec) -> dict | None:
             return None
         out["value"] = float(m.group(0).replace(",", "."))
         out["decimals"] = len(m.group(0).split(".")[1]) if "." in m.group(0) else 0
+        if isinstance(spec.get("value"), (int, float)) and isinstance(spec.get("decimals"), int):
+            out["decimals"] = spec["decimals"]   # already validated once: keep "20", not "20.0"
         out["prefix"] = short_text(spec.get("prefix", ""), 6)
         out["suffix"] = short_text(spec.get("suffix", ""), 14)
         out["label"] = short_text(spec.get("label", ""), 70)

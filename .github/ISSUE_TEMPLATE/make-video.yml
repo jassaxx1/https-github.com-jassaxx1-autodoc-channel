@@ -20,7 +20,7 @@ body:
     attributes:
       label: Ready-made script (optional)
       description: "Pick one to skip AI writing and use a hand-checked script from scripts/ready/."
-      options: ["none", "day01", "christmas", "sleep"]
+      options: ["none", "day01", "secrets5", "christmas", "sleep"]
       default: 0
   - type: checkboxes
     id: upload

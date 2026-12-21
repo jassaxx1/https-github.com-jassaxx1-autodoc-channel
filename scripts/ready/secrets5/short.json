@@ -1,0 +1,270 @@
+{
+ "kind": "short",
+ "title": "5 Hidden Secrets Your Body Hides From You 🤯 #Shorts",
+ "description": "Your body is hiding 5 secrets, and you can test them right now. Dr. Bean counts down: the missing wrist tendon, your eye's blind spot, the sunlight sneeze (ACHOO syndrome), the ear-cough reflex, and your built-in diving reflex. Which one did you have? Comment the number!",
+ "tags": [
+  "hidden body secrets",
+  "body facts",
+  "palmaris longus",
+  "blind spot",
+  "photic sneeze reflex",
+  "achoo syndrome",
+  "arnold's nerve",
+  "diving reflex",
+  "human body",
+  "health facts",
+  "did you know",
+  "test yourself",
+  "Dr. Bean"
+ ],
+ "thumbnail_text": "5 BODY SECRETS",
+ "scenes": [
+  {
+   "narration": "Your body hides five secrets, and you can test them right now.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "talk",
+    "title": "",
+    "text": "",
+    "subtitle": "",
+    "action": "shrug",
+    "expression": "shocked",
+    "item": "",
+    "sign": "5 HIDDEN SECRETS",
+    "shot": "close"
+   }
+  },
+  {
+   "narration": "Stay for number one: a built-in dive mode.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "talk",
+    "title": "",
+    "text": "",
+    "subtitle": "",
+    "action": "point",
+    "expression": "smug",
+    "item": "",
+    "sign": "",
+    "shot": "medium"
+   }
+  },
+  {
+   "narration": "Five: touch your thumb to your ring finger and bend your wrist.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "story",
+    "title": "",
+    "setting": "living_room",
+    "characters": [
+     {
+      "who": "you",
+      "action": "point",
+      "expression": "",
+      "item": "",
+      "talking": false,
+      "hat": ""
+     }
+    ],
+    "thought": "",
+    "sign": "#5 TRY IT"
+   }
+  },
+  {
+   "narration": "See a tendon pop up? That's the palmaris longus.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "body",
+    "title": "",
+    "organ": "muscles",
+    "label": "Palmaris longus tendon"
+   }
+  },
+  {
+   "narration": "Up to twenty percent of people don't have it, with the same grip strength.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "big_number",
+    "title": "Missing in up to",
+    "value": 20.0,
+    "decimals": 0,
+    "prefix": "",
+    "suffix": "%",
+    "label": "of people. Same grip strength."
+   }
+  },
+  {
+   "narration": "Four: each eye has a blind spot where the optic nerve leaves.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "body",
+    "title": "",
+    "organ": "eyes",
+    "label": "#4 The blind spot"
+   }
+  },
+  {
+   "narration": "Your brain quietly paints over the hole.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "talk",
+    "title": "",
+    "text": "",
+    "subtitle": "",
+    "action": "think",
+    "expression": "serious",
+    "item": "",
+    "sign": "BRAIN FILLS IT IN",
+    "shot": "close"
+   }
+  },
+  {
+   "narration": "Three: do you sneeze in bright sunlight?",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "story",
+    "title": "",
+    "setting": "street",
+    "characters": [
+     {
+      "who": "you",
+      "action": "sneeze",
+      "expression": "shocked",
+      "item": "",
+      "talking": false,
+      "hat": ""
+     }
+    ],
+    "thought": "",
+    "sign": "#3 SUN SNEEZE"
+   }
+  },
+  {
+   "narration": "Up to thirty-five percent of people do. It's inherited, and called ACHOO syndrome.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "big_number",
+    "title": "Photic sneezers",
+    "value": 35.0,
+    "decimals": 0,
+    "prefix": "",
+    "suffix": "%",
+    "label": "up to 35% of people"
+   }
+  },
+  {
+   "narration": "Two: in some people, touching inside the ear triggers a cough.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "story",
+    "title": "",
+    "setting": "bathroom",
+    "characters": [
+     {
+      "who": "you",
+      "action": "scratch",
+      "expression": "",
+      "item": "",
+      "talking": false,
+      "hat": ""
+     }
+    ],
+    "thought": "",
+    "sign": "#2 EAR COUGH"
+   }
+  },
+  {
+   "narration": "A branch of the vagus nerve reaches your ear.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "talk",
+    "title": "",
+    "text": "",
+    "subtitle": "",
+    "action": "talk",
+    "expression": "talk",
+    "item": "",
+    "sign": "ARNOLD'S NERVE",
+    "shot": "medium"
+   }
+  },
+  {
+   "narration": "One: hold your breath and put your face in cold water.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "story",
+    "title": "",
+    "setting": "bathroom",
+    "characters": [
+     {
+      "who": "you",
+      "action": "shocked",
+      "expression": "shocked",
+      "item": "",
+      "talking": false,
+      "hat": ""
+     }
+    ],
+    "thought": "",
+    "sign": "#1 COLD WATER"
+   }
+  },
+  {
+   "narration": "Your heart slows, and blood rushes to your heart and brain.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "chart",
+    "title": "Diving reflex",
+    "shape": "fall",
+    "x_label": "seconds",
+    "y_label": "heart rate",
+    "annotation": "heart slows"
+   }
+  },
+  {
+   "narration": "The same diving reflex seals and dolphins use.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "talk",
+    "title": "",
+    "text": "",
+    "subtitle": "",
+    "action": "shrug",
+    "expression": "shocked",
+    "item": "",
+    "sign": "DIVE MODE",
+    "shot": "close"
+   }
+  },
+  {
+   "narration": "Which secret did your body reveal? Comment the number.",
+   "visual_query": "",
+   "fallback_query": "",
+   "visual": {
+    "type": "talk",
+    "title": "",
+    "text": "",
+    "subtitle": "",
+    "action": "point",
+    "expression": "smug",
+    "item": "",
+    "sign": "",
+    "shot": "close"
+   }
+  }
+ ]
+}
