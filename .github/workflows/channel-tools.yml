@@ -8,7 +8,7 @@ on:
       tool:
         description: "What to run"
         type: choice
-        options: [audit, comments, retention, imagetest]
+        options: [audit, comments, retention, imagetest, trending]
         default: audit
       post:
         description: "comments: actually post the replies (otherwise drafts only)"

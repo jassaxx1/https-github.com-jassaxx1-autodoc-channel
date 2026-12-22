@@ -168,6 +168,41 @@ def retention(cfg: dict, days: int = 28) -> str:
     return "\n".join(out) + "\n"
 
 
+def trending(cfg: dict, regions=("US", "IN", "GB", "CA", "AU")) -> str:
+    """Today's YouTube most-popular charts (1 quota unit per call): what is being watched right now,
+    per country and category, with views per hour since upload to spot breakouts."""
+    yt = upload._client()
+    cats = {}
+    try:
+        for it in yt.videoCategories().list(part="snippet", regionCode="US").execute().get("items", []):
+            cats[it["id"]] = it["snippet"]["title"]
+    except Exception:  # noqa: BLE001
+        pass
+    now = dt.datetime.now(dt.timezone.utc)
+    out, tally = [f"# YouTube trending now ({now:%d %b %Y %H:%M} UTC)", ""], {}
+    for reg in regions:
+        try:
+            items = yt.videos().list(part="snippet,statistics,contentDetails", chart="mostPopular", regionCode=reg,
+                                     maxResults=50).execute().get("items", [])
+        except Exception as e:  # noqa: BLE001
+            out.append(f"{reg}: failed ({str(e)[:100]})")
+            continue
+        rows = []
+        for it in items:
+            sn, st = it["snippet"], it.get("statistics", {})
+            views = int(st.get("viewCount", 0))
+            age_h = max(1.0, (now - dt.datetime.fromisoformat(sn["publishedAt"].replace("Z", "+00:00"))).total_seconds() / 3600)
+            cat = cats.get(sn.get("categoryId", ""), sn.get("categoryId", ""))
+            tally[cat] = tally.get(cat, 0) + 1
+            rows.append((views / age_h, views, cat, sn["title"][:70], sn["channelTitle"][:25], it["id"]))
+        rows.sort(reverse=True)
+        out += [f"## {reg}: top 15 by views per hour", "", "| Views/h | Views | Category | Title | Channel |", "|---|---|---|---|---|"]
+        out += [f"| {int(r[0]):,} | {r[1]:,} | {r[2]} | [{r[3]}](https://youtu.be/{r[5]}) | {r[4]} |" for r in rows[:15]]
+        out.append("")
+    out += ["## Categories across all charts", ""] + [f"- {k}: {v}" for k, v in sorted(tally.items(), key=lambda x: -x[1])]
+    return "\n".join(out) + "\n"
+
+
 def imagetest(cfg: dict) -> str:
     """Try every image generator once and report which ones work (for the 'real' look)."""
     import tempfile
@@ -200,7 +235,7 @@ def imagetest(cfg: dict) -> str:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="autodoc.channel")
-    ap.add_argument("tool", choices=["audit", "comments", "retention", "imagetest"])
+    ap.add_argument("tool", choices=["audit", "comments", "retention", "imagetest", "trending"])
     ap.add_argument("--post", action="store_true", help="comments: publish the replies (default: drafts only)")
     a = ap.parse_args(argv)
     if a.tool == "imagetest":
@@ -211,7 +246,7 @@ def main(argv=None) -> int:
         return 2
     cfg = load_config()
     try:
-        print({"audit": audit, "retention": retention}.get(a.tool, lambda c: comments(c, a.post))(cfg))
+        print({"audit": audit, "retention": retention, "trending": trending}.get(a.tool, lambda c: comments(c, a.post))(cfg))
     except Exception as e:  # noqa: BLE001
         log.error("%s failed: %s", a.tool, e)
         print(f"{a.tool} failed: {str(e)[:400]}")
