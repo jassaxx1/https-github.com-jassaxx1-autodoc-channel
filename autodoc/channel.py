@@ -34,7 +34,7 @@ def audit(cfg: dict) -> str:
     yt = upload._client()
     ch = _channel(yt)
     st = ch.get("statistics", {})
-    vids = [v for v in state["videos"] if v.get("youtube_id")]
+    vids = list({v["youtube_id"]: v for v in state["videos"] if v.get("youtube_id")}.values())
     private = [v for v in vids if v.get("privacy") == "private"]
     pub = [v for v in vids if v.get("privacy") == "public"]
     out = [f"# Channel audit: {ch.get('snippet', {}).get('title', '?')} ({dt.date.today():%d %b %Y})", "",

@@ -52,7 +52,8 @@ def score(v: dict) -> float:
 
 def summary(state: dict, n: int = 5) -> tuple[list[str], list[str]]:
     """Titles of the best and worst public videos (only once enough of them have real numbers)."""
-    pub = [v for v in state.get("videos", []) if v.get("privacy") == "public" and "views" in v]
+    pub = list({v["youtube_id"]: v for v in state.get("videos", [])
+                if v.get("privacy") == "public" and "views" in v and v.get("youtube_id")}.values())
     if len(pub) < 4:
         return [], []
     ranked = sorted(pub, key=score, reverse=True)
@@ -62,7 +63,8 @@ def summary(state: dict, n: int = 5) -> tuple[list[str], list[str]]:
 
 def report(state: dict) -> str:
     """Markdown table for the run page."""
-    rows = sorted((v for v in state.get("videos", []) if "views" in v), key=score, reverse=True)
+    uniq = {v["youtube_id"]: v for v in state.get("videos", []) if "views" in v and v.get("youtube_id")}
+    rows = sorted(uniq.values(), key=score, reverse=True)
     if not rows:
         return ""
     out = ["## Channel stats (best first)", "", "| Video | Status | Views | Likes | Comments |", "|---|---|---|---|---|"]
