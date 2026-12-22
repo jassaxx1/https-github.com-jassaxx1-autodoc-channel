@@ -1,11 +1,45 @@
-# Topic backlog, used top to bottom. One topic per line:
+# Topic backlog for SHORTS, used top to bottom. One topic per line:
 #   Video question | Wikipedia article; Wikipedia article; ...
 # The articles are the ONLY facts the script may use (each one is cited in the description).
 # When this list runs out, the AI suggests new topics automatically (channel.topic_discovery).
 # Lines starting with # are ignored. Used topics are tracked in state/published.json.
+# Long videos have their own story backlog: long_topics.txt.
 #
-# Ordered by expected reach: the viral "What happens to your body if/when..." format, with the
-# strongest hooks first (a "stop eating" simulation passed 28 million views). All articles checked.
+# First: quick body hacks / home remedies people save and share ("a clove under your tongue
+# for nausea"). Every script checks the hack against the source and says honestly whether it
+# works, so the channel never spreads a myth. All articles checked on Wikipedia.
+Does a Clove Under Your Tongue Really Stop Nausea? | Clove; Eugenol; Nausea; Ginger
+Why Ginger Settles an Upset Stomach in Minutes | Ginger; Gingerol; Nausea
+Why Fennel Seeds After a Meal Help Digestion | Fennel; Anethole; Bloating
+The Ajwain Trick for Bloating: What Science Says | Ajwain; Thymol; Bloating
+Splash Cold Water on Your Face to Calm Panic Instantly | Diving reflex; Vagus nerve; Panic attack
+Breathe Out Longer Than You Breathe In to Calm Down Fast | Diaphragmatic breathing; Vagus nerve; Parasympathetic nervous system
+Press Your Tongue to the Roof of Your Mouth to Stop Brain Freeze | Cold-stimulus headache
+Why Sleeping on Your Left Side Can Ease Heartburn | Gastroesophageal reflux disease; Heartburn; Esophagus
+Honey vs Cough Syrup: Which Works Better? | Honey; Cough; Cold medicine
+Why Chewing Gum Stops Your Ears Popping on a Plane | Eustachian tube; Valsalva maneuver
+Press This Point on Your Wrist for Motion Sickness | Acupressure; Motion sickness; Placebo
+Why Smelling Peppermint Can Calm Nausea | Peppermint; Menthol; Nausea
+Why Wearing Socks to Bed Helps You Fall Asleep Faster | Thermoregulation; Vasodilation; Sleep onset
+Can a Banana Before Bed Help You Sleep? | Banana; Magnesium; Tryptophan
+Why Tart Cherries Are Called Nature's Sleep Aid | Cherry; Melatonin
+The Coffee Nap: Drink Coffee, Then Sleep 20 Minutes | Power nap; Caffeine; Sleep inertia
+Why Rubbing a Bump Actually Makes It Hurt Less | Gate control theory; Pain
+Why a Saltwater Gargle Helps a Sore Throat | Gargling; Pharyngitis
+The 20-20-20 Rule That Saves Your Eyes From Screens | Computer vision syndrome; Eye strain
+Why a Hot Drink Can Cool You Down on a Hot Day | Thermoregulation; Perspiration
+Never Pop a Pimple in the Danger Triangle of Your Face | Danger triangle of the face; Cavernous sinus thrombosis
+Do Carrots Really Improve Your Eyesight? | Carrot; Vitamin A; Nyctalopia
+Why Turmeric Works Better With Black Pepper | Curcumin; Piperine; Bioavailability
+Cinnamon and Blood Sugar: Does It Really Work? | Cinnamon; Blood sugar level; Coumarin
+Apple Cider Vinegar Before Meals: Hack or Hype? | Apple cider vinegar; Blood sugar level
+Does Vitamin C Really Stop a Cold? | Vitamin C; Common cold
+Does Warm Milk Really Make You Sleepy? | Milk; Tryptophan; Melatonin
+Does Cracking Your Knuckles Cause Arthritis? | Joint cracking; Osteoarthritis
+Why a Cold Shower Wakes You Up Better Than Coffee | Cold shock response; Norepinephrine
+Hold Your Breath or Drink Upside Down? The Hiccup Cures Tested | Hiccup; Vagus nerve
+#
+# Then: body explainers
 What Happens to Your Body When You Quit Alcohol for 30 Days | Alcohol withdrawal syndrome; Liver; Sleep
 What Happens to Your Body When You Scroll Your Phone in Bed | Screen time; Melatonin; Circadian rhythm
 What Happens When You Catch a Cold | Common cold; Rhinovirus; Innate immune system

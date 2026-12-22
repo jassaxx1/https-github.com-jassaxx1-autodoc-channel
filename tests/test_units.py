@@ -102,6 +102,12 @@ def test_health_backlog_is_well_formed():
     for ln in lines:
         title, arts = research.parse_topic(ln)
         assert title and 1 <= len(arts) <= 5
+    stories = topics.backlog(topics.LONG_BACKLOG)
+    assert len(stories) >= 10
+    for ln in stories:
+        title, arts = research.parse_topic(ln)
+        assert title and 1 <= len(arts) <= 5
+        assert ln not in lines
 
 
 def test_anim_validate_and_render(tmp_path):

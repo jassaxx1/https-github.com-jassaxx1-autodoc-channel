@@ -368,6 +368,25 @@ def main(argv=None) -> int:
             sf = (cfg.get("series") or {}).get("format", "short")
             kinds = ["long", "short"] if sf == "both" else [sf]
 
+    jobs = [(res, kinds)]
+    if not episode and not a.topic and not a.offline and not given and "long" in kinds:
+        try:   # long = ~5 min story film with its own topic (long_topics.txt, then AI ideas)
+            story = topics.pick(llm, cfg, state, story=True)
+            jobs = ([(res, [k for k in kinds if k != "long"])] if len(kinds) > 1 else []) + [(story, ["long"])]
+        except Exception as e:  # noqa: BLE001 - fall back to a long video on the Short's topic
+            log.warning("No story topic (%s); the long video uses the Short's topic", e)
+    failed = False
+    for res, kinds in jobs:
+        failed = _make(a, cfg, llm, state, res, kinds, given) or failed
+    if not a.offline:
+        topics.save_state(state)
+    log.info("Done. Review the REVIEW.md in each output folder.")
+    return 1 if failed else 0
+
+
+
+def _make(a, cfg, llm, state, res, kinds, given) -> bool:
+    """Write, render and upload the given kinds of video for one topic. Returns True if anything failed."""
     workdir = Path(a.out) / f"{dt.date.today().isoformat()}-{slugify(res.title)}"
     workdir.mkdir(parents=True, exist_ok=True)
     log.info("Topic: %s → %s", res.title, workdir)
@@ -401,10 +420,7 @@ def main(argv=None) -> int:
             topics.record(state, res, kind, meta["title"], meta.get("youtube_id"), str(workdir.relative_to(ROOT)) if workdir.is_relative_to(ROOT) else str(workdir))
     write_report(workdir, res, metas, scripts)
     shutil.rmtree(workdir / "images", ignore_errors=True)
-    if not a.offline:
-        topics.save_state(state)
-    log.info("Done. Review: %s", workdir / "REVIEW.md")
-    return 1 if failed else 0
+    return failed
 
 
 def voice_envelope(wav_path, fps: int) -> list[float]:

@@ -10,6 +10,7 @@ from .util import ROOT, log, write_json
 
 STATE = ROOT / "state" / "published.json"
 BACKLOG = ROOT / "topics.txt"
+LONG_BACKLOG = ROOT / "long_topics.txt"   # ~5 min story films
 
 
 def load_state() -> dict:
@@ -30,10 +31,11 @@ def used_topics(state: dict) -> set[str]:
     return out
 
 
-def backlog() -> list[str]:
-    if not BACKLOG.exists():
+def backlog(path: Path | None = None) -> list[str]:
+    path = path or BACKLOG
+    if not path.exists():
         return []
-    return [ln.strip() for ln in BACKLOG.read_text(encoding="utf-8").splitlines()
+    return [ln.strip() for ln in path.read_text(encoding="utf-8").splitlines()
             if ln.strip() and not ln.lstrip().startswith("#")]
 
 
@@ -66,7 +68,7 @@ def series_episode(cfg: dict, day: int) -> tuple[str, str]:
     return eps[day - 1], (research.parse_topic(eps[day])[0] if day < len(eps) else "")
 
 
-def brainstorm(llm: LLM, cfg: dict, state: dict, n: int = 10) -> list[str]:
+def brainstorm(llm: LLM, cfg: dict, state: dict, n: int = 10, story: bool = False) -> list[str]:
     """Ask the LLM for fresh topic lines ('Question | Article; Article') in the channel's niche."""
     done = [v.get("title") or v["topic"] for v in state["videos"]][-80:]
     from . import stats
@@ -80,12 +82,18 @@ def brainstorm(llm: LLM, cfg: dict, state: dict, n: int = 10) -> list[str]:
     data = llm.json(
         "You plan videos for a YouTube channel. JSON only.",
         f"Channel niche: {cfg['channel']['niche']}.\n"
-        f"Suggest {n} NEW video topics in the viral 'What happens to your body if/when you...' style "
-        f"(e.g. 'What Happens to Your Body When You Stop Eating for 3 Days', 'What Happens If You Swallow Gum', "
-        f"'Why You Suddenly Jerk Awake When Falling Asleep'). Best hooks: a relatable habit or a dare people "
-        f"wonder about, a time frame (3 days, 30 days, every day), or a weird body reflex. Must have "
-        f"well-established science. Avoid political, fringe or gory topics, and anything that needs personal "
-        f"medical advice or would encourage a dangerous challenge.\n"
+        + (f"Suggest {n} NEW ~5-minute story videos: a gripping real-world situation that one person lives "
+           f"through, told like a short film while we see what happens inside their body (e.g. 'Lost in a "
+           f"Snowstorm: What 24 Hours of Cold Does to Your Body', 'Six Months in Space: What Happens to an "
+           f"Astronaut's Body'). "
+           if story else
+           f"Suggest {n} NEW Shorts. Mix (about 2:1) quick body hacks / home remedies people save and share "
+           f"(e.g. 'Does a Clove Under Your Tongue Really Stop Nausea?', 'Why Chewing Gum Stops Your Ears Popping "
+           f"on a Plane', 'Splash Cold Water on Your Face to Calm Panic Instantly') with the viral 'What happens "
+           f"to your body if/when you...' style. The video will check the hack honestly, so pick hacks whose "
+           f"science is well documented. ")
+        + f"Must have well-established science. Avoid political, fringe or gory topics, and anything that needs "
+        f"personal medical advice, doses, or would encourage a dangerous challenge.\n"
         f"Today is {today:%B %d}: favour what people are thinking about in the next 2-3 weeks (season, holidays, "
         f"New Year resolutions, weather), but every topic must still work if watched months later.\n{learn}"
         f"For each, list 2-4 English Wikipedia article titles that together explain it.\n"
@@ -131,14 +139,15 @@ def plan(llm: LLM, question: str) -> str:
     return line
 
 
-def pick(llm: LLM, cfg: dict, state: dict, min_chars: int = 3500) -> research.Research:
-    """Return research for the first suitable unused topic: backlog first, then automatic discovery."""
+def pick(llm: LLM, cfg: dict, state: dict, min_chars: int = 3500, story: bool = False) -> research.Research:
+    """Return research for the first suitable unused topic: backlog first, then automatic discovery.
+    story=True picks a ~5 min story film from long_topics.txt."""
     used = used_topics(state)
-    candidates = [t for t in backlog() if research.parse_topic(t)[0].lower() not in used and t.lower() not in used]
+    candidates = [t for t in backlog(LONG_BACKLOG if story else None) if research.parse_topic(t)[0].lower() not in used and t.lower() not in used]
     if not candidates and not llm.offline:
         if cfg["channel"].get("topic_discovery", "llm") == "llm":
             log.info("Backlog empty; asking the AI for new topics")
-            candidates = [t for t in brainstorm(llm, cfg, state) if research.parse_topic(t)[0].lower() not in used]
+            candidates = [t for t in brainstorm(llm, cfg, state, story=story) if research.parse_topic(t)[0].lower() not in used]
         else:
             log.info("Backlog empty; using Wikipedia 'On this day'")
             otd = [t for t in research.on_this_day() if t.lower() not in used]
