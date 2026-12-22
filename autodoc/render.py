@@ -62,8 +62,26 @@ def render_segment(args) -> str:
     return str(out)
 
 
+def render_clip(clip: str, out: str, seconds: float, size, fps: int) -> str:
+    """Real footage: short clips are slowed down (down to half speed) and then looped to fill the scene."""
+    probe = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", clip],
+                           capture_output=True, text=True)
+    have = float(probe.stdout.strip() or 0) or seconds
+    slow = min(2.0, max(1.0, seconds / have))
+    w, h = size
+    vf = (f"setpts={slow:.3f}*PTS,fps={fps},scale={w}:{h},"   # a slow push-in keeps still shots alive
+          f"zoompan=z='min(1+0.0009*on,1.12)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={w}x{h}:fps={fps},"
+          "format=yuv420p")
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-stream_loop", "-1", "-i", clip, "-t", f"{seconds:.3f}", "-an",
+                    "-vf", vf, "-c:v", "libx264", "-preset", "veryfast", "-crf", "17", "-threads", "2", out],
+                   check=True, capture_output=True)
+    return out
+
+
 def _render_any(args) -> str:
     item, out, seconds, size, fps, i = args
+    if str(item).endswith(".mp4"):
+        return render_clip(str(item), out, seconds, size, fps)
     if isinstance(item, dict):
         from . import anim
         return anim.render_segment((item, out, seconds, size, fps, i))

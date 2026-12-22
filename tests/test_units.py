@@ -328,3 +328,34 @@ def test_pov_and_closeup_scenes_render(tmp_path):
         for style in ("cozy", "bright", ""):
             anim.still(dict(sp, _style=style, _host={"name": "Dr. Bean", "day": 2, "total": 30}), (216, 384), 1.5,
                        str(tmp_path / f"{i}{style}.png"), seed=i)
+
+
+def test_footage_search_picks_licensed_transcode(tmp_path, monkeypatch):
+    from autodoc.util import load_config
+    from autodoc.visuals import ClipFinder
+
+    pages = {"query": {"pages": [
+        {"index": 1, "title": "File:Neutrophil chasing bacteria.webm", "videoinfo": [{
+            "duration": 28.0, "width": 640, "height": 480, "size": 5_000_000, "url": "https://x/orig.webm",
+            "descriptionurl": "https://commons/File:N", "extmetadata": {"LicenseShortName": {"value": "Public domain"}},
+            "derivatives": [{"transcodekey": "240p.vp9.webm", "src": "https://x/240"},
+                            {"transcodekey": "480p.vp9.webm", "src": "https://x/480"}]}]},
+        {"index": 2, "title": "File:Too short.webm", "videoinfo": [{"duration": 1.0, "width": 640}]},
+    ]}}
+
+    class R:
+        def json(self):
+            return pages
+    cfg = load_config()
+    f = ClipFinder(cfg, tmp_path, (1080, 1920), 30)
+    monkeypatch.setattr(f, "_get", lambda *a, **k: R())
+    out = f._wikimedia_video("neutrophil")
+    assert len(out) == 1 and out[0]["url"] == "https://x/480" and out[0]["license"] == "pd"
+
+
+def test_footage_config_turns_off_cartoon():
+    from autodoc.pipeline import footage_config
+    from autodoc.util import load_config
+    cfg = footage_config(load_config())
+    assert cfg["visuals"]["animation_share"] == 0 and cfg["formats"]["short"]["style"] == "footage"
+    assert load_config()["formats"]["short"]["style"] != "footage"   # original untouched

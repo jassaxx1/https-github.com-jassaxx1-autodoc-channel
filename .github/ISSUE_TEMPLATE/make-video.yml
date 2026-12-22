@@ -16,6 +16,11 @@ body:
       options: ["Short only", "Short + long", "Long only"]
       default: 0
   - type: dropdown
+    id: look
+    attributes:
+      label: Look
+      options: ["Cozy animation", "Real footage"]
+  - type: dropdown
     id: ready
     attributes:
       label: Ready-made script (optional)

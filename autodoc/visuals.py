@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import io
 import re
+import subprocess
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -25,6 +26,7 @@ class Visual:
     author: str
     license: str
     source_url: str
+    clip: Path | None = None     # real video footage (an mp4 already cut to the video's size); path is a still of it
 
     def credit(self) -> str:
         if self.license == "generated":
@@ -179,6 +181,108 @@ class ImageFinder:
 
 
 # ── generated fallback & framing ────────────────────────────────
+class ClipFinder(ImageFinder):
+    """Real video footage from Wikimedia Commons (public domain / CC0 / CC BY only): microscopy, scans, NASA, nature."""
+
+    MAX_BYTES = 120 << 20
+
+    def __init__(self, cfg: dict, workdir: Path, size: tuple[int, int], fps: int):
+        super().__init__(cfg, workdir)
+        self.size, self.fps = size, fps
+        self.clip_cache: dict[str, list[dict]] = {}
+
+    def _wikimedia_video(self, query: str) -> list[dict]:
+        r = self._get("https://commons.wikimedia.org/w/api.php", params={
+            "action": "query", "format": "json", "formatversion": 2, "generator": "search",
+            "gsrsearch": f"{query} filetype:video", "gsrnamespace": 6, "gsrlimit": 15,
+            "prop": "videoinfo", "viprop": "url|size|mime|extmetadata|derivatives"})
+        out = []
+        pages = r.json().get("query", {}).get("pages", [])
+        for p in sorted(pages, key=lambda p: p.get("index", 99)):
+            vi = (p.get("videoinfo") or [{}])[0]
+            dur = float(vi.get("duration") or 0)
+            if dur < 2 or (vi.get("width") or 0) < 400:
+                continue
+            ders = vi.get("derivatives") or []
+            pick = None   # a mid-size transcode downloads fast and is plenty sharp behind captions
+            for want in ("720p", "480p", "1080p"):
+                pick = next((d["src"] for d in ders if want in str(d.get("transcodekey", ""))), None)
+                if pick:
+                    break
+            if not pick and (vi.get("size") or 0) < self.MAX_BYTES:
+                pick = vi.get("url")
+            if not pick:
+                continue
+            meta = vi.get("extmetadata", {})
+            out.append({"url": pick, "duration": dur, "width": vi.get("width", 0), "height": vi.get("height", 0),
+                        "license": license_class(meta.get("LicenseShortName", {}).get("value", "")),
+                        "author": strip_html(meta.get("Artist", {}).get("value", ""))[:80],
+                        "title": p["title"].removeprefix("File:").rsplit(".", 1)[0][:80],
+                        "page": vi.get("descriptionurl", ""), "source": "wikimedia"})
+        log.info("Footage search %r: %d videos, %d usable", query, len(pages), len(out))
+        return out
+
+    def find_clip(self, queries: list[str], max_downloads: int = 2) -> Visual | None:
+        for q in [q for q in dict.fromkeys(queries) if q]:
+            if "wikimedia" in self.disabled or time.time() > self.deadline:
+                return None
+            if q.lower() not in self.clip_cache:
+                try:
+                    self.clip_cache[q.lower()] = self._wikimedia_video(q)
+                except Exception as e:  # noqa: BLE001
+                    log.warning("video search failed for %r: %s", q, e)
+                    self.clip_cache[q.lower()] = []
+                    continue
+            tries = 0
+            for c in self.clip_cache[q.lower()]:
+                if c["license"] not in self.allowed or c["url"] in self.used:
+                    continue
+                if tries >= max_downloads or time.time() > self.deadline:
+                    break
+                tries += 1
+                v = self._download_clip(c)
+                if v:
+                    return v
+        return None
+
+    def _download_clip(self, c: dict) -> Visual | None:
+        key = hashlib.sha1(c["url"].encode()).hexdigest()[:16]
+        raw, clip, still = self.dir / f"{key}.src", self.dir / f"{key}.mp4", self.dir / f"{key}.jpg"
+        try:
+            with self.session.get(c["url"], timeout=120, stream=True) as r:
+                r.raise_for_status()
+                got = 0
+                with open(raw, "wb") as f:
+                    for chunk in r.iter_content(1 << 20):
+                        got += len(chunk)
+                        if got > self.MAX_BYTES:
+                            raise RuntimeError("clip too large")
+                        f.write(chunk)
+            prepare_clip(raw, clip, self.size, self.fps, c["duration"])
+            subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", "0.5", "-i", str(clip), "-frames:v", "1", str(still)],
+                           check=True, capture_output=True)
+        except Exception as e:  # noqa: BLE001
+            log.info("clip skipped (%s): %s", c["title"], str(e)[:200])
+            return None
+        finally:
+            raw.unlink(missing_ok=True)
+        self.used.add(c["url"])
+        log.info("Footage: %s (%s)", c["title"], c["license"])
+        return Visual(path=still, title=c["title"], author=c["author"], license=c["license"],
+                      source_url=c["page"], clip=clip)
+
+
+def prepare_clip(src: Path, dst: Path, size: tuple[int, int], fps: int, duration: float, max_len: float = 12.0) -> None:
+    """Cut the most interesting middle part of a clip and fill the frame (crop, no black bars), silent, constant fps."""
+    w, h = size
+    start = 0.0 if duration <= max_len + 2 else min(duration * 0.2, duration - max_len - 1)
+    vf = (f"scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},setsar=1,fps={fps},"
+          "eq=contrast=1.06:saturation=1.12,format=yuv420p")
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{start:.2f}", "-i", str(src), "-t", f"{max_len:.2f}",
+                    "-an", "-vf", vf, "-c:v", "libx264", "-preset", "veryfast", "-crf", "19", str(dst)],
+                   check=True, capture_output=True, timeout=600)
+
+
 def title_card(text: str, path: Path, size: tuple[int, int], seed: str = "") -> Visual:
     """Dark gradient card with text, used when no licensed image is found."""
     w, h = size

@@ -24,6 +24,11 @@ on:
       script:
         description: "Optional: a ready-made script folder in scripts/ready/ (skips AI writing)"
         required: false
+      style:
+        description: "Look of the Short: default (cozy animation) or footage (real video clips)"
+        type: choice
+        options: [default, footage]
+        default: default
       upload:
         description: "Upload to YouTube (if secrets are set)"
         type: boolean
@@ -69,7 +74,8 @@ jobs:
           ready = field("Ready-made script")
           ready = ready if re.fullmatch(r"[a-z0-9_-]+", ready or "") else ""
           up = "yes" if re.search(r"- \[[xX]\] Upload", body) else "no"
-          print(f"topic={idea}\nformat={fmt}\nscript={ready}\nupload={up}")
+          style = "footage" if field("Look") == "Real footage" else "default"
+          print(f"topic={idea}\nformat={fmt}\nscript={ready}\nupload={up}\nstyle={style}")
           PY
           gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body "🎬 On it! Making your video now (takes about 10-25 min). Live progress: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
 
@@ -112,9 +118,10 @@ jobs:
           TOPIC: ${{ steps.form.outputs.topic || inputs.topic }}
           SCRIPT_DIR: ${{ steps.form.outputs.script || inputs.script }}
           DAY: ${{ inputs.day }}
+          STYLE: ${{ steps.form.outputs.style || inputs.style || 'default' }}
           UPLOAD: ${{ steps.form.outputs.upload || (inputs.upload == false && 'no' || 'yes') }}
         run: |
-          args=(--format "$FORMAT")
+          args=(--format "$FORMAT" --style "${STYLE:-default}")
           if [ -n "$SCRIPT_DIR" ]; then   # hand-checked script: scripts/ready/<name>/{topic.txt,short.json,long.json}
             d="scripts/ready/$SCRIPT_DIR"
             args+=(--topic "$(cat "$d/topic.txt")")

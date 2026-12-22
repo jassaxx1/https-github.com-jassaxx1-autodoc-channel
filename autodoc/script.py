@@ -205,7 +205,10 @@ SERIES: this is day {day} of {total} of "{series}" (a DAY {day}/{total} tag is a
 def _persona(cfg: dict, research: Research) -> str:
     out = ""
     h = cfg.get("host") or {}
-    if h.get("enabled"):
+    if h.get("enabled") and h.get("on_screen") is False:
+        out += (f"\nTHE NARRATOR: {h.get('name', 'the host')}, heard but not seen. "
+                + " ".join(str(h.get("persona", "")).split()) + ' Speak as "I" to "you". No "visual" objects.')
+    elif h.get("enabled"):
         out += HOST_GUIDE.format(name=h.get("name", "the host"), persona=" ".join(str(h.get("persona", "")).split()))
     if research.day:
         nxt = ("The LAST scene loops back into the hook (no goodbye, no 'follow for more'). "
