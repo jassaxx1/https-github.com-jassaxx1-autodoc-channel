@@ -178,6 +178,24 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
-          git add state/published.json
-          git diff --cached --quiet || git commit -m "Record published videos [skip ci]"
-          git push || (git pull --rebase && git push)
+          # Two runs can finish together: merge their entries instead of failing on a conflict.
+          cp state/published.json /tmp/mine.json
+          for i in 1 2 3 4; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            python3 - <<'PY'
+          import json
+          a = json.load(open("/tmp/mine.json")); b = json.load(open("state/published.json"))
+          key = lambda v: (v.get("date"), v.get("title"), v.get("kind"))
+          seen = {key(v) for v in b.get("videos", [])}
+          b["videos"] = b.get("videos", []) + [v for v in a.get("videos", []) if key(v) not in seen]
+          for k, v in a.items():
+              if k != "videos" and k not in b:
+                  b[k] = v
+          json.dump(b, open("state/published.json", "w"), indent=2, ensure_ascii=False)
+          PY
+            git add state/published.json
+            git diff --cached --quiet && exit 0
+            git commit -q -m "Record published videos [skip ci]" && git push -q && exit 0
+            sleep $((i * 5))
+          done
+          exit 1

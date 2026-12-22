@@ -223,7 +223,12 @@ class ClipFinder(ImageFinder):
         return out
 
     def find_clip(self, queries: list[str], max_downloads: int = 2) -> Visual | None:
-        for q in [q for q in dict.fromkeys(queries) if q]:
+        # Commons needs every word to match: also try shorter versions ("white blood cell microscope" -> "white blood cell").
+        tries_q = []
+        for q in [q for q in queries if q]:
+            words = q.split()
+            tries_q += [" ".join(words[:n]) for n in range(len(words), max(1, len(words) - 2), -1)]
+        for q in [q for q in dict.fromkeys(tries_q) if len(q) > 3]:
             if "wikimedia" in self.disabled or time.time() > self.deadline:
                 return None
             if q.lower() not in self.clip_cache:
