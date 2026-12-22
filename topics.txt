@@ -8,42 +8,48 @@
 # First: quick body hacks / home remedies people save and share ("a clove under your tongue
 # for nausea"). Every script checks the hack against the source and says honestly whether it
 # works, so the channel never spreads a myth. All articles checked on Wikipedia.
-Does a Clove Under Your Tongue Really Stop Nausea? | Clove; Eugenol; Nausea; Ginger
+#
+# 30-day calendar (see docs/PLAN-30-DAYS.md): one per evening from 22 Dec, in this order.
 Why Ginger Settles an Upset Stomach in Minutes | Ginger; Gingerol; Nausea
 Why Fennel Seeds After a Meal Help Digestion | Fennel; Anethole; Bloating
-The Ajwain Trick for Bloating: What Science Says | Ajwain; Thymol; Bloating
-Splash Cold Water on Your Face to Calm Panic Instantly | Diving reflex; Vagus nerve; Panic attack
-Breathe Out Longer Than You Breathe In to Calm Down Fast | Diaphragmatic breathing; Vagus nerve; Parasympathetic nervous system
-Press Your Tongue to the Roof of Your Mouth to Stop Brain Freeze | Cold-stimulus headache
 Why Sleeping on Your Left Side Can Ease Heartburn | Gastroesophageal reflux disease; Heartburn; Esophagus
-Honey vs Cough Syrup: Which Works Better? | Honey; Cough; Cold medicine
+The Ajwain Trick for Bloating: What Science Says | Ajwain; Thymol; Bloating
 Why Chewing Gum Stops Your Ears Popping on a Plane | Eustachian tube; Valsalva maneuver
+Why a Saltwater Gargle Helps a Sore Throat | Gargling; Pharyngitis
+Does Vitamin C Really Stop a Cold? | Vitamin C; Common cold
+What One Night of Heavy Drinking Does to Your Body in 24 Hours | Short-term effects of alcohol consumption; Acetaldehyde; Hangover
+Does Drinking Water Before Bed Really Prevent a Hangover? | Hangover; Dehydration; Acetaldehyde
+What Happens to Your Body When You Quit Alcohol for 30 Days | Alcohol withdrawal syndrome; Liver; Sleep
+What Happens to Your Muscles When You Start Going to the Gym | Muscle hypertrophy; Strength training; Delayed onset muscle soreness
+Why You Get a Headache When You Skip Coffee | Caffeine withdrawal; Adenosine; Headache
+The Coffee Nap: Drink Coffee, Then Sleep 20 Minutes | Power nap; Caffeine; Sleep inertia
+The 20-20-20 Rule That Saves Your Eyes From Screens | Computer vision syndrome; Eye strain
+Breathe Out Longer Than You Breathe In to Calm Down Fast | Diaphragmatic breathing; Vagus nerve; Parasympathetic nervous system
+Why Your Body Burns More Fat in the Cold | Brown adipose tissue; Shivering; Thermoregulation
+Why Winter Makes You Sad and Sleepy | Seasonal affective disorder; Melatonin; Vitamin D
+Apple Cider Vinegar Before Meals: Hack or Hype? | Apple cider vinegar; Blood sugar level
+Cinnamon and Blood Sugar: Does It Really Work? | Cinnamon; Blood sugar level; Coumarin
+What Happens to Your Lungs When You Vape | Electronic cigarette; Nicotine
+Splash Cold Water on Your Face to Calm Panic Instantly | Diving reflex; Vagus nerve; Panic attack
+Why Wearing Socks to Bed Helps You Fall Asleep Faster | Thermoregulation; Vasodilation; Sleep onset
+Why Turmeric Works Better With Black Pepper | Curcumin; Piperine; Bioavailability
+What Instant Noodles Really Do to Your Body | Instant noodles; Monosodium glutamate
+Can a Banana Before Bed Help You Sleep? | Banana; Magnesium; Tryptophan
+Why Rubbing a Bump Actually Makes It Hurt Less | Gate control theory; Pain
+Do Carrots Really Improve Your Eyesight? | Carrot; Vitamin A; Nyctalopia
+Why Your Muscles Remember Old Workouts | Muscle memory (strength training); Strength training
+Hold Your Breath or Drink Upside Down? The Hiccup Cures Tested | Hiccup; Vagus nerve
+Never Pop a Pimple in the Danger Triangle of Your Face | Danger triangle of the face; Cavernous sinus thrombosis
+#
+# After the calendar
+Does a Clove Under Your Tongue Really Stop Nausea? | Clove; Eugenol; Nausea; Ginger
 Press This Point on Your Wrist for Motion Sickness | Acupressure; Motion sickness; Placebo
 Why Smelling Peppermint Can Calm Nausea | Peppermint; Menthol; Nausea
-Why Wearing Socks to Bed Helps You Fall Asleep Faster | Thermoregulation; Vasodilation; Sleep onset
-Can a Banana Before Bed Help You Sleep? | Banana; Magnesium; Tryptophan
 Why Tart Cherries Are Called Nature's Sleep Aid | Cherry; Melatonin
-The Coffee Nap: Drink Coffee, Then Sleep 20 Minutes | Power nap; Caffeine; Sleep inertia
-Why Rubbing a Bump Actually Makes It Hurt Less | Gate control theory; Pain
-Why a Saltwater Gargle Helps a Sore Throat | Gargling; Pharyngitis
-The 20-20-20 Rule That Saves Your Eyes From Screens | Computer vision syndrome; Eye strain
 Why a Hot Drink Can Cool You Down on a Hot Day | Thermoregulation; Perspiration
-Never Pop a Pimple in the Danger Triangle of Your Face | Danger triangle of the face; Cavernous sinus thrombosis
-Do Carrots Really Improve Your Eyesight? | Carrot; Vitamin A; Nyctalopia
-Why Turmeric Works Better With Black Pepper | Curcumin; Piperine; Bioavailability
-Cinnamon and Blood Sugar: Does It Really Work? | Cinnamon; Blood sugar level; Coumarin
-Apple Cider Vinegar Before Meals: Hack or Hype? | Apple cider vinegar; Blood sugar level
-Does Vitamin C Really Stop a Cold? | Vitamin C; Common cold
 Does Warm Milk Really Make You Sleepy? | Milk; Tryptophan; Melatonin
-Does Cracking Your Knuckles Cause Arthritis? | Joint cracking; Osteoarthritis
-Why a Cold Shower Wakes You Up Better Than Coffee | Cold shock response; Norepinephrine
-Hold Your Breath or Drink Upside Down? The Hiccup Cures Tested | Hiccup; Vagus nerve
-#
-# Then: body explainers
-What Happens to Your Body When You Quit Alcohol for 30 Days | Alcohol withdrawal syndrome; Liver; Sleep
 What Happens to Your Body When You Scroll Your Phone in Bed | Screen time; Melatonin; Circadian rhythm
 What Happens When You Catch a Cold | Common cold; Rhinovirus; Innate immune system
-What Happens to Your Muscles When You Start Going to the Gym | Muscle hypertrophy; Strength training; Delayed onset muscle soreness
 Why You Suddenly Jerk Awake When Falling Asleep | Hypnic jerk; Myoclonus; Sleep onset
 What Happens When You Hold In a Sneeze | Sneeze; Eustachian tube; Photic sneeze reflex
 What Happens When You Drink Coffee Every Day | Caffeine; Adenosine receptor; Caffeine dependence
@@ -69,4 +75,3 @@ What Happens to Your Body When You Sleep Only 4 Hours a Night | Sleep deprivatio
 What Happens When You Crack Your Neck | Joint cracking; Cervical vertebrae; Vertebral artery dissection
 Why Onions Make You Cry | Onion; Syn-propanethial-S-oxide; Lacrimal gland
 What Happens to Your Body When You Eat Too Much Sugar at Night | Blood sugar level; Insulin; Sleep
-Why You Get a Headache When You Skip Coffee | Caffeine withdrawal; Adenosine; Headache

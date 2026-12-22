@@ -2,21 +2,23 @@
 # Same format as topics.txt: Video title | Wikipedia article; Wikipedia article
 # Each one follows a fictional character through a big moment while Dr. Bean explains,
 # step by step, what happens inside their body. All facts come from the listed articles.
-Lost in a Snowstorm: What 24 Hours of Cold Does to Your Body | Hypothermia; Frostbite; Thermoregulation
+# 30-day calendar order (Wed + Sun evenings from 23 Dec), then the rest.
 Climbing Everest: What Happens to Your Body in the Death Zone | Effects of high altitude on humans; Hypothermia; Frostbite
 Falling Through Ice: The First 10 Minutes | Cold shock response; Hypothermia; Drowning
+The Morning After: A Hangover Story | Hangover; Dehydration
+31 Days Without Alcohol: What Dry January Does Inside Your Body | Alcohol and health; Liver; Sleep
+Seven Days Without Food: Hour by Hour | Fasting; Ketosis; Autophagy
+Six Months in Space: What Happens to an Astronaut's Body | Effect of spaceflight on the human body
+Running 100 Miles Nonstop: What It Does to the Human Body | Ultramarathon; Rhabdomyolysis; Dehydration
+A Mother Lifts a Car: The Science of Hysterical Strength | Hysterical strength; Fight-or-flight response; Norepinephrine
+The Night of a Panic Attack | Panic attack; Fight-or-flight response; Vagus nerve
+Lost in a Snowstorm: What 24 Hours of Cold Does to Your Body | Hypothermia; Frostbite; Thermoregulation
 Stuck Awake for 11 Days: The Night the Brain Starts Breaking | Sleep deprivation; Microsleep
 Lost at Sea Without Food: A Survival Story Inside the Body | Starvation; Dehydration; Fasting
-Running 100 Miles Nonstop: What It Does to the Human Body | Ultramarathon; Rhabdomyolysis; Dehydration
-Six Months in Space: What Happens to an Astronaut's Body | Effect of spaceflight on the human body
 Heatwave: How Extreme Heat Shuts the Body Down | Heat stroke; Dehydration; Perspiration
 One Sting, One Minute: What Anaphylaxis Does to the Body | Anaphylaxis; Bee sting
-A Mother Lifts a Car: The Science of Hysterical Strength | Hysterical strength; Fight-or-flight response; Norepinephrine
 Bitten by a Snake: The Race Against Venom | Snakebite
 The Deepest Breath: Inside a Freediver's Body | Freediving; Decompression sickness
 Food Poisoning: The 48-Hour War Inside Your Gut | Foodborne illness; Dehydration
 The Worst Pain Known to Medicine: A Kidney Stone Story | Kidney stone disease; Pain
-Seven Days Without Food: Hour by Hour | Fasting; Ketosis; Autophagy
-The Night of a Panic Attack | Panic attack; Fight-or-flight response; Vagus nerve
-The Morning After: A Hangover Story | Hangover; Dehydration
 Struck by Lightning: One Second That Changes the Body Forever | Lightning injury
