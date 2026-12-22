@@ -125,7 +125,9 @@ jobs:
           DAY: ${{ inputs.day }}
           EVENING: ${{ github.event.schedule == '47 23 * * *' && 'yes' || 'no' }}
           STYLE: ${{ steps.form.outputs.style || inputs.style || 'default' }}
-          UPLOAD: ${{ steps.form.outputs.upload || (inputs.upload == false && 'no' || 'yes') }}
+          # scheduled runs have no inputs: inputs.upload is null, and null == false is TRUE in GitHub
+          # expressions, so only a manual run with the box unticked may skip the upload
+          UPLOAD: ${{ steps.form.outputs.upload || (github.event_name == 'workflow_dispatch' && inputs.upload == false && 'no' || 'yes') }}
         run: |
           args=(--format "$FORMAT" --style "${STYLE:-default}")
           if [ -n "$SCRIPT_DIR" ]; then   # hand-checked script: scripts/ready/<name>/{topic.txt,short.json,long.json}
