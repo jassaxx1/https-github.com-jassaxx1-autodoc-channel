@@ -2,9 +2,10 @@ name: Produce videos
 
 on:
   schedule:
-    # Every day at 13:23 UTC. On config.schedule.long_days it makes a long video plus a Short,
-    # on the other days a Short only.
+    # 13:23 UTC: the next episode of the 30-day series (a Short).
     - cron: "23 13 * * *"
+    # 23:47 UTC: a "viral pick" Short from topics.txt, plus a long video on config.schedule.long_days.
+    - cron: "47 23 * * *"
   issues:
     # One-click from the phone: New issue → "🎬 Make a video" (only the repo owner's issues run).
     types: [opened]
@@ -118,6 +119,7 @@ jobs:
           TOPIC: ${{ steps.form.outputs.topic || inputs.topic }}
           SCRIPT_DIR: ${{ steps.form.outputs.script || inputs.script }}
           DAY: ${{ inputs.day }}
+          EVENING: ${{ github.event.schedule == '47 23 * * *' && 'yes' || 'no' }}
           STYLE: ${{ steps.form.outputs.style || inputs.style || 'default' }}
           UPLOAD: ${{ steps.form.outputs.upload || (inputs.upload == false && 'no' || 'yes') }}
         run: |
@@ -134,6 +136,8 @@ jobs:
             args+=(--topic "$TOPIC")
           elif [[ "$DAY" =~ ^[0-9]+$ ]]; then
             args+=(--day "$DAY")
+          elif [ "$EVENING" = "yes" ]; then
+            args+=(--no-series)
           fi
           [ "$UPLOAD" = "no" ] && args+=(--no-upload)
           python -m autodoc "${args[@]}"
@@ -187,6 +191,11 @@ jobs:
           a = json.load(open("/tmp/mine.json")); b = json.load(open("state/published.json"))
           key = lambda v: (v.get("date"), v.get("title"), v.get("kind"))
           seen = {key(v) for v in b.get("videos", [])}
+          mine = {key(v): v for v in a.get("videos", [])}
+          for v in b.get("videos", []):   # keep the newest view counts
+              m = mine.get(key(v))
+              if m and m.get("stats_at", "") > v.get("stats_at", ""):
+                  v.update({k: m[k] for k in ("views", "likes", "comments", "privacy", "stats_at") if k in m})
           b["videos"] = b.get("videos", []) + [v for v in a.get("videos", []) if key(v) not in seen]
           for k, v in a.items():
               if k != "videos" and k not in b:

@@ -5,13 +5,14 @@ import argparse
 import datetime as dt
 import json
 import logging
+import os
 import shutil
 import sys
 import time
 from pathlib import Path
 
 from . import actors as A
-from . import anim, audio, captions, render, research, script as scripting, thumbnail, topics, upload, instagram
+from . import anim, stats, audio, captions, render, research, script as scripting, thumbnail, topics, upload, instagram
 from .llm import LLM
 from .tts import Narrator
 from .util import ROOT, duration, load_config, log, run, slugify, write_json
@@ -339,6 +340,12 @@ def main(argv=None) -> int:
 
     llm = LLM(cfg, offline=a.offline or bool(given))
     state = topics.load_state()
+    if not a.offline and stats.refresh(state):   # learn from how earlier videos did
+        topics.save_state(state)
+        rep = stats.report(state)
+        if rep and os.environ.get("GITHUB_STEP_SUMMARY"):
+            with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+                f.write(rep + "\n")
     episode = None   # (day, topic line, next title) when this run makes a series episode
     if a.day:
         episode = (a.day, *topics.series_episode(cfg, a.day))

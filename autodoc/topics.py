@@ -67,6 +67,14 @@ def series_episode(cfg: dict, day: int) -> tuple[str, str]:
 def brainstorm(llm: LLM, cfg: dict, state: dict, n: int = 10) -> list[str]:
     """Ask the LLM for fresh topic lines ('Question | Article; Article') in the channel's niche."""
     done = [v.get("title") or v["topic"] for v in state["videos"]][-80:]
+    from . import stats
+    best, worst = stats.summary(state)
+    learn = ""
+    if best:
+        learn = ("\nWhat works on THIS channel (most viewed first): " + "; ".join(best)
+                 + ("\nWhat flopped: " + "; ".join(worst) if worst else "")
+                 + "\nLean towards the kind of hook, subject and time frame that worked; avoid what flopped.\n")
+    today = dt.date.today()
     data = llm.json(
         "You plan videos for a YouTube channel. JSON only.",
         f"Channel niche: {cfg['channel']['niche']}.\n"
@@ -76,6 +84,8 @@ def brainstorm(llm: LLM, cfg: dict, state: dict, n: int = 10) -> list[str]:
         f"wonder about, a time frame (3 days, 30 days, every day), or a weird body reflex. Must have "
         f"well-established science. Avoid political, fringe or gory topics, and anything that needs personal "
         f"medical advice or would encourage a dangerous challenge.\n"
+        f"Today is {today:%B %d}: favour what people are thinking about in the next 2-3 weeks (season, holidays, "
+        f"New Year resolutions, weather), but every topic must still work if watched months later.\n{learn}"
         f"For each, list 2-4 English Wikipedia article titles that together explain it.\n"
         f'Return {{"topics": [{{"title": "...", "articles": ["...", "..."]}}]}}\n\n'
         f"Already covered (do not repeat or closely paraphrase):\n" + "\n".join(done))

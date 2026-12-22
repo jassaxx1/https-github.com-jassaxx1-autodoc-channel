@@ -359,3 +359,13 @@ def test_footage_config_turns_off_cartoon():
     cfg = footage_config(load_config())
     assert cfg["visuals"]["animation_share"] == 0 and cfg["formats"]["short"]["style"] == "footage"
     assert load_config()["formats"]["short"]["style"] != "footage"   # original untouched
+
+
+def test_stats_summary_ranks_public_videos():
+    from autodoc import stats
+    vids = [{"title": f"t{i}", "date": "2026-12-01", "youtube_id": f"id{i}", "privacy": "public",
+             "views": i * 100, "likes": i} for i in range(6)]
+    vids.append({"title": "private one", "date": "2026-12-01", "youtube_id": "p", "privacy": "private", "views": 9999})
+    best, worst = stats.summary({"videos": vids}, n=2)
+    assert best[0].startswith("t5") and worst[0].startswith("t0") and not any("private" in b for b in best)
+    assert "t5" in stats.report({"videos": vids})

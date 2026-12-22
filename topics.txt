@@ -6,45 +6,33 @@
 #
 # Ordered by expected reach: the viral "What happens to your body if/when..." format, with the
 # strongest hooks first (a "stop eating" simulation passed 28 million views). All articles checked.
-
-What Happens to Your Body After a Huge Christmas Dinner | Postprandial somnolence; Tryptophan; Overeating; Gastroesophageal reflux disease
-What Happens to Your Body When You Stop Eating for 3 Days | Fasting; Ketosis; Glycogen; Autophagy
-What Happens If You Swallow Gum | Chewing gum; Bezoar; Human digestive system
-What Really Happens When You Crack Your Knuckles | Joint cracking; Synovial fluid; Cavitation
-What Happens to Your Body If You Don't Sleep for 3 Days | Sleep deprivation; Microsleep; Sleep
-What Happens When You Hold Your Breath | Apnea; Hypercapnia; Diving reflex
-What Happens to Your Body When You Quit Sugar | Sugar; Blood sugar level; Insulin; Food addiction
-What Happens to Your Body When You Drink Energy Drinks Every Day | Energy drink; Caffeine; Taurine
-What Happens to Your Body When You Scroll Your Phone in Bed | Screen time; Melatonin; Circadian rhythm sleep disorder
-What Happens to Your Body in Space | Effect of spaceflight on the human body; Space adaptation syndrome; Weightlessness
-What Happens If You Drink Seawater | Seawater; Osmosis; Dehydration
-What Happens to Your Body When You Quit Smoking | Smoking cessation; Nicotine; Nicotine withdrawal
-What Happens to Your Body When You Stop Drinking Alcohol | Alcohol withdrawal syndrome; Long-term effects of alcohol; Liver
-Why You Suddenly Jerk Awake When Falling Asleep | Hypnic jerk; Myoclonus; Sleep onset
-What Happens When You Sit All Day | Sedentary lifestyle; Physical inactivity; Venous thrombosis
-What Happens to Your Body When You Take a Cold Shower | Cold shock response; Vasoconstriction; Brown adipose tissue
-What Happens Inside Your Body During a Hangover | Hangover; Acetaldehyde; Alcohol dehydrogenase
-What Happens When You Hold In Your Pee Too Long | Bladder; Urinary retention; Urination
-What Happens When You Eat Really Spicy Food | Capsaicin; TRPV1; Pungency
-What Causes Brain Freeze | Cold-stimulus headache; Pterygopalatine ganglion; Headache
-What Happens to Your Body When You Get Stressed | Fight-or-flight response; Cortisol; Adrenaline
-What Happens When You Drink Coffee Every Day | Caffeine; Adenosine receptor; Caffeine dependence
-What Happens to Your Body When You Walk Every Day | Walking; Exercise; Physical activity
-What Happens to Your Body When You Eat Fast Food Every Day | Fast food; Trans fat; Obesity
-Why Do We Get Hiccups | Hiccup; Thoracic diaphragm; Phrenic nerve
-Why Do We Get Goosebumps | Goose bumps; Arrector pili muscle; Fight-or-flight response
-Why Is Yawning Contagious | Yawn; Mirror neuron
-What Happens When You Get Struck by Lightning | Lightning injury; Lichtenberg figure; Electrical injury
-What Happens to Your Body When You Cry | Crying; Tears; Lacrimal gland
-What Happens When You Eat Too Much Salt | Salt; Sodium in biology; Hypertension
-What Happens When You Get a Fever | Fever; Thermoregulation; Hypothalamus
+What Happens to Your Body When You Quit Alcohol for 30 Days | Alcohol withdrawal syndrome; Liver; Sleep
+What Happens to Your Body When You Scroll Your Phone in Bed | Screen time; Melatonin; Circadian rhythm
 What Happens When You Catch a Cold | Common cold; Rhinovirus; Innate immune system
-What Happens When You Hold In a Sneeze | Sneeze; Photic sneeze reflex; Eustachian tube
-What Happens When a Mosquito Bites You | Mosquito; Histamine; Mosquito bite allergy
-What Happens to Your Body When You Stop Exercising | Muscle atrophy; VO2 max; Physical fitness
-What Happens to Your Muscles When You Lift Weights | Muscle hypertrophy; Strength training; Delayed onset muscle soreness
-Why You Get Butterflies in Your Stomach | Enteric nervous system; Gut–brain axis; Fight-or-flight response
-What Happens When You Get Sunburned | Sunburn; Ultraviolet; Melanin
-What Happens When You Laugh | Laughter; Endorphins; Humor
-What Happens to Your Body When You Eat Chocolate | Chocolate; Theobromine; Flavan-3-ol
+What Happens to Your Muscles When You Start Going to the Gym | Muscle hypertrophy; Strength training; Delayed onset muscle soreness
+Why You Suddenly Jerk Awake When Falling Asleep | Hypnic jerk; Myoclonus; Sleep onset
+What Happens When You Hold In a Sneeze | Sneeze; Eustachian tube; Photic sneeze reflex
+What Happens When You Drink Coffee Every Day | Caffeine; Adenosine receptor; Caffeine dependence
 What Happens to Your Body After You Die | Decomposition; Rigor mortis; Livor mortis
+What Happens to Your Body When You Eat Fast Food Every Day | Fast food; Trans fat; Obesity
+Why You Can't Tickle Yourself | Tickling; Cerebellum; Efference copy
+Why Do We Get Hiccups | Hiccup; Thoracic diaphragm; Phrenic nerve
+Why Is Yawning Contagious | Yawn; Mirror neuron
+What Happens to Your Body When You Cry | Crying; Tears; Lacrimal gland
+Why You Forget Your Dreams Seconds After Waking Up | Dream; Rapid eye movement sleep; Memory
+Why You Get Butterflies in Your Stomach | Enteric nervous system; Gut–brain axis; Fight-or-flight response
+What Happens to Your Body When You Fall in Love | Limerence; Oxytocin; Dopamine
+Why Do We Get Goosebumps | Goose bumps; Arrector pili muscle; Piloerection
+What Happens When You Laugh Really Hard | Laughter; Endorphins; Diaphragm
+Why Your Fingers Wrinkle in Water | Skin; Sympathetic nervous system; Vasoconstriction
+What Happens to Your Body When You Eat Chocolate | Chocolate; Theobromine; Flavan-3-ol
+Why You Get Déjà Vu | Déjà vu; Temporal lobe; Memory
+What Happens When You Get Motion Sickness | Motion sickness; Vestibular system; Inner ear
+What Happens to Your Body When You Get a Tattoo | Tattoo; Macrophage; Dermis
+Why Your Stomach Growls | Borborygmus; Migrating motor complex; Ghrelin
+What Happens When You Get Pins and Needles | Paresthesia; Peripheral nerve; Nerve compression syndrome
+What Happens to Your Body When You Sleep Only 4 Hours a Night | Sleep deprivation; Sleep debt; Cortisol
+What Happens When You Crack Your Neck | Joint cracking; Cervical vertebrae; Vertebral artery dissection
+Why Onions Make You Cry | Onion; Syn-propanethial-S-oxide; Lacrimal gland
+What Happens to Your Body When You Eat Too Much Sugar at Night | Blood sugar level; Insulin; Sleep
+Why You Get a Headache When You Skip Coffee | Caffeine withdrawal; Adenosine; Headache

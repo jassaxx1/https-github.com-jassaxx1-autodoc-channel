@@ -61,9 +61,9 @@ series:
   format: short                # each day is a Short (set both to also make a long video)
 
 schedule:
-  # On these days the run makes 1 long video plus 1 Short teaser from the same topic.
-  # On the other days it makes 1 standalone Short.
-  long_days: [mon, wed, fri]
+  # Two runs a day: the morning run makes the next 30-day series episode (a Short); the evening run
+  # makes a "viral pick" Short from topics.txt, and on long_days also a long video (watch hours) on the same topic.
+  long_days: [wed, sun]
 
 llm:
   # Free providers, all OpenAI-compatible. The first one with a key wins, the rest are fallbacks.

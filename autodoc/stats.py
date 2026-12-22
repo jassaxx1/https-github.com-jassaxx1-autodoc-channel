@@ -1,0 +1,68 @@
+"""How our uploads are doing: view/like/comment counts from the YouTube Data API (1 quota unit per 50 videos).
+
+The numbers are saved on each video in state/published.json, so topic picking can lean towards what works.
+"""
+from __future__ import annotations
+
+import datetime as dt
+
+from . import upload
+from .util import log
+
+
+def refresh(state: dict) -> int:
+    """Update the counts of every uploaded video. Returns how many were updated; never raises."""
+    vids = [v for v in state.get("videos", []) if v.get("youtube_id")]
+    if not vids or not upload.configured():
+        return 0
+    try:
+        yt = upload._client()
+        found = {}
+        ids = sorted({v["youtube_id"] for v in vids})
+        for i in range(0, len(ids), 50):
+            resp = yt.videos().list(part="statistics,status", id=",".join(ids[i:i + 50])).execute()
+            for it in resp.get("items", []):
+                s = it.get("statistics", {})
+                found[it["id"]] = {"views": int(s.get("viewCount", 0)), "likes": int(s.get("likeCount", 0)),
+                                   "comments": int(s.get("commentCount", 0)),
+                                   "privacy": it.get("status", {}).get("privacyStatus", "")}
+    except Exception as e:  # noqa: BLE001
+        log.warning("Could not read video stats: %s", str(e)[:200])
+        return 0
+    today = dt.date.today().isoformat()
+    for v in vids:
+        if v["youtube_id"] in found:
+            v.update(found[v["youtube_id"]], stats_at=today)
+    log.info("Stats updated for %d videos", len(found))
+    return len(found)
+
+
+def score(v: dict) -> float:
+    """Views per day since upload, with a bonus for likes and comments (people who cared)."""
+    try:
+        days = max(1, (dt.date.today() - dt.date.fromisoformat(v["date"])).days)
+    except Exception:  # noqa: BLE001
+        days = 1
+    return (v.get("views", 0) + 20 * v.get("likes", 0) + 50 * v.get("comments", 0)) / days
+
+
+def summary(state: dict, n: int = 5) -> tuple[list[str], list[str]]:
+    """Titles of the best and worst public videos (only once enough of them have real numbers)."""
+    pub = [v for v in state.get("videos", []) if v.get("privacy") == "public" and "views" in v]
+    if len(pub) < 4:
+        return [], []
+    ranked = sorted(pub, key=score, reverse=True)
+    fmt = lambda v: f"{v['title']} ({v['views']} views, {v.get('likes', 0)} likes)"
+    return [fmt(v) for v in ranked[:n]], [fmt(v) for v in ranked[-n:][::-1] if v not in ranked[:n]]
+
+
+def report(state: dict) -> str:
+    """Markdown table for the run page."""
+    rows = sorted((v for v in state.get("videos", []) if "views" in v), key=score, reverse=True)
+    if not rows:
+        return ""
+    out = ["## Channel stats (best first)", "", "| Video | Status | Views | Likes | Comments |", "|---|---|---|---|---|"]
+    for v in rows[:30]:
+        out.append(f"| [{v['title'][:60]}](https://youtu.be/{v['youtube_id']}) | {v.get('privacy', '')} | "
+                   f"{v['views']} | {v.get('likes', 0)} | {v.get('comments', 0)} |")
+    return "\n".join(out) + "\n"
