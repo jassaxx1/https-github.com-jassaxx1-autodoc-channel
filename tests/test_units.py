@@ -384,3 +384,17 @@ def test_chapters_follow_youtube_rules():
     out = chapters(scenes, [0.4, 8, 30, 35, 70])
     assert out.splitlines() == ["0:00 Start", "0:30 Middle", "1:10 End"]   # 35 s is too close to 30 s
     assert chapters(scenes[:3], [0, 8, 30]) == ""                            # fewer than 3 chapters
+
+
+def test_real_config_and_callout(tmp_path):
+    from PIL import Image
+    from autodoc.pipeline import real_config
+    from autodoc.util import load_config
+    from autodoc.visuals import callout
+    cfg = real_config(load_config())
+    assert cfg["formats"]["short"]["style"] == "real" and cfg["visuals"]["animation_share"] == 0.0
+    assert cfg["upload"]["synthetic_media"] is True
+    p = tmp_path / "x.jpg"
+    Image.new("RGB", (1296, 2304), (20, 20, 20)).save(p)
+    callout(p, "eugenol", 1)
+    assert Image.open(p).getbbox() is not None

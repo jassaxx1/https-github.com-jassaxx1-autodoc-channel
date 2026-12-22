@@ -26,9 +26,9 @@ on:
         description: "Optional: a ready-made script folder in scripts/ready/ (skips AI writing)"
         required: false
       style:
-        description: "Look of the Short: default (cozy animation) or footage (real video clips)"
+        description: "Look: default (cozy animation), real (photoreal 3D-render images with labels) or footage (real video clips)"
         type: choice
-        options: [default, footage]
+        options: [default, real, footage]
         default: default
       upload:
         description: "Upload to YouTube (if secrets are set)"
@@ -75,7 +75,7 @@ jobs:
           ready = field("Ready-made script")
           ready = ready if re.fullmatch(r"[a-z0-9_-]+", ready or "") else ""
           up = "yes" if re.search(r"- \[[xX]\] Upload", body) else "no"
-          style = "footage" if field("Look") == "Real footage" else "default"
+          style = {"Real footage": "footage", "Realistic 3D": "real"}.get(field("Look"), "default")
           print(f"topic={idea}\nformat={fmt}\nscript={ready}\nupload={up}\nstyle={style}")
           PY
           gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body "🎬 On it! Making your video now (takes about 10-25 min). Live progress: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"

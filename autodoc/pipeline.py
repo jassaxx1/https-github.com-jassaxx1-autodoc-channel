@@ -16,7 +16,7 @@ from . import anim, stats, audio, captions, render, research, script as scriptin
 from .llm import LLM
 from .tts import Narrator
 from .util import ROOT, duration, load_config, log, run, slugify, write_json
-from .visuals import ClipFinder, ImageFinder, frame_image, title_card
+from .visuals import AIImageFinder, ClipFinder, ImageFinder, callout, frame_image, title_card
 
 TAIL = 1.5  # seconds of music after the last line
 
@@ -122,7 +122,7 @@ def produce(cfg: dict, script: scripting.Script, res: research.Research, workdir
     # 2. Visuals. Animated scenes are drawn in code. Image scenes, pass 1: a licensed image each;
     #    pass 2: fill gaps with the nearest real image (it gets a different camera move), or a title animation.
     specs = [sc.visual for sc in scenes]
-    if fmt.get("style") == "footage":   # real footage only, even if the script asked for an animation
+    if fmt.get("style") in ("footage", "real"):   # photos/footage only, even if the script asked for an animation
         specs = [None] * len(scenes)
     all_anim = cfg["visuals"].get("animation_share", 1.0) >= 1.0
     if all_anim:   # cartoon-only channel: any scene without a usable animation gets one from its words
@@ -131,14 +131,18 @@ def produce(cfg: dict, script: scripting.Script, res: research.Research, workdir
                 specs[i] = auto_visual(sc.narration, i, res.title)
                 sc.visual = specs[i]
     footage = fmt.get("style") == "footage"
+    real = fmt.get("style") == "real"
     finder = None
     if not getattr(cfg, "_offline", False) and not all(specs):
-        finder = ClipFinder(cfg, workdir, size, fmt["fps"]) if footage else ImageFinder(cfg, workdir)
+        finder = (ClipFinder(cfg, workdir, size, fmt["fps"]) if footage
+                  else AIImageFinder(cfg, workdir, size) if real else ImageFinder(cfg, workdir))
 
-    def look(sc):   # footage style: a real video clip first, a real photo if no clip fits
+    def look(i, sc):   # footage: a real clip first; real: a generated photoreal image; then a licensed photo
         qs = [sc.visual_query, sc.fallback_query]
-        return (footage and finder.find_clip(qs)) or finder.find(qs)
-    found = [None if specs[i] else (look(sc) if finder else None) for i, sc in enumerate(scenes)]
+        return ((footage and finder.find_clip(qs))
+                or (real and finder.generate(sc.image or sc.narration, seed=abs(hash(res.title)) % 9999 + i))
+                or finder.find(qs))
+    found = [None if specs[i] else (look(i, sc) if finder else None) for i, sc in enumerate(scenes)]
     image_idx = [i for i, sp in enumerate(specs) if not sp]
     if finder and image_idx and not any(found):
         found[image_idx[0]] = finder.find(res.articles or [res.title])
@@ -165,6 +169,8 @@ def produce(cfg: dict, script: scripting.Script, res: research.Research, workdir
             continue
         dst = work / f"frame_{i:03d}.jpg"
         frame_image(v.path, dst, size)
+        if real and sc.label:
+            callout(dst, sc.label, i)
         items.append(dst)
     host = host_info(cfg, res)
     if host:   # the narrator appears in every animated scene
@@ -284,6 +290,20 @@ FOOTAGE_HINT = ("REAL VIDEO FOOTAGE that exists on Wikimedia Commons: things tha
                 "slow motion (\"sneeze slow motion\"), people and nature. 2-4 plain words, no abstract ideas")
 
 
+def real_config(cfg: dict) -> dict:
+    """Photoreal 3D-render explainer Shorts: an AI image per scene, callout labels, top captions, fast cuts."""
+    import copy
+    cfg = copy.deepcopy(cfg)
+    cfg["visuals"]["animation_share"] = 0.0
+    cfg["upload"]["synthetic_media"] = True   # realistic AI imagery: YouTube's altered-content label
+    if cfg.get("host"):
+        cfg["host"] = {**cfg["host"], "on_screen": False}
+    cfg["formats"]["short"] = {**cfg["formats"]["short"], "style": "real", "crossfade": 0.12,
+                               "burn_captions": True, "caption_words": 3}
+    cfg["formats"]["long"] = {**cfg["formats"]["long"], "style": "real", "crossfade": 0.25}
+    return cfg
+
+
 def footage_config(cfg: dict) -> dict:
     """Real-footage Shorts: no cartoon, no on-screen host (his voice still narrates), clips searched per scene."""
     import copy
@@ -311,8 +331,8 @@ def main(argv=None) -> int:
     ap.add_argument("--no-series", action="store_true", help="make a normal video, not the next series episode")
     ap.add_argument("--upload-only", metavar="DIR",
                     help="upload videos that were already made (an out/<date-topic> folder) and stop")
-    ap.add_argument("--style", choices=["default", "footage"], default="default",
-                    help="footage = Shorts made of real, free-licensed video clips instead of animation")
+    ap.add_argument("--style", choices=["default", "footage", "real"], default="default",
+                    help="footage = real free-licensed video clips; real = photoreal AI 3D-render images with labels")
     ap.add_argument("--tts", choices=["kokoro", "edge", "piper", "espeak"], help="override tts.engine")
     ap.add_argument("--out", default=str(ROOT / "out"))
     ap.add_argument("--config", default=None)
@@ -326,6 +346,8 @@ def main(argv=None) -> int:
         return upload_folder(Path(a.upload_only), cfg)
     if a.style == "footage":
         cfg = footage_config(cfg)
+    elif a.style == "real":
+        cfg = real_config(cfg)
     if a.offline:
         cfg = _OfflineCfg(cfg)
     fmt = a.format

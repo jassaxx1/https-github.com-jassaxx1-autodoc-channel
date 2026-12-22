@@ -336,3 +336,66 @@ def frame_image(src: Path, dst: Path, size: tuple[int, int], margin: float = 1.2
     fg = ImageOps.contain(img, (int(w * 0.92), int(h * 0.92)), Image.LANCZOS)
     bg.paste(fg, ((w - fg.width) // 2, (h - fg.height) // 2))
     bg.save(dst, quality=94)
+
+
+REAL_STYLE = ("photorealistic 3D render, cinematic product-shot lighting, dark moody background, shallow depth "
+              "of field, high detail, vertical composition, no text, no watermark")
+
+
+class AIImageFinder(ImageFinder):
+    """'real' look: a photoreal 3D-render image generated for each scene (free Pollinations FLUX endpoint),
+    falling back to a licensed Wikimedia/Openverse photo if generation fails."""
+    URL = "https://image.pollinations.ai/prompt/{prompt}"
+
+    def __init__(self, cfg: dict, workdir: Path, size: tuple[int, int]):
+        super().__init__(cfg, workdir)
+        self.size = size
+        self.n = 0
+        self.gen_fail = 0
+
+    def generate(self, desc: str, seed: int) -> Visual | None:
+        if not desc or self.gen_fail >= 3:
+            return None
+        from urllib.parse import quote
+        w, h = (768, 1344) if self.size[1] > self.size[0] else (1344, 768)
+        url = self.URL.format(prompt=quote(f"{desc}. {REAL_STYLE}"))
+        for attempt in range(2):
+            try:
+                r = self.session.get(url, params={"width": w, "height": h, "seed": seed, "nologo": "true",
+                                                  "model": "flux"}, timeout=120)
+                if r.ok and r.headers.get("content-type", "").startswith("image") and len(r.content) > 20000:
+                    self.n += 1
+                    dst = self.dir / f"gen_{self.n:03d}.jpg"
+                    Image.open(io.BytesIO(r.content)).convert("RGB").save(dst, quality=94)
+                    self.gen_fail = 0
+                    return Visual(dst, desc[:60], "AI-generated", "generated", "")
+                log.info("Image generation answered %s; retrying", r.status_code)
+            except Exception as e:  # noqa: BLE001
+                log.info("Image generation failed (%s)", str(e)[:120])
+            time.sleep(4 * (attempt + 1))
+        self.gen_fail += 1
+        return None
+
+
+def callout(path: Path, label: str, seed: int = 0) -> None:
+    """Draw a small anatomy-style label on an image: a dot on the subject, a thin line, the word."""
+    if not label:
+        return
+    img = Image.open(path).convert("RGB")
+    d = ImageDraw.Draw(img)
+    w, h = img.size
+    left = seed % 2 == 0
+    dot = (int(w * (0.44 if left else 0.56)), int(h * (0.52 + 0.04 * (seed % 3))))
+    font = ImageFont.truetype(find_font(), max(18, int(w * 0.032)))
+    tw = d.textlength(label, font=font)
+    ty = dot[1] - int(h * 0.09)
+    tx = int(w * 0.10) if left else int(w * 0.90 - tw)
+    end = (int(tx + tw + w * 0.015), ty + font.size // 2 + 2) if left else (int(tx - w * 0.015), ty + font.size // 2 + 2)
+    lw = max(2, w // 500)
+    d.line([dot, end], fill=(235, 235, 235), width=lw)
+    d.line([end, (tx + (tw if left else 0), end[1])], fill=(235, 235, 235), width=lw)
+    r = max(4, w // 180)
+    d.ellipse([dot[0] - r, dot[1] - r, dot[0] + r, dot[1] + r], fill=(255, 255, 255))
+    d.text((tx + 2, ty + 2), label, font=font, fill=(0, 0, 0))
+    d.text((tx, ty), label, font=font, fill=(245, 245, 245))
+    img.save(path, quality=94)

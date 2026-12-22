@@ -17,6 +17,8 @@ class Scene:
     fallback_query: str = ""
     visual: dict | None = None      # 2D animation spec (see anim.py); None = use an image
     chapter: str = ""               # long videos: a YouTube chapter starts at this scene
+    image: str = ""                 # "real" look: what the AI image shows (photoreal 3D render)
+    label: str = ""                 # "real" look: a small on-screen callout ("dark spots")
 
 
 @dataclass
@@ -38,7 +40,7 @@ class Script:
 
 
 def from_dict(d: dict) -> Script:
-    scenes = [Scene(**{k: v for k, v in sc.items() if k in ("narration", "visual_query", "fallback_query", "chapter")},
+    scenes = [Scene(**{k: v for k, v in sc.items() if k in ("narration", "visual_query", "fallback_query", "chapter", "image", "label")},
                     visual=anim.validate(sc.get("visual")))
               for sc in d["scenes"]]
     return Script(kind=d["kind"], title=d["title"], description=d.get("description", ""), tags=d.get("tags", []),
@@ -95,6 +97,15 @@ Animation types ("visual" objects):
 - {{"type":"compare","title":"...","left":{{"title":"Myth","text":"..."}},"right":{{"title":"Fact","text":"..."}}}}
 - {{"type":"list","title":"...","items":["2-4 short takeaways"]}}
 Vary the types; never use the same type twice in a row."""
+
+REAL_GUIDE = """
+LOOK: photoreal 3D-render explainer (dark, moody studio, cinematic close-ups of hands, food, skin, organs).
+For EVERY scene add:
+- "image": one vivid image description, 15-35 words: the exact subject and action, close-up, what is in frame
+  (e.g. "a hand dropping one clove into an open palm, dark wooden table, warm rim light"). Show the thing the
+  sentence talks about. Real people only as hands, arms, skin or silhouettes; no faces, no text or logos.
+- "label": 1-3 lowercase words naming the key thing in the image (e.g. "eugenol", "dark spots"), or "".
+Do NOT add "visual" objects (no cartoon animations). Scenes are short: 4-9 words each, so the cuts are fast."""
 
 LONG_PROMPT = """Write a {words}-word narrated script (about {minutes:.1f} minutes) about: {title}
 No greeting, no channel intro, no "in this video".
@@ -224,7 +235,8 @@ def _persona(cfg: dict, research: Research) -> str:
 def _to_script(kind: str, data: dict) -> Script:
     scenes = [Scene(narration=s["narration"].strip(), visual_query=s.get("visual_query", "").strip(),
                     fallback_query=s.get("fallback_query", "").strip(), visual=anim.validate(s.get("visual")),
-                    chapter=str(s.get("chapter") or "").strip()[:40])
+                    chapter=str(s.get("chapter") or "").strip()[:40],
+                    image=str(s.get("image") or "").strip()[:400], label=str(s.get("label") or "").strip()[:24])
               for s in data.get("scenes", []) if s.get("narration", "").strip()]
     if not scenes:
         raise ValueError("LLM returned no scenes")
@@ -255,6 +267,8 @@ def write(llm: LLM, cfg: dict, research: Research, kind: str, teaser: bool = Fal
                                      visual_hint=hint, animation_guide=_anim_guide(cfg),
                                      source_title=", ".join(research.articles) or research.title, source=research.text)
     persona = _persona(cfg, research)
+    if fmt.get("style") == "real":
+        persona += REAL_GUIDE
     if kind == "short" and fmt.get("style") == "cozy":
         from . import closeups as CU, cozy as Z
         persona += COZY_GUIDE.format(settings="|".join(Z.SETTINGS), poses="|".join(Z.POSES), exprs="|".join(Z.EXPRS),

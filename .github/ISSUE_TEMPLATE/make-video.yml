@@ -19,7 +19,7 @@ body:
     id: look
     attributes:
       label: Look
-      options: ["Cozy animation", "Real footage"]
+      options: ["Cozy animation", "Realistic 3D", "Real footage"]
   - type: dropdown
     id: ready
     attributes:

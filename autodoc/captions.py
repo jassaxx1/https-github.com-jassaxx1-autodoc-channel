@@ -78,6 +78,8 @@ def write_ass(cues, path: Path, size: tuple[int, int], vertical: bool, style: st
         fs, outline, margin_v, upper = int(h * 0.066), 11, int(h * 0.29), True
         if style == "cozy":   # keep the scene clear: smaller, low, above the app buttons
             fs, outline, margin_v = int(h * 0.05), 9, int(h * 0.17)
+        if style == "real":   # clean top captions, normal case, the key word in a blue box
+            fs, outline, margin_v, upper = int(h * 0.046), 4, int(h * 0.075), False
     else:          # classic subtitle
         fs, outline, margin_v, upper = int(h * 0.046), 3, int(h * 0.06), False
     header = f"""[Script Info]
@@ -89,7 +91,7 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,{family},{fs},&H00FFFFFF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,{outline},2,2,{int(w * 0.08)},{int(w * 0.08)},{margin_v},1
+Style: Default,{family},{fs},&H00FFFFFF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,{outline},2,{8 if style == "real" else 2},{int(w * 0.08)},{int(w * 0.08)},{margin_v},1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -97,7 +99,13 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     events = []
     for n, (a, b, text) in enumerate(cues):
         t = text.replace("{", "(").replace("}", ")")
-        if upper:   # Shorts: shouty caps that pop in, the key word in yellow
+        if style == "real" and vertical:
+            words = t.split()
+            k = _key_word([x.upper() for x in words])
+            if k is not None:
+                words[k] = r"{\3c&HA0501E&\bord16}" + words[k] + r"{\3c&H000000&\bord%d}" % outline
+            t = r"{\fad(60,0)}" + " ".join(words)
+        elif upper:   # Shorts: shouty caps that pop in, the key word in yellow
             words = t.upper().split()
             k = _key_word(words)
             if k is not None:
