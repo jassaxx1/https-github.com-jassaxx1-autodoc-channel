@@ -375,3 +375,12 @@ def test_stats_summary_ranks_public_videos():
     best, worst = stats.summary({"videos": vids}, n=2)
     assert best[0].startswith("t5") and worst[0].startswith("t0") and not any("private" in b for b in best)
     assert "t5" in stats.report({"videos": vids})
+
+
+def test_chapters_follow_youtube_rules():
+    from autodoc.script import Scene, chapters
+    sc = lambda c="": Scene(narration="x", visual_query="", chapter=c)
+    scenes = [sc("Start"), sc(), sc("Middle"), sc("Close call"), sc("End")]
+    out = chapters(scenes, [0.4, 8, 30, 35, 70])
+    assert out.splitlines() == ["0:00 Start", "0:30 Middle", "1:10 End"]   # 35 s is too close to 30 s
+    assert chapters(scenes[:3], [0, 8, 30]) == ""                            # fewer than 3 chapters

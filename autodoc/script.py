@@ -16,6 +16,7 @@ class Scene:
     visual_query: str
     fallback_query: str = ""
     visual: dict | None = None      # 2D animation spec (see anim.py); None = use an image
+    chapter: str = ""               # long videos: a YouTube chapter starts at this scene
 
 
 @dataclass
@@ -37,7 +38,7 @@ class Script:
 
 
 def from_dict(d: dict) -> Script:
-    scenes = [Scene(**{k: v for k, v in sc.items() if k in ("narration", "visual_query", "fallback_query")},
+    scenes = [Scene(**{k: v for k, v in sc.items() if k in ("narration", "visual_query", "fallback_query", "chapter")},
                     visual=anim.validate(sc.get("visual")))
               for sc in d["scenes"]]
     return Script(kind=d["kind"], title=d["title"], description=d.get("description", ""), tags=d.get("tags", []),
@@ -102,6 +103,8 @@ Structure:
 {structure}
 
 Split the narration into {scenes} scenes of 1-3 sentences (25-45 words each).
+Give 4-7 scenes a "chapter" (2-5 words) where a new part of the story starts; the FIRST scene must have one.
+These become the video's chapters, so make them intriguing (e.g. "The first shiver", "Point of no return").
 {animation_guide}
 For EVERY scene (also animated ones, as a backup) give "visual_query": 2-5 words to search Wikimedia Commons
 for {visual_hint}. Use concrete nouns that an image would be titled with. Also give "fallback_query": a broader query.
@@ -111,7 +114,7 @@ JSON shape:
   "description": "2-3 sentence YouTube description, no hashtags",
   "tags": ["8-12 search tags"],
   "thumbnail_text": "2-4 punchy words",
-  "scenes": [{{"narration": "...", "visual_query": "...", "fallback_query": "...", "visual": {{...optional animation...}}}}]}}
+  "scenes": [{{"narration": "...", "chapter": "optional", "visual_query": "...", "fallback_query": "...", "visual": {{...optional animation...}}}}]}}
 
 SOURCE ({source_title}):
 {source}"""
@@ -220,7 +223,8 @@ def _persona(cfg: dict, research: Research) -> str:
 
 def _to_script(kind: str, data: dict) -> Script:
     scenes = [Scene(narration=s["narration"].strip(), visual_query=s.get("visual_query", "").strip(),
-                    fallback_query=s.get("fallback_query", "").strip(), visual=anim.validate(s.get("visual")))
+                    fallback_query=s.get("fallback_query", "").strip(), visual=anim.validate(s.get("visual")),
+                    chapter=str(s.get("chapter") or "").strip()[:40])
               for s in data.get("scenes", []) if s.get("narration", "").strip()]
     if not scenes:
         raise ValueError("LLM returned no scenes")
@@ -335,3 +339,18 @@ def offline_script(cfg: dict, research: Research, kind: str) -> Script:
     title = "OFFLINE TEST - " + research.title + (" #Shorts" if kind == "short" else "")
     return Script(kind=kind, title=title, description=f"Offline pipeline test about {research.title}.",
                   tags=[research.title, "health", "test"], thumbnail_text=research.title, scenes=scenes)
+
+
+def chapters(scenes: list[Scene], starts: list[float], min_gap: float = 10.0) -> str:
+    """YouTube chapter lines ("0:00 The first shiver"). Empty unless YouTube's rules are met:
+    first at 0:00, at least 3 chapters, each at least 10 seconds long."""
+    marks = []
+    for sc, st in zip(scenes, starts):
+        if sc.chapter and (not marks or st - marks[-1][0] >= min_gap):
+            marks.append((st, sc.chapter))
+    if not marks:
+        return ""
+    marks[0] = (0.0, marks[0][1])
+    if len(marks) < 3:
+        return ""
+    return "\n".join(f"{int(t // 60)}:{int(t % 60):02d} {name}" for t, name in marks)

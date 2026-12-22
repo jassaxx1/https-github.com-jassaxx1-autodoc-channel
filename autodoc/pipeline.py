@@ -227,6 +227,10 @@ def produce(cfg: dict, script: scripting.Script, res: research.Research, workdir
     thumbnail.make(bg, script.thumbnail_text or res.title, thumb)
     credits = sorted({v.credit() for v in visuals if v and v.credit()})
     desc = script.description.strip() + "\n\n"
+    if kind == "long":
+        chap = scripting.chapters(scenes, starts)
+        if chap:
+            desc += "Chapters:\n" + chap + "\n\n"
     desc += "Sources:\n" + "\n".join(f"• {s}" for s in res.sources) + "\n\n"
     if credits:
         desc += "Images (free licences, used with thanks):\n" + "\n".join(f"• {c}" for c in credits) + "\n\n"

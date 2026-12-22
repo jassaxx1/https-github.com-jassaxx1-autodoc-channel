@@ -1,0 +1,42 @@
+name: Channel tools
+
+# Audit the channel, draft (or post) comment replies, or read real retention numbers.
+# The result appears on the run page. Used by the /yt-audit, /yt-comment and /yt-retention skills.
+on:
+  workflow_dispatch:
+    inputs:
+      tool:
+        description: "What to run"
+        type: choice
+        options: [audit, comments, retention]
+        default: audit
+      post:
+        description: "comments: actually post the replies (otherwise drafts only)"
+        type: boolean
+        default: false
+  schedule:
+    - cron: "17 9 * * 1"   # every Monday: weekly audit
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Run
+        shell: bash
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY || secrets.GEMINI }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          TOOL: ${{ inputs.tool || 'audit' }}
+          POST: ${{ inputs.post && '--post' || '' }}
+        run: python -m autodoc.channel "$TOOL" $POST | tee -a "$GITHUB_STEP_SUMMARY"
