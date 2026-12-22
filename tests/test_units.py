@@ -398,3 +398,7 @@ def test_real_config_and_callout(tmp_path):
     Image.new("RGB", (1296, 2304), (20, 20, 20)).save(p)
     callout(p, "eugenol", 1)
     assert Image.open(p).getbbox() is not None
+    png = tmp_path / "l.png"
+    callout(png, "honey", 2, size=(1080, 1920))
+    im = Image.open(png)
+    assert im.mode == "RGBA" and im.getchannel("A").getbbox() is not None

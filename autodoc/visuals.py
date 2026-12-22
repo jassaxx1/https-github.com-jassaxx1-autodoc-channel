@@ -433,11 +433,12 @@ class AIImageFinder(ImageFinder):
         return r.content
 
 
-def callout(path: Path, label: str, seed: int = 0) -> None:
-    """Draw a small anatomy-style label on an image: a dot on the subject, a thin line, the word."""
+def callout(path: Path, label: str, seed: int = 0, size: tuple[int, int] | None = None) -> None:
+    """Draw a small anatomy-style label on an image: a dot on the subject, a thin line, the word.
+    With size, path is created as a transparent PNG overlay (for video clips)."""
     if not label:
         return
-    img = Image.open(path).convert("RGB")
+    img = Image.new("RGBA", size, (0, 0, 0, 0)) if size else Image.open(path).convert("RGB")
     d = ImageDraw.Draw(img)
     w, h = img.size
     left = seed % 2 == 0
@@ -454,4 +455,16 @@ def callout(path: Path, label: str, seed: int = 0) -> None:
     d.ellipse([dot[0] - r, dot[1] - r, dot[0] + r, dot[1] + r], fill=(255, 255, 255))
     d.text((tx + 2, ty + 2), label, font=font, fill=(0, 0, 0))
     d.text((tx, ty), label, font=font, fill=(245, 245, 245))
-    img.save(path, quality=94)
+    if size:
+        img.save(path)
+    else:
+        img.save(path, quality=94)
+
+
+def overlay_png(clip: Path, png: Path) -> None:
+    """Burn a transparent PNG (e.g. a callout) onto a silent clip, in place."""
+    tmp = clip.with_suffix(".lab.mp4")
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(clip), "-i", str(png), "-filter_complex",
+                    "overlay=0:0,format=yuv420p", "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "19",
+                    str(tmp)], check=True)
+    tmp.replace(clip)

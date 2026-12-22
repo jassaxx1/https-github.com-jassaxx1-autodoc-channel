@@ -78,3 +78,14 @@ python -m autodoc --topic "Halifax Explosion" --script long_script.json --no-upl
 ```
 
 Output goes to `out/<date>-<topic>/`: `long.mp4`, `short.mp4`, thumbnails, `.srt` captions, the scripts and `REVIEW.md`.
+
+## Realistic 3D look with real motion (optional, free)
+
+The "real" look (`--style real`, or Look = Realistic 3D) makes a photoreal image and a short AI video clip for
+every scene on Kaggle's free GPUs (RealVisXL + Wan 2.2, about 1-1.5 h of GPU per Short; Kaggle gives ~30 h a week).
+
+1. Make a free account at kaggle.com and verify your phone number (Settings), so notebooks may use GPU + internet.
+2. Kaggle → Settings → API → **Create New Token**.
+3. Add GitHub secrets `KAGGLE_USERNAME` (your Kaggle username) and `KAGGLE_API_TOKEN` (the token).
+
+Without them the "real" look falls back to generated or licensed still images.

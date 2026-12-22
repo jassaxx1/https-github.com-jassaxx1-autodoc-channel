@@ -19,6 +19,7 @@ class Scene:
     chapter: str = ""               # long videos: a YouTube chapter starts at this scene
     image: str = ""                 # "real" look: what the AI image shows (photoreal 3D render)
     label: str = ""                 # "real" look: a small on-screen callout ("dark spots")
+    motion: str = ""                # "real" look: what moves in the AI video clip
 
 
 @dataclass
@@ -40,7 +41,7 @@ class Script:
 
 
 def from_dict(d: dict) -> Script:
-    scenes = [Scene(**{k: v for k, v in sc.items() if k in ("narration", "visual_query", "fallback_query", "chapter", "image", "label")},
+    scenes = [Scene(**{k: v for k, v in sc.items() if k in ("narration", "visual_query", "fallback_query", "chapter", "image", "label", "motion")},
                     visual=anim.validate(sc.get("visual")))
               for sc in d["scenes"]]
     return Script(kind=d["kind"], title=d["title"], description=d.get("description", ""), tags=d.get("tags", []),
@@ -105,6 +106,8 @@ For EVERY scene add:
   (e.g. "a hand dropping one clove into an open palm, dark wooden table, warm rim light"). Show the thing the
   sentence talks about. Real people only as hands, arms, skin or silhouettes; no faces, no text or logos.
 - "label": 1-3 lowercase words naming the key thing in the image (e.g. "eugenol", "dark spots"), or "".
+- "motion": 5-12 words, the ONE gentle movement in that shot for an AI video model (e.g. "honey slowly drips
+  from the spoon", "the finger presses the wrist", "steam rises from the cup").
 Do NOT add "visual" objects (no cartoon animations). Scenes are short: 4-9 words each, so the cuts are fast."""
 
 LONG_PROMPT = """Write a {words}-word narrated script (about {minutes:.1f} minutes) about: {title}
@@ -236,7 +239,8 @@ def _to_script(kind: str, data: dict) -> Script:
     scenes = [Scene(narration=s["narration"].strip(), visual_query=s.get("visual_query", "").strip(),
                     fallback_query=s.get("fallback_query", "").strip(), visual=anim.validate(s.get("visual")),
                     chapter=str(s.get("chapter") or "").strip()[:40],
-                    image=str(s.get("image") or "").strip()[:400], label=str(s.get("label") or "").strip()[:24])
+                    image=str(s.get("image") or "").strip()[:400], label=str(s.get("label") or "").strip()[:24],
+                    motion=str(s.get("motion") or "").strip()[:200])
               for s in data.get("scenes", []) if s.get("narration", "").strip()]
     if not scenes:
         raise ValueError("LLM returned no scenes")

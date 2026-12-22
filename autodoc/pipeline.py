@@ -16,7 +16,7 @@ from . import anim, stats, audio, captions, render, research, script as scriptin
 from .llm import LLM
 from .tts import Narrator
 from .util import ROOT, duration, load_config, log, run, slugify, write_json
-from .visuals import AIImageFinder, ClipFinder, ImageFinder, callout, frame_image, title_card
+from .visuals import AIImageFinder, ClipFinder, ImageFinder, Visual, callout, frame_image, overlay_png, prepare_clip, title_card
 
 TAIL = 1.5  # seconds of music after the last line
 
@@ -142,7 +142,29 @@ def produce(cfg: dict, script: scripting.Script, res: research.Research, workdir
         return ((footage and finder.find_clip(qs))
                 or (real and finder.generate(sc.image or sc.narration, seed=abs(hash(res.title)) % 9999 + i))
                 or finder.find(qs))
-    found = [None if specs[i] else (look(i, sc) if finder else None) for i, sc in enumerate(scenes)]
+    made = {}
+    if real and finder:   # free Kaggle GPUs: a photoreal image and a moving AI clip per scene
+        from . import kaggle_video
+        made = kaggle_video.make(scenes, work)
+
+    def from_kaggle(i):
+        m = made.get(i)
+        if not m:
+            return None
+        v = Visual(path=m["key"], title="AI-generated", author="", license="generated", source_url="")
+        if m["clip"]:
+            dst = work / f"kclip_{i:03d}.mp4"
+            try:
+                prepare_clip(m["clip"], dst, size, fmt["fps"], duration(m["clip"]))
+                if scenes[i].label:
+                    png = work / f"label_{i:03d}.png"
+                    callout(png, scenes[i].label, i, size=size)
+                    overlay_png(dst, png)
+                v.clip = dst
+            except Exception as e:  # noqa: BLE001
+                log.warning("Clip %d unusable: %s", i, e)
+        return v
+    found = [None if specs[i] else (from_kaggle(i) or (look(i, sc) if finder else None)) for i, sc in enumerate(scenes)]
     image_idx = [i for i, sp in enumerate(specs) if not sp]
     if finder and image_idx and not any(found):
         found[image_idx[0]] = finder.find(res.articles or [res.title])
