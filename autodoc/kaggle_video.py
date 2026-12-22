@@ -34,7 +34,12 @@ def make(scenes, workdir: Path, max_clips: int = 18, max_minutes: int = 200) -> 
         return {}
     user = os.environ["KAGGLE_USERNAME"]
     n = len(scenes)
-    clip_idx = set(range(n)) if n <= max_clips else {round(i * (n - 1) / (max_clips - 1)) for i in range(max_clips)}
+    if max_clips <= 0:
+        clip_idx = set()   # sharp still renders only (about 15 minutes instead of 2 hours)
+    elif n <= max_clips or max_clips == 1:
+        clip_idx = set(range(min(n, max_clips)))
+    else:
+        clip_idx = {round(i * (n - 1) / (max_clips - 1)) for i in range(max_clips)}
     shots = [{"id": f"s{i:02d}", "image": sc.image or sc.narration, "motion": getattr(sc, "motion", ""),
               "clip": i in clip_idx} for i, sc in enumerate(scenes)]
     out = workdir / "kaggle"
@@ -44,7 +49,7 @@ def make(scenes, workdir: Path, max_clips: int = 18, max_minutes: int = 200) -> 
         with tempfile.TemporaryDirectory() as td:
             sj = Path(td) / "shots.json"
             sj.write_text(json.dumps({"shots": shots}), encoding="utf-8")
-            log.info("Kaggle: making %d images and %d video clips (this takes about an hour)", n, len(clip_idx))
+            log.info("Kaggle: making %d images and %d video clips", n, len(clip_idx))
             kr.push(user, SLUG, str(JOB), "MEBODYO real3d", str(sj))
         st = kr.wait(user, SLUG, max_minutes)
         log.info("Kaggle job ended: %s", st)
