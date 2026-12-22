@@ -168,11 +168,30 @@ def retention(cfg: dict, days: int = 28) -> str:
     return "\n".join(out) + "\n"
 
 
+def imagetest(cfg: dict) -> str:
+    """Try every image generator once and report which ones work (for the 'real' look)."""
+    import tempfile
+    from pathlib import Path
+    from .visuals import AIImageFinder
+    out = ["# Image generators", ""]
+    f = AIImageFinder(cfg, Path(tempfile.mkdtemp()), (1080, 1920))
+    for name in list(f.backends):
+        try:
+            data = getattr(f, "_gen_" + name)("a hand holding one clove above a wooden table, dark studio", 768, 1344, 1)
+            out.append(f"- **{name}**: works ({len(data) // 1024} KB image)")
+        except Exception as e:  # noqa: BLE001
+            out.append(f"- **{name}**: fails ({str(e)[:200]})")
+    return "\n".join(out) + "\n"
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="autodoc.channel")
-    ap.add_argument("tool", choices=["audit", "comments", "retention"])
+    ap.add_argument("tool", choices=["audit", "comments", "retention", "imagetest"])
     ap.add_argument("--post", action="store_true", help="comments: publish the replies (default: drafts only)")
     a = ap.parse_args(argv)
+    if a.tool == "imagetest":
+        print(imagetest(load_config()))
+        return 0
     if not upload.configured():
         print("YouTube secrets are missing (YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN).")
         return 2

@@ -356,25 +356,81 @@ class AIImageFinder(ImageFinder):
     def generate(self, desc: str, seed: int) -> Visual | None:
         if not desc or self.gen_fail >= 3:
             return None
-        from urllib.parse import quote
         w, h = (768, 1344) if self.size[1] > self.size[0] else (1344, 768)
-        url = self.URL.format(prompt=quote(f"{desc}. {REAL_STYLE}"))
-        for attempt in range(2):
+        prompt = f"{desc}. {REAL_STYLE}"
+        for name in list(self.backends):
             try:
-                r = self.session.get(url, params={"width": w, "height": h, "seed": seed, "nologo": "true",
-                                                  "model": "flux"}, timeout=120)
-                if r.ok and r.headers.get("content-type", "").startswith("image") and len(r.content) > 20000:
-                    self.n += 1
-                    dst = self.dir / f"gen_{self.n:03d}.jpg"
-                    Image.open(io.BytesIO(r.content)).convert("RGB").save(dst, quality=94)
-                    self.gen_fail = 0
-                    return Visual(dst, desc[:60], "AI-generated", "generated", "")
-                log.info("Image generation answered %s; retrying", r.status_code)
+                data = getattr(self, "_gen_" + name)(prompt, w, h, seed)
             except Exception as e:  # noqa: BLE001
-                log.info("Image generation failed (%s)", str(e)[:120])
-            time.sleep(4 * (attempt + 1))
+                data, err = None, str(e)[:160]
+            else:
+                err = "no image"
+            if data and len(data) > 20000:
+                self.n += 1
+                dst = self.dir / f"gen_{self.n:03d}.jpg"
+                img = Image.open(io.BytesIO(data)).convert("RGB")
+                ImageOps.fit(img, (w, h), Image.LANCZOS).save(dst, quality=94)
+                self.gen_fail = 0
+                if self.backends[0] != name:   # remember what works
+                    self.backends.remove(name)
+                    self.backends.insert(0, name)
+                return Visual(dst, desc[:60], "AI-generated", "generated", "")
+            log.info("Image generation with %s failed: %s", name, err)
+            if name != self.backends[-1]:
+                continue
         self.gen_fail += 1
         return None
+
+    @property
+    def backends(self) -> list[str]:
+        if not hasattr(self, "_backends"):
+            import os
+            b = []
+            if os.environ.get("CF_ACCOUNT_ID") and os.environ.get("CF_API_TOKEN"):
+                b.append("cloudflare")
+            if os.environ.get("GEMINI_API_KEY"):
+                b.append("gemini")
+            b.append("pollinations")
+            self._backends = b
+        return self._backends
+
+    def _gen_cloudflare(self, prompt, w, h, seed):   # free tier: ~10,000 "neurons" a day
+        import base64
+        import os
+        r = self.session.post(f"https://api.cloudflare.com/client/v4/accounts/{os.environ['CF_ACCOUNT_ID']}"
+                              "/ai/run/@cf/black-forest-labs/flux-1-schnell",
+                              headers={"Authorization": f"Bearer {os.environ['CF_API_TOKEN']}"},
+                              json={"prompt": prompt + ", vertical 9:16 portrait" if h > w else prompt, "steps": 6,
+                                    "seed": seed}, timeout=120)
+        r.raise_for_status()
+        return base64.b64decode(r.json()["result"]["image"])
+
+    def _gen_gemini(self, prompt, w, h, seed):
+        import base64
+        import os
+        last = ""
+        for model in getattr(self, "_gem_models", ["gemini-2.5-flash-image", "gemini-2.0-flash-preview-image-generation",
+                                                    "gemini-2.0-flash-exp-image-generation"]):
+            r = self.session.post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                                  params={"key": os.environ["GEMINI_API_KEY"]}, timeout=120, json={
+                                      "contents": [{"parts": [{"text": "Generate an image (" + ("vertical 9:16" if h > w else
+                                                    "16:9") + "): " + prompt}]}],
+                                      "generationConfig": {"responseModalities": ["TEXT", "IMAGE"]}})
+            if r.ok:
+                for part in r.json().get("candidates", [{}])[0].get("content", {}).get("parts", []):
+                    if "inlineData" in part:
+                        self._gem_models = [model]
+                        return base64.b64decode(part["inlineData"]["data"])
+            last = f"{model}: {r.status_code} {r.text[:120]}"
+        raise RuntimeError(last)
+
+    def _gen_pollinations(self, prompt, w, h, seed):
+        from urllib.parse import quote
+        r = self.session.get(self.URL.format(prompt=quote(prompt)), timeout=120,
+                             params={"width": w, "height": h, "seed": seed, "nologo": "true"})
+        if not (r.ok and r.headers.get("content-type", "").startswith("image")):
+            raise RuntimeError(f"HTTP {r.status_code}")
+        return r.content
 
 
 def callout(path: Path, label: str, seed: int = 0) -> None:

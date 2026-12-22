@@ -8,7 +8,7 @@ on:
       tool:
         description: "What to run"
         type: choice
-        options: [audit, comments, retention]
+        options: [audit, comments, retention, imagetest]
         default: audit
       post:
         description: "comments: actually post the replies (otherwise drafts only)"
@@ -28,12 +28,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install requests pyyaml google-api-python-client google-auth
+      - run: pip install requests pyyaml pillow google-api-python-client google-auth
       - name: Run
         shell: bash
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY || secrets.GEMINI }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
