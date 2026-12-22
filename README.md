@@ -1,5 +1,7 @@
 # Automated health-explainer channel (free tools only)
 
+> **Uses YouTube API Services.** By using this tool you agree to the [YouTube Terms of Service](https://www.youtube.com/t/terms). [Privacy Policy](PRIVACY.md) · [Terms of Service](TERMS.md) · [Google Privacy Policy](https://policies.google.com/privacy)
+
 A GitHub Actions bot that researches, writes, fact-checks, narrates, edits and uploads health and human-body explainers ("What happens in your body after you eat sugar?"): **long videos under 10 minutes** plus **YouTube Shorts**, at **$0 a month**.
 
 ```
