@@ -48,14 +48,14 @@ channels are content farms. [AIR Media-Tech](https://air.io/en/audience-growth/w
 
 **Health-specific signals:** Hantavirus was a top-10 US trending search; PAHO issued a new alert on 11 Dec 2026
 (Bariloche cluster, 60 confirmed cases in Chile); the May cruise-ship outbreak was declared over on 2 July.
-Dry January remains the biggest January health behaviour (32% of UK adults; 21% of US adults planned).
+Dry January remains the biggest January health behaviour (see coverage linked below).
 A 3D-render "6 beauty hacks" Reel we were sent had 87k likes. Our own channel: a timely body Short
 (NYE alcohol) got 1,327 views, 10× our other videos.
 [PAHO alert](https://www.paho.org/sites/default/files/2026/12/2026-12-11-phe-epidemiological-alert-hantavirus.pdf),
 [ECDC](https://www.ecdc.europa.eu/en/infectious-disease-topics/hantavirus-infection/surveillance-and-updates/andes-hantavirus-outbreak),
 [CDC](https://www.cdc.gov/hantavirus/situation-summary/),
 [Foodnavigator](https://www.foodnavigator.com/Article/2026/01/02/january-food-abstinence-trends-2026/),
-[Advisory Board](https://www.advisory.com/daily-briefing/2026/01/08/dry-january)
+[ConsumerAffairs](https://www.consumeraffairs.com/news/why-americans-are-rethinking-dry-january-011626.html)
 
 **Gaps in the evidence (honest):** no free source gives channel-level Shorts data for small health or
 micro-drama channels, TikTok trend lists are third-party and stale within days, and Reddit has no 2026
@@ -115,9 +115,8 @@ channel. If you still want a separate channel, the best-scoring separate niche i
   max, one word in yellow, for hack checks a verdict stamp (WORKS / HALF TRUE / MYTH).
 - **Formats:** Hack Check (Short, honest verdict) · Inside the Moment (micro-drama Short series, 3D) · 30 Days
   of What Happens If (morning series) · survival films (~5 min, Wed/Sun, chapters).
-- **Differentiation vs competitors** (large body-science channels are mostly long-form, e.g. Human Body,
-  283k subs, median 14:56): we own the Shorts-first, sourced, verdict-giving, story-driven slot.
-  [Human Body stats](https://vidiq.com/youtube-stats/channel/@human-bodygg/videos/)
+- **Differentiation (judgement, not measured):** most body-science channels lean long-form; we take the
+  Shorts-first, sourced, verdict-giving, story-driven slot.
 
 ## 5. First 10 topics (demand evidence in brackets)
 1. What Is Hantavirus, and Why Is It in the News Again? [top-10 US search; PAHO alert 11 Dec]
@@ -127,7 +126,7 @@ channel. If you still want a separate channel, the best-scoring separate niche i
 5. Inside the Moment, Ep 1: Through the Ice [micro-drama reach; winter]
 6. What a 12-Hour Flight Home Does to Your Body [holiday travel peak]
 7. Does Vitamin C Really Stop a Cold? [winter cold season; hack check]
-8. What Happens to Your Muscles When You Start Going to the Gym [New Year gym spike: +19.5% workout days in Jan, Oura]
+8. What Happens to Your Muscles When You Start Going to the Gym [New Year gym spike]
 9. Why Winter Makes You Sad and Sleepy [seasonal]
 10. Apple Cider Vinegar Before Meals: Hack or Hype? [January diet hacks]
 
