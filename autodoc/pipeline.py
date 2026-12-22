@@ -143,8 +143,8 @@ def produce(cfg: dict, script: scripting.Script, res: research.Research, workdir
                 or (real and finder.generate(sc.image or sc.narration, seed=abs(hash(res.title)) % 9999 + i))
                 or finder.find(qs))
     made = {}
+    from . import kaggle_video
     if real and finder:   # free Kaggle GPUs: a photoreal image and a moving AI clip per scene
-        from . import kaggle_video
         made = kaggle_video.make(scenes, work)
 
     def from_kaggle(i):
@@ -164,7 +164,19 @@ def produce(cfg: dict, script: scripting.Script, res: research.Research, workdir
             except Exception as e:  # noqa: BLE001
                 log.warning("Clip %d unusable: %s", i, e)
         return v
-    found = [None if specs[i] else (from_kaggle(i) or (look(i, sc) if finder else None)) for i, sc in enumerate(scenes)]
+    if real and made:   # 3D look = motion only: every scene shows a moving clip, never a still image
+        found = [from_kaggle(i) for i in range(len(scenes))]
+        moving = [i for i, v in enumerate(found) if v and v.clip]
+        if not moving:
+            raise RuntimeError("Kaggle made no video clips; not making a still-image version of a 3D video")
+        for i, v in enumerate(found):
+            if not (v and v.clip):   # borrow the nearest moving clip
+                j = min(moving, key=lambda m: (abs(m - i), m))
+                found[i] = found[j]
+    elif real and finder and kaggle_video.configured():
+        raise RuntimeError("Kaggle job failed; not making a still-image version of a 3D video")
+    else:
+        found = [None if specs[i] else (from_kaggle(i) or (look(i, sc) if finder else None)) for i, sc in enumerate(scenes)]
     image_idx = [i for i, sp in enumerate(specs) if not sp]
     if finder and image_idx and not any(found):
         found[image_idx[0]] = finder.find(res.articles or [res.title])

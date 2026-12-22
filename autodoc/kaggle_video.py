@@ -28,7 +28,7 @@ def _runner():
     return mod
 
 
-def make(scenes, workdir: Path, max_clips: int = 12, max_minutes: int = 170) -> dict[int, dict]:
+def make(scenes, workdir: Path, max_clips: int = 18, max_minutes: int = 200) -> dict[int, dict]:
     """Returns {scene index: {"key": Path, "clip": Path | None}} for what Kaggle made. Never raises."""
     if not configured() or not scenes:
         return {}
