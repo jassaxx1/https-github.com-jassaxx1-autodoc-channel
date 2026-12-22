@@ -61,6 +61,7 @@ def audit(cfg: dict) -> str:
                 "stop, and title or thumbnail patterns that differ between the winners and the losers. No generic "
                 'advice, no buying views. {"recommendations": ["..."], "next_topics": ["5 video ideas"]}')
             out += ["## What to change (AI analysis of the numbers above)", ""]
+            adv = adv if isinstance(adv, dict) else {"recommendations": adv}
             out += [f"{i}. {r}" for i, r in enumerate(adv.get("recommendations", []), 1)]
             if adv.get("next_topics"):
                 out += ["", "**Next ideas:** " + "; ".join(adv["next_topics"])]
@@ -103,7 +104,8 @@ def comments(cfg: dict, post: bool = False, limit: int = 30) -> str:
         "accurately; never give personal medical advice, diagnoses or doses (suggest a doctor instead). Ask a "
         "light follow-up question where natural, to keep the conversation going. For spam, insults or links, "
         'reply "" (skip).\n' + numbered + '\n{"replies": ["reply for [0]", "reply for [1]", ...]}')
-    replies = data.get("replies", [])
+    replies = data if isinstance(data, list) else data.get("replies", [])
+    replies = [r if isinstance(r, str) else str((r or {}).get("reply", "")) for r in replies]
     out = ["# Comment replies " + ("(posted)" if post else "(drafts, nothing posted yet)"), ""]
     posted = 0
     for i, c in enumerate(todo):
