@@ -195,7 +195,7 @@ jobs:
           for v in b.get("videos", []):   # keep the newest view counts
               m = mine.get(key(v))
               if m and m.get("stats_at", "") > v.get("stats_at", ""):
-                  v.update({k: m[k] for k in ("views", "likes", "comments", "privacy", "stats_at") if k in m})
+                  v.update({k: m[k] for k in ("views", "likes", "comments", "privacy", "stats_at", "title") if k in m})
           b["videos"] = b.get("videos", []) + [v for v in a.get("videos", []) if key(v) not in seen]
           for k, v in a.items():
               if k != "videos" and k not in b:

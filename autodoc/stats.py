@@ -1,4 +1,4 @@
-"""How our uploads are doing: view/like/comment counts from the YouTube Data API (1 quota unit per 50 videos).
+"""How our uploads are doing (derived score = our own metric, not a YouTube number): view/like/comment counts from the YouTube Data API (1 quota unit per 50 videos).
 
 The numbers are saved on each video in state/published.json, so topic picking can lean towards what works.
 """
@@ -20,19 +20,23 @@ def refresh(state: dict) -> int:
         found = {}
         ids = sorted({v["youtube_id"] for v in vids})
         for i in range(0, len(ids), 50):
-            resp = yt.videos().list(part="statistics,status", id=",".join(ids[i:i + 50])).execute()
+            resp = yt.videos().list(part="snippet,statistics,status", id=",".join(ids[i:i + 50])).execute()
             for it in resp.get("items", []):
                 s = it.get("statistics", {})
                 found[it["id"]] = {"views": int(s.get("viewCount", 0)), "likes": int(s.get("likeCount", 0)),
                                    "comments": int(s.get("commentCount", 0)),
-                                   "privacy": it.get("status", {}).get("privacyStatus", "")}
+                                   "privacy": it.get("status", {}).get("privacyStatus", ""),
+                                   "title": it.get("snippet", {}).get("title", "")}
     except Exception as e:  # noqa: BLE001
         log.warning("Could not read video stats: %s", str(e)[:200])
         return 0
     today = dt.date.today().isoformat()
-    for v in vids:
+    for v in vids:   # titles are refreshed too (YouTube API policy: stored API data refreshed within 30 days)
         if v["youtube_id"] in found:
-            v.update(found[v["youtube_id"]], stats_at=today)
+            v.update({k: x for k, x in found[v["youtube_id"]].items() if x != ""}, stats_at=today)
+        elif v.get("stats_at"):   # deleted on YouTube: drop the stored API data
+            for k in ("views", "likes", "comments", "privacy", "stats_at"):
+                v.pop(k, None)
     log.info("Stats updated for %d videos", len(found))
     return len(found)
 
