@@ -183,7 +183,9 @@ def imagetest(cfg: dict) -> str:
             out.append(f"- **{name}**: fails ({str(e)[:200]})")
     from . import kaggle_video
     if not kaggle_video.configured():
-        out.append("- **kaggle**: secrets KAGGLE_USERNAME / KAGGLE_API_TOKEN not found")
+        import os
+        miss = [k for k in ("KAGGLE_USERNAME", "KAGGLE_API_TOKEN") if not os.environ.get(k)]
+        out.append("- **kaggle**: missing secret(s): " + ", ".join(miss))
     else:
         import os
         try:
