@@ -181,6 +181,18 @@ def imagetest(cfg: dict) -> str:
             out.append(f"- **{name}**: works ({len(data) // 1024} KB image)")
         except Exception as e:  # noqa: BLE001
             out.append(f"- **{name}**: fails ({str(e)[:200]})")
+    from . import kaggle_video
+    if not kaggle_video.configured():
+        out.append("- **kaggle**: secrets KAGGLE_USERNAME / KAGGLE_API_TOKEN not found")
+    else:
+        import os
+        try:
+            kr = kaggle_video._runner()
+            r = kr.call("GET", "/kernels/list?" + __import__("urllib.parse").parse.urlencode(
+                {"user": os.environ["KAGGLE_USERNAME"], "pageSize": 5}))
+            out.append(f"- **kaggle**: login works for {os.environ['KAGGLE_USERNAME']} ({len(r) if isinstance(r, list) else 0} notebooks)")
+        except BaseException as e:  # noqa: BLE001
+            out.append(f"- **kaggle**: login fails ({str(e)[:200]})")
     return "\n".join(out) + "\n"
 
 
