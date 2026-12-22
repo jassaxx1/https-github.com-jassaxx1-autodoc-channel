@@ -48,7 +48,9 @@ def series_topics(cfg: dict) -> list[str]:
 def series_next(cfg: dict, state: dict) -> tuple[int, str, str] | None:
     """(day, topic line, next day's title) of the next unmade episode, or None when the series is done."""
     eps = series_topics(cfg)
-    done = {v.get("day") for v in state["videos"] if v.get("day")}
+    from . import upload
+    posting = upload.configured()   # when uploads are on, a test that never reached YouTube doesn't count
+    done = {v.get("day") for v in state["videos"] if v.get("day") and (v.get("youtube_id") or not posting)}
     for i, line in enumerate(eps, 1):
         if i not in done:
             nxt = research.parse_topic(eps[i])[0] if i < len(eps) else ""
