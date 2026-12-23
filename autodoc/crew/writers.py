@@ -20,7 +20,7 @@ def hook(llm, s: scripting.Script, res: Research) -> str:
         "You are the hook doctor of a short-video channel. JSON only.",
         "Viewers decide in the first second. Write 3 alternative opening lines for this script (each under 12 words, "
         "spoken, concrete, no greeting, no clickbait the SOURCE does not support), then judge them against the "
-        "current scene [0]. Pick the current one if none is clearly better. The new line must flow into scene [1].\n"
+        "current scene [0]. Pick the current one if none is clearly better. The new line must flow into scene [1] without repeating its words.\n"
         '{"options": ["...", "...", "..."], "pick": "current" or the chosen line, "why": "max 12 words"}\n\n'
         f"SCRIPT:\n{_numbered(s)}\n\nSOURCE:\n{res.text[:8000]}")
     pick = " ".join(str(data.get("pick") or "").split())
