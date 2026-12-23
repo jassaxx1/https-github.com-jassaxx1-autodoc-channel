@@ -67,7 +67,7 @@ def safety(llm, s: scripting.Script, res: Research) -> str:
         "dangerous, or claims something the SOURCE does not support. Return a corrected version of similar length "
         "for each. Style is not your job. Leave good text alone.\n"
         '{"fixes": [{"where": "scene" or a field name, "index": scene number, "text": "corrected text", "reason": "..."}]}\n\n'
-        f"FIELDS:\n{listing}\n\nSCENES:\n{_numbered(s)}\n\nSOURCE:\n{res.text}")
+        f"FIELDS:\n{listing}\n\nSCENES:\n{_numbered(s)}\n\nSOURCE:\n{res.text}", key="fixes")
     n = 0
     for f in data.get("fixes") or []:
         text = " ".join(str(f.get("text") or "").split()) if isinstance(f, dict) else ""

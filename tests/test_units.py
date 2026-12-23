@@ -412,7 +412,7 @@ class FakeLLM:
     def __init__(self, **answers):
         self.answers = answers
 
-    def json(self, system, user, max_tokens=0):
+    def json(self, system, user, max_tokens=0, key=""):
         for key, a in self.answers.items():
             if key.replace("_", " ") in system + user:
                 if isinstance(a, Exception):
@@ -476,6 +476,24 @@ def test_analysts_pick_the_best_safe_new_idea(monkeypatch):
     # nobody could check safety: no trend video
     llm.answers["medical_editor"] = RuntimeError("busy")
     assert analysts.trending_topic(cfg, state, crew.Report(), llm)[0] is None
+
+
+def test_similar_topics():
+    from autodoc.crew.analysts import similar
+    assert similar("Why Ginger Settles Your Stomach", "Why Ginger Settles an Upset Stomach in Minutes | Ginger")
+    assert similar("What Food Poisoning Does to Your Gut", "Food Poisoning: The 48-Hour War Inside Your Gut")
+    assert not similar("What Happens to Your Heart During the Holidays?", "Heartburn")
+    assert not similar("What Happens Inside Your Body When You Get the Flu?", "Inside the Moment, Ep 1: Through the Ice")
+
+
+def test_helper_llm_accepts_a_bare_list(monkeypatch):
+    from autodoc import crew
+    from autodoc.llm import LLM
+    monkeypatch.setenv("GEMINI_API_KEY", "x")
+    h = crew.HelperLLM(load_config())
+    monkeypatch.setattr(LLM, "json", lambda *a, **k: [{"index": 0}])
+    assert h.json("s", "u", key="scores") == {"scores": [{"index": 0}]}
+    assert h.json("s", "u") == {"index": 0}
 
 
 def test_trend_videos_are_limited_per_week():

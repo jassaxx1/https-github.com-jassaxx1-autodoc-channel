@@ -117,7 +117,7 @@ def content(llm, meta: dict, script, res, cfg: dict, hand_checked: bool) -> tupl
             'title or caption the script does not deliver, or a script that makes no sense. Everything else is "minor".\n'
             '{"problems": [{"level": "serious|minor", "what": "max 20 words"}], "hook_score": 1-10}\n\n'
             f"TITLE: {meta['title']}\nCAPTIONS: {json.dumps(script.captions, ensure_ascii=False)}\nSCRIPT:\n"
-            + "\n".join(s.narration for s in script.scenes) + f"\n\nSOURCE:\n{res.text}")
+            + "\n".join(s.narration for s in script.scenes) + f"\n\nSOURCE:\n{res.text}", key="problems")
     except Exception as e:  # noqa: BLE001
         return bad, note, hold + [f"the final reviewer was off duty ({str(e)[:80]})"]
     for p in data.get("problems") or []:

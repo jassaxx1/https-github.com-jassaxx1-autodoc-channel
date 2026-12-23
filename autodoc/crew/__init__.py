@@ -55,7 +55,8 @@ class HelperLLM(LLM):
         super().__init__({"llm": {**cfg["llm"], "models": models, "busy_retry_waits": []}}, offline)
         self.failures = 0
 
-    def json(self, system: str, user: str, max_tokens: int = 4000) -> dict:
+    def json(self, system: str, user: str, max_tokens: int = 4000, key: str = "") -> dict:
+        """key: the list the answer should hold; small models sometimes send the bare list."""
         if self.offline:
             raise LLMError("no AI in this run")
         if self.failures >= 2:
@@ -66,6 +67,8 @@ class HelperLLM(LLM):
             self.failures += 1
             raise
         self.failures = 0
+        if isinstance(out, list):
+            out = {key: out} if key else out[0] if len(out) == 1 else out
         if not isinstance(out, dict):
             raise LLMError("unexpected answer shape")
         return out

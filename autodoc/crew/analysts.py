@@ -11,8 +11,14 @@ TEAM = "Analysts"
 MIN_SOURCE_CHARS = 3500
 
 
+FILLER = set("a an and are at do for in is it its of on or the to why how can when what with your you day days "
+             "inside during science body bodies happens happen really does doesn it's one only from after before "
+             "every all makes make made that this get gets getting eat eating drink drinking stop trick says thing".split())
+
+
 def _words(text: str) -> set[str]:
-    return research._keywords(research.parse_topic(text)[0])
+    words = re.findall(r"[a-z]{3,}", research.parse_topic(text)[0].lower().replace("'", "").replace("’", ""))
+    return {re.sub(r"(ing|s)$", "", w) if len(w) > 4 else w for w in words if w not in FILLER and w not in research.STOP}
 
 
 def similar(a: str, b: str) -> bool:
@@ -20,8 +26,10 @@ def similar(a: str, b: str) -> bool:
     x, y = _words(a), _words(b)
     if not x or not y:
         return False
-    common = len(x & y)
-    return common / min(len(x), len(y)) >= 0.6 and (common >= 2 or min(len(x), len(y)) == 1)
+    small = min(len(x), len(y))
+    if small == 1:   # one key word ("Heartburn") only matches a title that is about little else
+        return bool(x & y) and max(len(x), len(y)) <= 3
+    return len(x & y) >= 2 and len(x & y) / small >= 0.6
 
 
 def known_topics(cfg: dict, state: dict) -> list[str]:
@@ -38,13 +46,15 @@ def ideas(llm, cfg: dict, state: dict, signals: list[dict], n: int = 8) -> list[
         f"Channel niche: {cfg['channel']['niche']}. Today is {dt.date.today():%d %B %Y}.\n"
         f"Below is what people are watching, searching and reading right now. Propose {n} Shorts that answer a "
         f"question about the human body that these signals make people curious about.\n"
+        "Titles need a concrete subject, a surprise and stakes ('Why Your Leg Kicks Just Before You Fall Asleep', "
+        "not 'Why Does Your Body Twitch?').\n"
         "Rules: well-established science only; explain it with 2-4 real English Wikipedia articles; never name or "
         "hint at a private person, a celebrity's illness, a death or a tragedy; no politics, no dangerous "
         "challenges, no personal medical advice, no doses. Never copy another video's title. A signal that has "
         "nothing to do with the body is useless: skip it.\n"
         'Return {"ideas": [{"title": "max 60 chars", "articles": ["..."], "signal": "the exact signal text it rides on"}]}\n\n'
         f"Already made or planned (do not repeat):\n" + "\n".join(research.parse_topic(t)[0] for t in known_topics(cfg, state)[-120:])
-        + f"\n\nSIGNALS:\n{listing}")
+        + f"\n\nSIGNALS:\n{listing}", key="ideas")
     out = []
     for i in data.get("ideas") or []:
         if not isinstance(i, dict):
@@ -60,7 +70,7 @@ def _score(llm, cands: list[dict], key: str, system: str, ask: str) -> None:
     listing = "\n".join(f"[{i}] {c['title']} (rides on: {c['signal']}; sources: {', '.join(c['articles'])})"
                         for i, c in enumerate(cands))
     data = llm.json(system + " JSON only.", ask + '\nReturn {"scores": [{"index": 0, "score": 1-10, "veto": "" or '
-                    '"short reason", "why": "max 12 words"}]}\n\n' + listing)
+                    '"short reason", "why": "max 12 words"}]}\n\n' + listing, key="scores")
     for s in data.get("scores") or []:
         try:
             c, val = cands[int(s["index"])], float(s["score"])
