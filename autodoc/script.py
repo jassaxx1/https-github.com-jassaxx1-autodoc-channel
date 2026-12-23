@@ -31,6 +31,7 @@ class Script:
     thumbnail_text: str
     scenes: list[Scene]
     factcheck: dict = field(default_factory=dict)
+    captions: dict = field(default_factory=dict)   # platform -> post text (instagram, tiktok)
 
     @property
     def words(self) -> int:
@@ -45,7 +46,8 @@ def from_dict(d: dict) -> Script:
                     visual=anim.validate(sc.get("visual")))
               for sc in d["scenes"]]
     return Script(kind=d["kind"], title=d["title"], description=d.get("description", ""), tags=d.get("tags", []),
-                  thumbnail_text=d.get("thumbnail_text", ""), scenes=scenes, factcheck=d.get("factcheck", {}))
+                  thumbnail_text=d.get("thumbnail_text", ""), scenes=scenes, factcheck=d.get("factcheck", {}),
+                  captions=d.get("captions", {}))
 
 
 def word_budget(cfg: dict, kind: str) -> int:
@@ -249,6 +251,16 @@ def _to_script(kind: str, data: dict) -> Script:
                   tags=tags, thumbnail_text=data.get("thumbnail_text", "").strip(), scenes=scenes)
 
 
+def finish_title(title: str, research: Research, kind: str) -> str:
+    """Add the series tag and #Shorts where they belong."""
+    if research.day and f"day {research.day}/" not in title.lower():
+        base = re.sub(r"\s*#shorts\s*", " ", title, flags=re.I).strip()[:60]
+        title = f"{base} (Day {research.day}/{research.total})"
+    if kind == "short" and "#shorts" not in title.lower():
+        title = (title[:90] + " #Shorts").strip()
+    return title
+
+
 def write(llm: LLM, cfg: dict, research: Research, kind: str, teaser: bool = False) -> Script:
     if llm.offline:
         return offline_script(cfg, research, kind)
@@ -290,11 +302,7 @@ def write(llm: LLM, cfg: dict, research: Research, kind: str, teaser: bool = Fal
             f"go deeper into each step, with more scenes, still using only facts from the SOURCE.")))
         if longer.words > script.words:
             script = longer
-    if research.day and f"day {research.day}/" not in script.title.lower():
-        base = re.sub(r"\s*#shorts\s*", " ", script.title, flags=re.I).strip()[:60]
-        script.title = f"{base} (Day {research.day}/{research.total})"
-    if kind == "short" and "#shorts" not in script.title.lower():
-        script.title = (script.title[:90] + " #Shorts").strip()
+    script.title = finish_title(script.title, research, kind)
     log.info("%s script: %d scenes, %d words", kind, len(script.scenes), script.words)
     return script
 

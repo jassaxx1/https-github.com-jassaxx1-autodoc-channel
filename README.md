@@ -101,10 +101,33 @@ git clone https://github.com/jassaxx1/https-github.com-jassaxx1-autodoc-channel.
 4. Go to **Actions → Produce videos → Run workflow** and download the videos from the run's artifacts.
 5. When you're happy with them, add the YouTube secrets ([docs/SETUP.md](docs/SETUP.md)). The daily schedule then uploads automatically.
 
+## The crew: five agents per stage
+
+| Team | Agents |
+|---|---|
+| Scouts (find topics) | search trends, viral health Shorts, most-read Wikipedia pages, health news, YouTube search-box questions |
+| Analysts (choose) | idea strategist, originality, demand, science and safety, sources |
+| Writers | head writer, hook doctor, packager (title + a caption per platform), fact-checker, safety editor |
+| Editors | voice, scenes, captions, sound, cut |
+| Inspectors (quality check) | file format, picture, sound, captions, content |
+| Publishers | YouTube, Instagram, TikTok, post pack (captions to copy), records |
+
+Some agents use the free AI, others are plain code. `REVIEW.md` shows what each one did.
+
+- **Topics:** the evening Short rides a topic of the moment if it scores 8/10 or more (at most 3 a week); otherwise it
+  follows `topics.txt`. The morning series and the films are unchanged. Preview: Actions → Channel tools → `scout`.
+- **Quality check:** *pass* posts everywhere that is connected. *Hold* (something could not be confirmed) only uploads
+  to YouTube as private. *Block* posts nowhere and turns the run red.
+- **TikTok:** needs the `POSTIZ_API_KEY` secret (Postiz is a paid service) with TikTok connected in Postiz. Check it with
+  Channel tools → `postiz`. Without it, copy the caption from `post_pack.md` and post by hand.
+- Settings: `crew:` and `postiz:` in `config.yaml`.
+
 ## Files
 
 ```
 autodoc/
+  crew/         the agent teams (see above)
+  postiz.py     TikTok (and Instagram) through Postiz
   pipeline.py   orchestration + CLI (python -m autodoc --help)
   topics.py     backlog / On-this-day picking, no repeats (state/published.json)
   research.py   Wikipedia

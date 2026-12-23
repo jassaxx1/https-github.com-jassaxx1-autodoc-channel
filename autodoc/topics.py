@@ -177,4 +177,6 @@ def record(state: dict, r: research.Research, kind: str, title: str, video_id: s
              "kind": kind, "title": title, "youtube_id": video_id, "output": outdir}
     if r.day:
         entry["day"] = r.day
+    if r.origin:
+        entry["origin"] = r.origin
     state["videos"].append(entry)

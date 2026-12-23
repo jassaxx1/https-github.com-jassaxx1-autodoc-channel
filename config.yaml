@@ -166,6 +166,25 @@ upload:
   upload_captions: true
   set_thumbnail: true          # needs a phone-verified channel
 
+# The crew: five specialist agents per stage (autodoc/crew/). They use the same free AI keys.
+crew:
+  enabled: true
+  models:                      # lighter models, so the head writer and fact-checker keep their own free quota
+    gemini: [gemini-flash-lite-latest]
+  trends:                      # evening Short: ride a topic of the moment when it is good enough,
+    enabled: true              # otherwise follow the calendar in topics.txt
+    min_score: 8               # 0-10: 60% demand, 40% science and safety
+    max_per_week: 3
+
+# TikTok (and Instagram, when IG_ACCESS_TOKEN is not set) through Postiz.
+# Turns on when the POSTIZ_API_KEY secret exists. Postiz is a paid service.
+postiz:
+  enabled: true
+  tiktok:
+    method: DIRECT_POST        # DIRECT_POST = public right away | UPLOAD = lands in your TikTok inbox to approve
+    privacy: PUBLIC_TO_EVERYONE
+    hashtags: [health, humanbody, science, didyouknow]
+
 # Instagram Reels (free Instagram API). Turns on when the IG_ACCESS_TOKEN secret exists; Shorts only.
 instagram:
   enabled: true

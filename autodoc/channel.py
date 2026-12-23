@@ -233,13 +233,27 @@ def imagetest(cfg: dict) -> str:
     return "\n".join(out) + "\n"
 
 
+def scout(cfg: dict) -> str:
+    """What the topic scouts and analysts would pick right now. Makes and changes nothing."""
+    from . import crew
+    from .crew import analysts
+    _, text = analysts.trending_topic(cfg, topics.load_state(), crew.Report())
+    return text
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="autodoc.channel")
-    ap.add_argument("tool", choices=["audit", "comments", "retention", "imagetest", "trending"])
+    ap.add_argument("tool", choices=["audit", "comments", "retention", "imagetest", "trending", "scout", "postiz"])
     ap.add_argument("--post", action="store_true", help="comments: publish the replies (default: drafts only)")
     a = ap.parse_args(argv)
     if a.tool == "imagetest":
         print(imagetest(load_config()))
+        return 0
+    if a.tool == "postiz":
+        from . import postiz
+        return postiz.check()
+    if a.tool == "scout":
+        print(scout(load_config()))
         return 0
     if not upload.configured():
         print("YouTube secrets are missing (YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN).")

@@ -8,7 +8,7 @@ on:
       tool:
         description: "What to run"
         type: choice
-        options: [audit, comments, retention, imagetest, trending]
+        options: [audit, comments, retention, imagetest, trending, scout, postiz]
         default: audit
       post:
         description: "comments: actually post the replies (otherwise drafts only)"
@@ -42,6 +42,7 @@ jobs:
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          POSTIZ_API_KEY: ${{ secrets.POSTIZ_API_KEY }}
           TOOL: ${{ inputs.tool || (github.event.schedule == '23 8 * * 4' && 'trending') || 'audit' }}
           POST: ${{ inputs.post && '--post' || '' }}
         run: python -m autodoc.channel "$TOOL" $POST | tee -a "$GITHUB_STEP_SUMMARY"
