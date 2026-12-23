@@ -1,0 +1,48 @@
+name: Upload a ready video
+
+# Uploads a video that was made outside the pipeline: ready/<folder>/{<kind>_meta.json, video}.
+on:
+  workflow_dispatch:
+    inputs:
+      folder:
+        description: "Folder name under ready/"
+        required: true
+
+permissions:
+  contents: write     # record the YouTube id
+
+concurrency:
+  group: produce
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests pyyaml google-api-python-client google-auth
+      - name: Upload
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          FOLDER: ${{ inputs.folder }}
+        run: |
+          case "$FOLDER" in *..*|*/*|"") echo "bad folder name"; exit 1;; esac
+          python -m autodoc --upload-only "ready/$FOLDER" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Record the upload
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898099+github-actions[bot]@users.noreply.github.com"
+          for i in 1 2 3; do
+            git pull -q --rebase origin main || true
+            git add state/published.json ready/
+            git diff --cached --quiet && exit 0
+            git commit -q -m "Record uploaded ready video [skip ci]" && git push -q && exit 0
+            sleep $((i * 5))
+          done
+          exit 1
