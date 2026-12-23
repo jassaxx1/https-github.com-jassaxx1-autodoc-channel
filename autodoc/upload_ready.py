@@ -30,7 +30,9 @@ def main(folder: str) -> int:
             continue
         thumb = d / meta.get("thumbnail", "")
         try:
-            vid = upload.upload(d / meta["video"], meta, cfg, thumb if meta.get("thumbnail") and thumb.is_file() else None)
+            srt = d / meta.get("srt", "")
+            vid = upload.upload(d / meta["video"], meta, cfg, thumb if meta.get("thumbnail") and thumb.is_file() else None,
+                                srt if meta.get("srt") and srt.is_file() else None)
         except Exception as e:  # noqa: BLE001
             log.error("Upload of %s failed: %s", meta["kind"], e)
             failed = True
