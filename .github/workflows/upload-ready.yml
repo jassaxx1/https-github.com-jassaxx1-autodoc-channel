@@ -32,7 +32,8 @@ jobs:
           FOLDER: ${{ inputs.folder }}
         run: |
           case "$FOLDER" in *..*|*/*|"") echo "bad folder name"; exit 1;; esac
-          python -m autodoc --upload-only "ready/$FOLDER" | tee -a "$GITHUB_STEP_SUMMARY"
+          set -o pipefail
+          python -m autodoc.upload_ready "ready/$FOLDER" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Record the upload
         if: always()
         run: |
