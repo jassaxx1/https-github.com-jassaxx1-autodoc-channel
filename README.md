@@ -168,13 +168,15 @@ YouTube demonetizes "inauthentic" (mass-produced, repetitive) content, and a ful
 ## Instagram (Reels, free)
 
 Every Short is also posted as an Instagram Reel when the `IG_ACCESS_TOKEN` secret exists.
-This uses the official Instagram API with Instagram Login, so no Facebook Page is needed.
+This uses the official Instagram API, so no Facebook Page is needed.
 
 1. In the Instagram app, switch to a **Professional account (Creator)**: Settings → Account type and tools.
-2. At developers.facebook.com, create an app with the use case **"Manage messaging & content on Instagram"**.
-3. Open Instagram → **API setup with Instagram business login** → **Generate token**, then log in with the channel's account.
-   If asked, accept the tester invite in Instagram: Settings → Apps and websites → Tester invites.
+2. At developers.facebook.com, create an app with only the use case **"Manage messaging & content on Instagram"**, connected
+   to a (free) business portfolio. In business.facebook.com/settings, add the Instagram account to that portfolio.
+3. Use cases → Customize → **API setup with Unified login**: create a configuration that includes `instagram_content_publish`
+   and use it. Then **Generate access tokens → Add account**, accept the tester invite on instagram.com (Settings → Apps and
+   websites → Tester invites), and click **Generate token**. It is shown only once.
 4. Save the token as the repo secret **`IG_ACCESS_TOKEN`**.
 5. Actions → **Check Instagram** → Run workflow. It should print `Instagram connected: @yourname`.
 
-The token lasts 60 days and every run renews it. If the check ever says the token stopped working, repeat steps 3 and 4.
+By default a Unified login token does not expire. Tokens from the older Instagram login (starting with `IG`) still work and last 60 days.
