@@ -91,7 +91,8 @@ def demand(llm, cands: list[dict], state: dict) -> None:
 
 def science(llm, cands: list[dict]) -> None:
     _score(llm, cands, "science", "You are a cautious medical editor.",
-           "Score each idea for how well established the science is and how safely it can be told. Veto anything that "
+           "Score each idea for how well established the science is and how safely it can be told. A title that is not "
+           "literally true gets 5 or less. Veto anything that "
            "needs personal medical advice or doses, could encourage self-harm, disordered eating or a dangerous "
            "challenge, exploits a named person or a tragedy, or rests on fringe claims.")
 

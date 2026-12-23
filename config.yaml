@@ -173,7 +173,7 @@ crew:
     gemini: [gemini-flash-lite-latest]
   trends:                      # evening Short: ride a topic of the moment when it is good enough,
     enabled: true              # otherwise follow the calendar in topics.txt
-    min_score: 8               # 0-10: 60% demand, 40% science and safety
+    min_score: 7.5             # 0-10: 60% demand, 40% science and safety
     max_per_week: 3
 
 # TikTok (and Instagram, when IG_ACCESS_TOKEN is not set) through Postiz.

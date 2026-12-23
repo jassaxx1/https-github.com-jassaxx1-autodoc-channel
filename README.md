@@ -114,8 +114,9 @@ git clone https://github.com/jassaxx1/https-github.com-jassaxx1-autodoc-channel.
 
 Some agents use the free AI, others are plain code. `REVIEW.md` shows what each one did.
 
-- **Topics:** the evening Short rides a topic of the moment if it scores 8/10 or more (at most 3 a week); otherwise it
-  follows `topics.txt`. The morning series and the films are unchanged. Preview: Actions → Channel tools → `scout`.
+- **Topics:** the evening Short rides a topic of the moment if it scores 7.5/10 or more (at most 3 a week); otherwise it
+  follows `topics.txt`. The morning series and the films are unchanged. Preview: Actions → Channel tools → `scout`
+  (topics only) or `draft` (a full script with captions and the content check, no video).
 - **Quality check:** *pass* posts everywhere that is connected. *Hold* (something could not be confirmed) only uploads
   to YouTube as private. *Block* posts nowhere and turns the run red.
 - **TikTok:** needs the `POSTIZ_API_KEY` secret (Postiz is a paid service) with TikTok connected in Postiz. Check it with

@@ -241,9 +241,29 @@ def scout(cfg: dict) -> str:
     return text
 
 
+def draft(cfg: dict, topic: str = "") -> str:
+    """The whole writers' team on one topic, plus the content check. No video, nothing posted or recorded."""
+    from . import crew, research, script as scripting
+    from .crew import inspectors, writers
+    llm, helper, report, state = _llm(cfg), crew.HelperLLM(cfg), crew.Report(), topics.load_state()
+    res = research.fetch(topics.plan(llm, topic), cfg["llm"]["max_source_chars"]) if topic else topics.pick(llm, cfg, state)
+    s = scripting.write(llm, cfg, res, "short")
+    writers.before_factcheck(helper, s, res, report)
+    s = scripting.fact_check(llm, s, res)
+    writers.after_factcheck(helper, s, res, report)
+    meta = {"title": s.title, "description": " ".join(res.sources) + " " + cfg["channel"]["disclaimer"]}
+    bad, note, hold = inspectors.content(helper, meta, s, res, cfg, False)
+    report.add("Inspectors", "Content", "; ".join([f"BLOCK: {b}" for b in bad] + [f"HOLD: {h}" for h in hold] + note) or "ok")
+    out = [f"# Draft: {s.title}", "", f"Thumbnail: {s.thumbnail_text}", ""]
+    out += [f"{i}. {sc.narration}" for i, sc in enumerate(s.scenes, 1)]
+    out += [""] + [f"**{k.title()}:** {v}\n" for k, v in s.captions.items()]
+    return "\n".join(out + ["Sources: " + ", ".join(res.sources), "", report.markdown()])
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="autodoc.channel")
-    ap.add_argument("tool", choices=["audit", "comments", "retention", "imagetest", "trending", "scout", "postiz"])
+    ap.add_argument("tool", choices=["audit", "comments", "retention", "imagetest", "trending", "scout", "draft", "postiz"])
+    ap.add_argument("--topic", default="", help="draft: any idea (default: the next one in topics.txt)")
     ap.add_argument("--post", action="store_true", help="comments: publish the replies (default: drafts only)")
     a = ap.parse_args(argv)
     if a.tool == "imagetest":
@@ -252,6 +272,9 @@ def main(argv=None) -> int:
     if a.tool == "postiz":
         from . import postiz
         return postiz.check()
+    if a.tool == "draft":
+        print(draft(load_config(), a.topic))
+        return 0
     if a.tool == "scout":
         print(scout(load_config()))
         return 0
