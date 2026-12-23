@@ -307,7 +307,7 @@ def test_instagram_caption_and_flow(monkeypatch, tmp_path):
             return {"id": "M1"}
         return {"permalink": "https://instagram.com/reel/x"}
 
-    monkeypatch.setenv("IG_ACCESS_TOKEN", "t")
+    monkeypatch.setenv("IG_ACCESS_TOKEN", "IGt")
     monkeypatch.setattr(ig, "_call", fake)
     v = tmp_path / "short.mp4"
     v.write_bytes(b"video")
@@ -592,3 +592,25 @@ def test_publishers_respect_the_verdict(monkeypatch, tmp_path):
     assert "youtube_id" not in run("hold")
     assert "youtube_id" not in run("block")
     assert "Hello?" in (tmp_path / "post_pack.md").read_text()
+
+
+def test_instagram_unified_login(monkeypatch, tmp_path):
+    from autodoc import instagram as ig
+    accts, calls = [{"id": "7", "username": "mebodyo"}], []
+
+    def fake(method, url, params=None, data=None, headers=None, timeout=120):
+        calls.append(url)
+        if url.endswith("/me/assigned_instagram_accounts"):
+            return {"data": accts}
+        return {"id": "Z", "status_code": "FINISHED", "permalink": "p"}
+    monkeypatch.setenv("IG_ACCESS_TOKEN", "EAAx")
+    monkeypatch.setattr(ig, "_call", fake)
+    v = tmp_path / "short.mp4"
+    v.write_bytes(b"video")
+    assert ig.post_reel(v, {"title": "T"}, {}) == {"id": "Z", "permalink": "p"}
+    assert "https://graph.facebook.com/v26.0/7/media_publish" in calls
+    assert not any("graph.instagram.com" in c for c in calls)
+    assert ig.check({}) == 1                                            # connected, but posting not allowed
+    accts.append({"id": "8", "username": "other"})
+    assert ig.check({}) == 1                                            # several accounts: never guess
+    assert ig.account("EAAx", {"instagram": {"username": "@Other"}})["id"] == "8"
