@@ -3,6 +3,7 @@
 Light on purpose (no rendering libraries): python -m autodoc.upload_ready ready/<folder>
 """
 import json
+from datetime import date
 import logging
 import sys
 from pathlib import Path
@@ -40,6 +41,9 @@ def main(folder: str) -> int:
             if v.get("kind") == meta["kind"] and v.get("title") == meta["title"]:
                 v["youtube_id"] = vid
                 break
+        else:  # made outside the pipeline: add it so it is never uploaded or picked as a topic twice
+            state["videos"].append({"date": date.today().isoformat(), "topic": meta["title"], "kind": meta["kind"],
+                                    "title": meta["title"], "output": str(d), "youtube_id": vid})
         print(f"Uploaded {meta['kind']}: https://youtu.be/{vid}")
     state_path.write_text(json.dumps(state, indent=1), encoding="utf-8")
     return 1 if failed else 0

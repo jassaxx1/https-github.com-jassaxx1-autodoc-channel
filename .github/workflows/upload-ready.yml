@@ -40,7 +40,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898099+github-actions[bot]@users.noreply.github.com"
           for i in 1 2 3; do
-            git pull -q --rebase origin main || true
+            git pull -q --rebase --autostash origin main || true
             git add state/published.json ready/
             git diff --cached --quiet && exit 0
             git commit -q -m "Record uploaded ready video [skip ci]" && git push -q && exit 0

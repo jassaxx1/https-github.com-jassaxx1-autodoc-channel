@@ -2,8 +2,8 @@
  "videos": [
   {
    "date": "2026-12-20",
-   "topic": "Why Your Body Needs 7\u20138 Hours of Sleep | Sleep; Sleep deprivation; Glymphatic system; Circadian rhythm; Sleep and memory",
-   "article": "Why Your Body Needs 7\u20138 Hours of Sleep",
+   "topic": "Why Your Body Needs 7–8 Hours of Sleep | Sleep; Sleep deprivation; Glymphatic system; Circadian rhythm; Sleep and memory",
+   "article": "Why Your Body Needs 7–8 Hours of Sleep",
    "kind": "short",
    "title": "Why You Need 7+ Hours of Sleep #Shorts",
    "youtube_id": null,
@@ -11,10 +11,10 @@
   },
   {
    "date": "2026-12-20",
-   "topic": "Why Your Body Needs 7\u20138 Hours of Sleep | Sleep; Sleep deprivation; Glymphatic system; Circadian rhythm; Sleep and memory",
-   "article": "Why Your Body Needs 7\u20138 Hours of Sleep",
+   "topic": "Why Your Body Needs 7–8 Hours of Sleep | Sleep; Sleep deprivation; Glymphatic system; Circadian rhythm; Sleep and memory",
+   "article": "Why Your Body Needs 7–8 Hours of Sleep",
    "kind": "long",
-   "title": "Why Your Body Needs 7\u20138 Hours of Sleep (What Happens All Night)",
+   "title": "Why Your Body Needs 7–8 Hours of Sleep (What Happens All Night)",
    "youtube_id": null,
    "output": "/tmp/claude-0/s/718633029622/scratchpad/sleep/out/2026-12-20-why-your-body-needs-78-hours-of-sleep"
   },
@@ -23,7 +23,7 @@
    "topic": "What Happens to Your Body After a Huge Christmas Dinner | Postprandial somnolence; Tryptophan; Overeating; Gastroesophageal reflux disease",
    "article": "What Happens to Your Body After a Huge Christmas Dinner",
    "kind": "short",
-   "title": "Why You Can't Stay Awake After Christmas Dinner \ud83d\ude34 #Shorts",
+   "title": "Why You Can't Stay Awake After Christmas Dinner 😴 #Shorts",
    "youtube_id": null,
    "output": "/tmp/claude-0/s/718633029622/scratchpad/xmas/out_short/2026-12-21-what-happens-to-your-body-after-a-huge-christmas-dinner"
   },
@@ -89,7 +89,7 @@
    "topic": "5 Hidden Secrets Your Body Hides From You | Palmaris longus muscle; Blind spot (vision); Photic sneeze reflex; Auricular branch of vagus nerve; Diving reflex",
    "article": "5 Hidden Secrets Your Body Hides From You",
    "kind": "short",
-   "title": "5 Hidden Secrets Your Body Hides From You \ud83e\udd2f #Shorts",
+   "title": "5 Hidden Secrets Your Body Hides From You 🤯 #Shorts",
    "youtube_id": null,
    "output": "/tmp/claude-0/s/718633029622/scratchpad/sec5c/2026-12-21-5-hidden-secrets-your-body-hides-from-you"
   },
@@ -98,7 +98,7 @@
    "topic": "5 Hidden Secrets Your Body Hides From You | Palmaris longus muscle; Blind spot (vision); Photic sneeze reflex; Auricular branch of vagus nerve; Diving reflex",
    "article": "5 Hidden Secrets Your Body Hides From You",
    "kind": "short",
-   "title": "5 Hidden Secrets Your Body Hides From You \ud83e\udd2f #Shorts",
+   "title": "5 Hidden Secrets Your Body Hides From You 🤯 #Shorts",
    "youtube_id": null,
    "output": "/tmp/claude-0/s/718633029622/scratchpad/sec5c/2026-12-21-5-hidden-secrets-your-body-hides-from-you"
   },
@@ -402,6 +402,15 @@
    "title": "Heartburn After Dinner? Chew This #Shorts",
    "output": "ready/chew-after-dinner",
    "youtube_id": "6yRxji3Bs-0"
+  },
+  {
+   "date": "2026-12-23",
+   "topic": "Detox tea myth (owner's script)",
+   "article": "Detoxification (alternative medicine)",
+   "kind": "short",
+   "title": "Your Detox Tea Isn't Removing Toxins #Shorts",
+   "output": "ready/detox-tea-myth",
+   "youtube_id": "_062BkRxU7s"
   }
  ]
 }
