@@ -12,7 +12,8 @@ import time
 from pathlib import Path
 
 from . import actors as A
-from . import anim, stats, audio, captions, render, research, script as scripting, thumbnail, topics, upload, instagram
+from . import anim, stats, audio, captions, crew, render, research, script as scripting, thumbnail, topics, upload, instagram
+from .crew import analysts, inspectors, publishers, writers
 from .llm import LLM
 from .tts import Narrator
 from .util import ROOT, duration, load_config, log, run, slugify, write_json
@@ -278,6 +279,7 @@ def produce(cfg: dict, script: scripting.Script, res: research.Research, workdir
         desc += "\n" + tags_line
     length = duration(video)
     meta = {"kind": kind, "title": script.title, "description": desc, "tags": script.tags,
+            "captions": script.captions,
             "video": str(video), "thumbnail": str(thumb), "srt": str(srt), "seconds": round(length, 1),
             "words": script.words, "scenes": len(scenes), "tts_engine": engine_used,
             "real_images": sum(1 for v in visuals if v and v.license != "generated"),
@@ -296,7 +298,16 @@ def produce(cfg: dict, script: scripting.Script, res: research.Research, workdir
     return meta
 
 
-def write_report(workdir: Path, res: research.Research, metas: list[dict], scripts: list[scripting.Script]) -> None:
+def _quality_line(meta: dict) -> str:
+    q = meta.get("quality")
+    if not q:
+        return "not run"
+    word = {"pass": "passed", "hold": "needs your eyes (private YouTube upload only)", "block": "FAILED, not posted"}[q["verdict"]]
+    return word + (": " + "; ".join(q["problems"]) if q["problems"] else "")
+
+
+def write_report(workdir: Path, res: research.Research, metas: list[dict], scripts: list[scripting.Script],
+                 report: crew.Report | None = None) -> None:
     lines = [f"# Review: {res.title}", "", f"Source: {res.url}", ""]
     for m, s in zip(metas, scripts):
         lines += [f"## {m['kind'].title()}: {m['title']}",
@@ -304,10 +315,14 @@ def write_report(workdir: Path, res: research.Research, metas: list[dict], scrip
                   f"- Visuals: {m.get('animated_scenes', 0)} animated scenes, {m['real_images']} real images ({m['scenes']} scenes)",
                   f"- Fact-check: {'ran' if m['factchecked'] else 'NOT RUN (offline or --script)'}, {m['factcheck_issues']} claim(s) corrected",
                   f"- YouTube: {('https://youtu.be/' + m['youtube_id']) if m.get('youtube_id') else 'not uploaded'}",
-                  f"- Instagram: {m.get('instagram_url') or m.get('instagram_id') or 'not posted'}", ""]
+                  f"- Instagram: {m.get('instagram_url') or m.get('instagram_id') or m.get('instagram_post') or 'not posted'}",
+                  f"- TikTok: {'sent through Postiz' if m.get('tiktok_post') else 'not posted'}",
+                  f"- Quality check: {_quality_line(m)}", ""]
         for issue in s.factcheck.get("issues", []):
             lines.append(f"  - Scene {issue.get('scene')}: \"{issue.get('claim')}\": {issue.get('problem')}")
         lines += ["", "### Script", ""] + [f"{i + 1}. {sc.narration}" for i, sc in enumerate(s.scenes)] + [""]
+    if report and report.rows:
+        lines += [report.markdown()]
     (workdir / "REVIEW.md").write_text("\n".join(lines), encoding="utf-8")
 
 
@@ -412,7 +427,7 @@ def main(argv=None) -> int:
         topic = a.topic if given else topics.plan(llm, a.topic)
         res = research.fetch(topic, cfg["llm"]["max_source_chars"])
     else:
-        res = topics.pick(llm, cfg, state)
+        res = _trend_topic(cfg, state) or topics.pick(llm, cfg, state)
     if episode:
         res.day, res.next_title = episode[0], episode[2]
         res.total = len(topics.series_topics(cfg))
@@ -438,42 +453,81 @@ def main(argv=None) -> int:
 
 
 
+def _trend_topic(cfg: dict, state: dict) -> research.Research | None:
+    """Ask the scouts and analysts for a topic of the moment. None = use the calendar (topics.txt)."""
+    if not crew.enabled(cfg) or not (cfg["crew"].get("trends") or {}).get("enabled", True):
+        return None
+    if analysts.trend_quota_left(cfg, state) <= 0:
+        log.info("Enough trend videos this week; using the calendar topic")
+        return None
+    try:
+        res, text = analysts.trending_topic(cfg, state, crew.Report())
+    except Exception as e:  # noqa: BLE001 - the calendar always works
+        log.warning("Topic search failed (%s); using the calendar topic", e)
+        return None
+    if os.environ.get("GITHUB_STEP_SUMMARY"):
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+            f.write(text + "\n")
+    return res
+
+
 def _make(a, cfg, llm, state, res, kinds, given) -> bool:
     """Write, render and upload the given kinds of video for one topic. Returns True if anything failed."""
     workdir = Path(a.out) / f"{dt.date.today().isoformat()}-{slugify(res.title)}"
     workdir.mkdir(parents=True, exist_ok=True)
     log.info("Topic: %s → %s", res.title, workdir)
 
-    do_upload = upload.configured() and not a.no_upload and not a.offline
-    if not do_upload:
+    posting = not a.no_upload and not a.offline
+    if not (posting and upload.configured()):
         log.info("Upload disabled (no YT_* secrets, --no-upload, or --offline); files stay in %s", workdir)
-    do_ig = (instagram.configured() and (cfg.get("instagram") or {}).get("enabled", True)
-             and not a.no_upload and not a.offline)
+    team = crew.enabled(cfg)
+    report = crew.Report()
+    helper = crew.HelperLLM(cfg, offline=llm.offline) if team else None
     metas, scripts, failed = [], [], False
     for kind in kinds:
-        if kind in given:
+        by_hand = kind in given
+        if by_hand:
             s = given[kind]
         else:
             s = scripting.write(llm, cfg, res, kind, teaser=(kind == "short" and "long" in kinds))
+            if team and not llm.offline:
+                writers.before_factcheck(helper, s, res, report)
             s = scripting.fact_check(llm, s, res)
+            if team and not llm.offline:
+                writers.after_factcheck(helper, s, res, report)
         meta = produce(cfg, s, res, workdir, a.tts)
-        if do_upload:
-            try:
-                meta["youtube_id"] = upload.upload(Path(meta["video"]), meta, cfg, Path(meta["thumbnail"]),
-                                                   Path(meta["srt"]) if kind == "long" else None)
-            except Exception as e:  # noqa: BLE001
-                log.error("Upload failed: %s", e)
-                failed = True
-        if do_ig and kind == "short":
-            failed = _post_instagram(meta, cfg) or failed
-            write_json(workdir / "short_meta.json", meta)
+        if team:
+            _editing_rows(report, meta)
+            meta["quality"] = inspectors.inspect(helper, meta, s, res, cfg, cfg["formats"][kind], report, by_hand)
+            if meta["quality"]["verdict"] == "block":
+                log.error("Quality check failed: %s", "; ".join(meta["quality"]["problems"]))
+                failed = True   # turns the run red, so the owner gets GitHub's email
+        if posting:
+            failed = publishers.publish(meta, cfg, workdir, report) or failed
+        elif kind == "short":
+            publishers.post_pack(meta, cfg, workdir)
+        write_json(workdir / f"{kind}_meta.json", meta)
         metas.append(meta)
         scripts.append(s)
         if not a.offline:
             topics.record(state, res, kind, meta["title"], meta.get("youtube_id"), str(workdir.relative_to(ROOT)) if workdir.is_relative_to(ROOT) else str(workdir))
-    write_report(workdir, res, metas, scripts)
+            state["videos"][-1].update({k: meta[k] for k in ("instagram_url", "instagram_post", "tiktok_post") if meta.get(k)})
+            if meta.get("quality"):
+                state["videos"][-1]["quality"] = meta["quality"]["verdict"]
+    write_report(workdir, res, metas, scripts, report)
     shutil.rmtree(workdir / "images", ignore_errors=True)
     return failed
+
+
+def _editing_rows(report: crew.Report, meta: dict) -> None:
+    """Team 4 is the render code itself; say what each part did."""
+    t = meta["timings_s"]
+    for agent, note in (("Voice", f"{meta['tts_engine']}, {meta['words']} words"),
+                        ("Scenes", f"{meta['animated_scenes']} animated, {meta['real_images']} real images"),
+                        ("Captions", "timed to the voice"),
+                        ("Sound", "music, effects and loudness mixed"),
+                        ("Cut", f"{meta['seconds']}s, rendered in {t['total']}s")):
+        report.add("Editors", agent, note)
 
 
 def voice_envelope(wav_path, fps: int) -> list[float]:

@@ -26,6 +26,7 @@ class Research:
     day: int = 0                   # series episode number (0 = not part of the series)
     total: int = 0                 # episodes in the series
     next_title: str = ""           # tomorrow's episode, for the teaser
+    origin: str = ""               # "trend" = found by the topic scouts
 
 
 def polite_get(url: str, params: dict | None = None, tries: int = 4) -> requests.Response:

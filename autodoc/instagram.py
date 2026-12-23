@@ -74,6 +74,7 @@ def caption(meta: dict, cfg: dict) -> str:
     title = re.sub(r"\s*#shorts\b", "", meta.get("title", ""), flags=re.I).strip()
     desc = meta.get("description", "").split("\n\nSources:")[0].strip()
     desc = re.sub(r"#\w+", "", desc).strip()
+    desc = (meta.get("captions") or {}).get("instagram") or desc   # written for Instagram by the packager
     ig = cfg.get("instagram") or {}
     cta = ig.get("call_to_action", "Follow so you don't miss tomorrow's episode.")
     tags = []

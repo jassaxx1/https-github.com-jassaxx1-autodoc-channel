@@ -402,3 +402,193 @@ def test_real_config_and_callout(tmp_path):
     callout(png, "honey", 2, size=(1080, 1920))
     im = Image.open(png)
     assert im.mode == "RGBA" and im.getchannel("A").getbbox() is not None
+
+
+# ── the crew (autodoc/crew) ──────────────────────────────────────────────────
+class FakeLLM:
+    """Answers each prompt by the first key found in it."""
+    offline = False
+
+    def __init__(self, **answers):
+        self.answers = answers
+
+    def json(self, system, user, max_tokens=0, key=""):
+        for key, a in self.answers.items():
+            if key.replace("_", " ") in system + user:
+                if isinstance(a, Exception):
+                    raise a
+                return a
+        raise RuntimeError("no answer")
+
+
+def _crew_script():
+    return script.from_dict({"kind": "short", "title": "Old title #Shorts", "description": "d", "scenes": [
+        {"narration": "Ginger calms your stomach.", "visual_query": "ginger"},
+        {"narration": "Here is why it works.", "visual_query": "stomach"}]})
+
+
+def _crew_research(**kw):
+    return research.Research(topic="Ginger | Ginger", title="Ginger", url="https://w/Ginger", text="Ginger text " * 400,
+                             sources=["https://w/Ginger"], articles=["Ginger"], **kw)
+
+
+def test_scouts_survive_a_dead_source(monkeypatch):
+    from autodoc import crew
+    from autodoc.crew import scouts
+
+    def dead():
+        raise RuntimeError("HTTP 503")
+    monkeypatch.setattr(scouts, "AGENTS", (("A", dead), ("B", lambda: [scouts._signal("x", "cold  plunge", "9")])))
+    rep = crew.Report()
+    assert scouts.scan(rep) == [{"source": "x", "text": "cold plunge", "heat": "9"}]
+    assert "off duty (HTTP 503)" in rep.markdown()
+
+
+def test_google_trends_feed(monkeypatch):
+    from autodoc.crew import scouts
+    xml = (b'<rss xmlns:ht="https://trends.google.com/trending/rss"><channel><item><title>norovirus</title>'
+           b"<ht:approx_traffic>50K+</ht:approx_traffic></item></channel></rss>")
+
+    class R:
+        content = xml
+
+        def raise_for_status(self):
+            pass
+    monkeypatch.setattr(scouts.requests, "get", lambda *a, **k: R())
+    assert scouts.google_trends(("US", "GB")) == [{"source": "Google Trends US", "text": "norovirus", "heat": "50K+ searches"}]
+
+
+def test_analysts_pick_the_best_safe_new_idea(monkeypatch):
+    from autodoc import crew
+    from autodoc.crew import analysts
+    cfg = load_config()
+    state = {"videos": [{"topic": "Why Ginger Settles an Upset Stomach | Ginger", "date": "2026-01-01"}]}
+    names = ["Why Ginger Settles Your Stomach", "Extreme Fasting Challenge", "Why Norovirus Spreads So Fast", "Why Yawns Are Contagious"]
+    llm = FakeLLM(idea_strategist={"ideas": [{"title": t, "articles": ["X"], "signal": "s"} for t in names]},
+                  watched_to_the_end={"scores": [{"index": i, "score": s} for i, s in enumerate((10, 10, 9, 6))]},
+                  medical_editor={"scores": [{"index": 0, "score": 9}, {"index": 1, "score": 2, "veto": "dangerous"},
+                                             {"index": 2, "score": 9}, {"index": 3, "score": 9}]})
+    monkeypatch.setattr(analysts.scouts, "scan", lambda rep: [{"source": "s", "text": "t", "heat": ""}])
+    monkeypatch.setattr(analysts.research, "fetch", lambda t, n: research.Research(t, t.split(" |")[0], "u", "x" * 5000))
+    res, text = analysts.trending_topic(cfg, state, crew.Report(), llm)
+    assert res.title == names[2] and res.origin == "trend"
+    assert "too close to" in text and "dangerous" in text
+    # nobody could check safety: no trend video
+    llm.answers["medical_editor"] = RuntimeError("busy")
+    assert analysts.trending_topic(cfg, state, crew.Report(), llm)[0] is None
+
+
+def test_similar_topics():
+    from autodoc.crew.analysts import similar
+    assert similar("Why Ginger Settles Your Stomach", "Why Ginger Settles an Upset Stomach in Minutes | Ginger")
+    assert similar("What Food Poisoning Does to Your Gut", "Food Poisoning: The 48-Hour War Inside Your Gut")
+    assert not similar("What Happens to Your Heart During the Holidays?", "Heartburn")
+    assert not similar("What Happens Inside Your Body When You Get the Flu?", "Inside the Moment, Ep 1: Through the Ice")
+
+
+def test_helper_llm_accepts_a_bare_list(monkeypatch):
+    from autodoc import crew
+    from autodoc.llm import LLM
+    monkeypatch.setenv("GEMINI_API_KEY", "x")
+    h = crew.HelperLLM(load_config())
+    monkeypatch.setattr(LLM, "json", lambda *a, **k: [{"index": 0}])
+    assert h.json("s", "u", key="scores") == {"scores": [{"index": 0}]}
+    assert h.json("s", "u") == {"index": 0}
+
+
+def test_trend_videos_are_limited_per_week():
+    import datetime as dt
+    from autodoc.crew import analysts
+    today = dt.date.today()
+    vids = [{"topic": "a", "origin": "trend", "date": (today - dt.timedelta(days=d)).isoformat()} for d in (0, 3, 9)]
+    assert analysts.trend_quota_left({"crew": {"trends": {"max_per_week": 3}}}, {"videos": vids}) == 1
+
+
+def test_writers_improve_and_stay_in_bounds():
+    from autodoc import crew
+    from autodoc.crew import writers
+    s, res = _crew_script(), _crew_research(day=4, total=30)
+    llm = FakeLLM(hook_doctor={"pick": "Your stomach has an off switch."},
+                  You_package={"title": "The Root That Calms Your Stomach", "thumbnail_text": "IT WORKS",
+                               "instagram": "Try it?", "tiktok": "x" * 900},
+                  medical_safety_editor={"fixes": [{"where": "scene", "index": 1, "text": "It may help."},
+                                                   {"where": "scene", "index": 99, "text": "ignored"}, "junk"]})
+    rep = crew.Report()
+    writers.before_factcheck(llm, s, res, rep)
+    writers.after_factcheck(llm, s, res, rep)
+    assert [x.narration for x in s.scenes] == ["Your stomach has an off switch.", "It may help."]
+    assert s.title == "The Root That Calms Your Stomach (Day 4/30) #Shorts"
+    assert len(s.captions["tiktok"]) == 300 and script.from_dict(s.to_dict()).captions == s.captions
+
+
+def _clip(path, vf="testsrc2=", af="sine=frequency=300", secs=10):
+    from autodoc.util import run
+    run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", f"{vf}s=108x192:r=10", "-f", "lavfi", "-i",
+         af, "-t", str(secs), "-af", "volume=2.5", "-c:v", "libx264", "-preset", "ultrafast", "-shortest", str(path)])
+
+
+def test_inspectors_pass_hold_and_block(tmp_path):
+    from autodoc import crew
+    from autodoc.crew import inspectors
+    cfg, s, res = load_config(), _crew_script(), _crew_research()
+    s.factcheck = {"checked": True, "issues": []}
+    fmt = {"width": 108, "height": 192, "max_seconds": 58}
+    srt = tmp_path / "s.srt"
+    srt.write_text("1\n00:00:00,000 --> 00:00:05,000\nGinger calms your stomach.\n\n"
+                   "2\n00:00:05,000 --> 00:00:09,500\nHere is why it works.\n")
+    good, bad = tmp_path / "good.mp4", tmp_path / "bad.mp4"
+    _clip(good)
+    _clip(bad, vf="color=c=black:", af="anullsrc")
+    meta = {"title": s.title, "description": "https://w/Ginger " + cfg["channel"]["disclaimer"], "srt": str(srt),
+            "video": str(good), "seconds": 10.0}
+    ok = FakeLLM(last_reviewer={"problems": [{"level": "minor", "what": "slow middle"}], "hook_score": 8})
+
+    def verdict(llm=ok, **kw):
+        return inspectors.inspect(llm, {**meta, **kw}, s, res, cfg, fmt, crew.Report())
+    q = verdict()
+    assert q["verdict"] == "pass", q
+    assert verdict(FakeLLM())["verdict"] == "hold"                       # the reviewer was not available
+    assert verdict(FakeLLM(last_reviewer={"problems": [{"level": "serious", "what": "wrong"}]}))["verdict"] == "block"
+    q = verdict(video=str(bad))
+    assert q["verdict"] == "block" and "black" in str(q) and "silent" in str(q)
+    assert verdict(description="no sources")["verdict"] == "block"
+    s.scenes[1].narration = "Take 500 mg twice."
+    assert verdict()["verdict"] == "hold"
+
+
+def test_publishers_respect_the_verdict(monkeypatch, tmp_path):
+    from autodoc import crew, postiz, upload
+    from autodoc.crew import publishers
+    cfg = load_config()
+    video = tmp_path / "short.mp4"
+    video.write_bytes(b"v")
+    sent = []
+
+    def fake(method, path, **kw):
+        sent.append((path, kw.get("json")))
+        return {"/integrations": [{"id": "T", "identifier": "tiktok"}, {"id": "I", "identifier": "instagram-standalone"},
+                                  {"id": "X", "identifier": "x"}],
+                "/upload": {"id": "M", "path": "https://u/v.mp4"}, "/posts": [{"postId": "P"}]}[path]
+    monkeypatch.setenv("POSTIZ_API_KEY", "k")
+    monkeypatch.delenv("IG_ACCESS_TOKEN", raising=False)
+    monkeypatch.setattr(postiz, "_call", fake)
+    monkeypatch.setattr(upload, "configured", lambda: True)
+    monkeypatch.setattr(upload, "upload", lambda *a, **k: "YT")
+
+    def run(verdict):
+        sent.clear()
+        meta = {"kind": "short", "title": "T #Shorts", "description": "d", "tags": [], "video": str(video), "thumbnail": "t",
+                "srt": "s", "captions": {"tiktok": "Hello?"}, "quality": {"verdict": verdict}}
+        assert publishers.publish(meta, cfg, tmp_path, crew.Report()) is False
+        return meta
+    m = run("pass")
+    assert (m["youtube_id"], m["tiktok_post"], m["instagram_post"]) == ("YT", "P", "P")
+    assert [p for p, _ in sent] == ["/integrations", "/upload", "/posts", "/posts"]   # one upload, two posts
+    body = sent[-1][1]["posts"][0]
+    assert body["settings"]["content_posting_method"] == "DIRECT_POST" and body["value"][0]["content"].startswith("Hello?")
+    m = run("hold")
+    assert m["youtube_id"] == "YT" and "tiktok_post" not in m and not sent
+    cfg["upload"]["privacy"] = "public"
+    assert "youtube_id" not in run("hold")
+    assert "youtube_id" not in run("block")
+    assert "Hello?" in (tmp_path / "post_pack.md").read_text()
