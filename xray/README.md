@@ -13,3 +13,9 @@ The scripts expect a work folder at `/tmp/x` holding these files, with the npm p
 3. `asr.py` snaps the captions to the spoken words.
 4. `serve.py` (keep running), then `all.sh` renders the frames; `shot.js` renders single frames to check.
 5. `enc.sh <episode> <output>` makes the MP4; `meta.py` writes titles, descriptions and sources (posted from `ready/<name>/`).
+
+## Christmas set (24-26 Dec 2026)
+
+Two Shorts and one long film a day. Scripts are in `xmas.py`; shared shots in `kit.js`, `food.js`, `gut.js`; one `ep_x*.js` per video.
+For each: `say2.py <ep>`, `asr2.py <ep>`, `look.sh <ep>` (contact sheet), `queue.sh <ep>` (frames),
+`enc2.sh <ep> <output> <fps>` (30 for Shorts, 24 for films), then `meta_xmas.py`, `mkth.py` (thumbnails) and `fin.sh` (smaller files for `ready/`).

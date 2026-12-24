@@ -510,6 +510,70 @@
       "kind": "short",
       "title": "What a 10-Second Kiss Does to Your Body #Shorts",
       "output": "ready/midnight-kiss"
+    },
+    {
+      "date": "2026-12-24",
+      "topic": "Why Heart Attacks Peak at 10 PM on Christmas Eve | Heart attack; Christmas Eve",
+      "kind": "short",
+      "title": "Why Heart Attacks Peak at 10 PM on Christmas Eve #Shorts",
+      "output": "ready/christmas-eve-heart"
+    },
+    {
+      "date": "2026-12-24",
+      "topic": "What Santa's Stomach Goes Through Tonight | Santa; Cookies; Stomach",
+      "kind": "short",
+      "title": "What Santa's Stomach Goes Through Tonight #Shorts",
+      "output": "ready/santa-milk"
+    },
+    {
+      "date": "2026-12-24",
+      "topic": "What One Night as Santa Would Do to Your Body | Santa; Sleep deprivation; Wind chill",
+      "kind": "long",
+      "title": "What One Night as Santa Would Do to Your Body",
+      "output": "ready/one-night-as-santa",
+      "youtube_id": "NxuN7YZsRfo"
+    },
+    {
+      "date": "2026-12-25",
+      "topic": "Why There's Always Room for Dessert | Dessert; Christmas dinner; Sensory-specific satiety",
+      "kind": "short",
+      "title": "Why There's Always Room for Dessert #Shorts",
+      "output": "ready/dessert-stomach"
+    },
+    {
+      "date": "2026-12-25",
+      "topic": "Why Christmas Smells Take You Back | Christmas tree; Smell; Memory",
+      "kind": "short",
+      "title": "Why Christmas Smells Take You Back #Shorts",
+      "output": "ready/christmas-smell"
+    },
+    {
+      "date": "2026-12-25",
+      "topic": "Where Your Christmas Dinner Goes: 48 Hours Inside Your Body | Christmas dinner; Digestion",
+      "kind": "long",
+      "title": "Where Your Christmas Dinner Goes: 48 Hours Inside Your Body",
+      "output": "ready/christmas-dinner-journey"
+    },
+    {
+      "date": "2026-12-26",
+      "topic": "Your Christmas Dinner Is Still Inside You | Christmas dinner; Large intestine",
+      "kind": "short",
+      "title": "Your Christmas Dinner Is Still Inside You #Shorts",
+      "output": "ready/dinner-still-inside"
+    },
+    {
+      "date": "2026-12-26",
+      "topic": "Why the Scale Jumps After Christmas | Weight gain; Glycogen",
+      "kind": "short",
+      "title": "Why the Scale Jumps After Christmas #Shorts",
+      "output": "ready/christmas-scale"
+    },
+    {
+      "date": "2026-12-26",
+      "topic": "One Bad Leftover: Food Poisoning, Hour by Hour | Leftovers; Food poisoning; Clostridium perfringens",
+      "kind": "long",
+      "title": "One Bad Leftover: Food Poisoning, Hour by Hour",
+      "output": "ready/bad-leftovers"
     }
   ]
 }
