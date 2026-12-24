@@ -413,6 +413,10 @@ def main(argv=None) -> int:
         if rep and os.environ.get("GITHUB_STEP_SUMMARY"):
             with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
                 f.write(rep + "\n")
+    if a.no_series and not (a.offline or given or a.topic) and crew.enabled(cfg):
+        _weekly_review(cfg, state)
+    if not a.offline:
+        cfg["_lessons"] = state.get("lessons")   # read by the idea strategist and the head writer
     episode = None   # (day, topic line, next title) when this run makes a series episode
     if a.day:
         episode = (a.day, *topics.series_episode(cfg, a.day))
@@ -450,6 +454,22 @@ def main(argv=None) -> int:
     log.info("Done. Review the REVIEW.md in each output folder.")
     return 1 if failed else 0
 
+
+
+def _weekly_review(cfg: dict, state: dict) -> None:
+    """Once a week the coaches study the numbers. A failure never stops the evening video."""
+    from .crew import coaches
+    if not coaches.due(cfg, state):
+        return
+    try:
+        text = coaches.review(cfg, state, crew.HelperLLM(cfg))
+    except Exception as e:  # noqa: BLE001
+        log.warning("The weekly review failed: %s", e)
+        return
+    topics.save_state(state)
+    if os.environ.get("GITHUB_STEP_SUMMARY"):
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+            f.write(text + "\n")
 
 
 def _schedule_day(now: dt.datetime | None = None) -> str:

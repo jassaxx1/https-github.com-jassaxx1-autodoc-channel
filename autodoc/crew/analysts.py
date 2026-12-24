@@ -51,7 +51,7 @@ def ideas(llm, cfg: dict, state: dict, signals: list[dict], n: int = 8) -> list[
         "Rules: well-established science only; explain it with 2-4 real English Wikipedia articles; never name or "
         "hint at a private person, a celebrity's illness, a death or a tragedy; no politics, no dangerous "
         "challenges, no personal medical advice, no doses. Never copy another video's title. A signal that has "
-        "nothing to do with the body is useless: skip it.\n"
+        "nothing to do with the body is useless: skip it.\n" + stats.lessons(cfg) +
         'Return {"ideas": [{"title": "max 60 chars", "articles": ["..."], "signal": "the exact signal text it rides on"}]}\n\n'
         f"Already made or planned (do not repeat):\n" + "\n".join(research.parse_topic(t)[0] for t in known_topics(cfg, state)[-120:])
         + f"\n\nSIGNALS:\n{listing}", key="ideas")

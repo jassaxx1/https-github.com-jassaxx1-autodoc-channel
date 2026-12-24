@@ -205,7 +205,9 @@ jobs:
                   v.update({k: m[k] for k in ("views", "likes", "comments", "privacy", "stats_at", "title") if k in m})
           b["videos"] = b.get("videos", []) + [v for v in a.get("videos", []) if key(v) not in seen]
           for k, v in a.items():
-              if k != "videos" and k not in b:
+              if k == "lessons" and v.get("date", "") > (b.get(k) or {}).get("date", ""):
+                  b[k] = v   # the coaches' newest advice
+              elif k != "videos" and k not in b:
                   b[k] = v
           json.dump(b, open("state/published.json", "w"), indent=2, ensure_ascii=False)
           PY

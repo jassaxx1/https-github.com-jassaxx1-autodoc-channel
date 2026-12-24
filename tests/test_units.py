@@ -638,3 +638,62 @@ def test_plain_words_editor_keeps_numbers_and_length():
     assert writers.plain(llm, s, _crew_research()) == "1 scene(s) put in simpler words"
     assert s.scenes[0].narration.startswith("Within 30 seconds, the blood vessels")
     assert "5 minutes" in s.scenes[1].narration
+
+
+class _Api:
+    """A Google API client: every call chains, execute() gives the next answer."""
+    def __init__(self, *answers):
+        self.answers = list(answers)
+
+    def __getattr__(self, _):
+        return lambda **kw: self
+
+    def execute(self):
+        a = self.answers.pop(0)
+        if isinstance(a, Exception):
+            raise a
+        return a
+
+
+def _posted(views, kind="short", days=3, **kw):
+    import datetime as dt
+    i = f"v{views}{kind}{days}"
+    return {"date": (dt.date.today() - dt.timedelta(days=days)).isoformat(), "topic": i, "title": f"T {i}", "kind": kind,
+            "youtube_id": i, "privacy": "public", "views": views, "likes": views // 50, "comments": 0, **kw}
+
+
+def test_coaches_results_and_watch_time():
+    import pytest
+    from autodoc.crew import coaches
+    state = {"videos": [_posted(4000), _posted(1000), _posted(1000, days=2), _posted(900), _posted(100),
+                        _posted(5, days=0), _posted(3, "long"), _posted(9, privacy="private")]}
+    rows, note = coaches.results(state)
+    assert [(r["views"], r["label"]) for r in rows] == [
+        (4000, "breakout"), (1000, "usual"), (1000, "usual"), (900, "usual"), (100, "stalled"), (3, "too few views to judge")]
+    assert "1 breakout" in note and rows[0]["likes_per_1000"] == 20
+    curve = {"rows": [[0.01, 1.2], [0.1, 0.62], [0.5, 0.4]]}
+    coaches.watch_time(rows, _Api({"rows": [[rows[0]["id"], 4000, 31.4, 63.7, 5]]}, curve))
+    assert (rows[0]["watched"], rows[0]["after_hook"], rows[0]["subs"]) == (64, 62, 5) and "watched" not in rows[1]
+    with pytest.raises(RuntimeError, match="watch time"):
+        coaches.watch_time(rows, _Api(Exception("HttpError 403 insufficient scopes")))
+
+
+def test_coaches_review_saves_lessons_the_writers_read(monkeypatch):
+    from autodoc import stats, upload
+    from autodoc.crew import coaches
+    boom = lambda: (_ for _ in ()).throw(RuntimeError("no key"))
+    monkeypatch.setattr(upload, "analytics_client", boom)
+    monkeypatch.setattr(upload, "_client", boom)
+    cfg = load_config()
+    state = {"videos": [_posted(v) for v in (1400, 1000, 990, 950, 900, 200)]}
+    llm = FakeLLM(head_coach={"reasons": ["Views stop near 1,000."], "lessons": ["Open with a body question"] * 5},
+                  compare_the_titles={"patterns": ["Body questions win"]})
+    text = coaches.review(cfg, state, llm)
+    assert "Views stop near 1,000." in text and text.count("off duty") == 2
+    assert len(state["lessons"]["items"]) == 3 and not coaches.due(cfg, state)
+    assert "Open with a body question" not in script._system(cfg)
+    cfg["_lessons"] = state["lessons"]
+    assert "Open with a body question" in script._system(cfg)
+    few = {"videos": [_posted(900)]}   # too little data: no advice, and none saved
+    coaches.review(cfg, few, llm)
+    assert "lessons" not in few and coaches.due(cfg, few) and stats.lessons({}) == ""

@@ -130,13 +130,7 @@ def comments(cfg: dict, post: bool = False, limit: int = 30) -> str:
 
 # ── /yt-retention ────────────────────────────────────────────────────────────
 def retention(cfg: dict, days: int = 28) -> str:
-    from google.oauth2.credentials import Credentials
-    from googleapiclient.discovery import build
-    import os
-
-    creds = Credentials(None, refresh_token=os.environ["YT_REFRESH_TOKEN"], client_id=os.environ["YT_CLIENT_ID"],
-                        client_secret=os.environ["YT_CLIENT_SECRET"], token_uri="https://oauth2.googleapis.com/token")
-    ya = build("youtubeAnalytics", "v2", credentials=creds, cache_discovery=False)
+    ya = upload.analytics_client()
     end = dt.date.today()
     try:
         rep = ya.reports().query(ids="channel==MINE", startDate=(end - dt.timedelta(days=days)).isoformat(),
@@ -260,9 +254,18 @@ def draft(cfg: dict, topic: str = "", kind: str = "short") -> str:
     return "\n".join(out + ["Sources: " + ", ".join(res.sources), "", report.markdown()])
 
 
+def coach(cfg: dict) -> str:
+    """The coaches' report on the latest numbers. Prints only; the weekly run is what saves the lessons."""
+    from . import crew
+    from .crew import coaches
+    state = topics.load_state()
+    stats.refresh(state)
+    return coaches.review(cfg, state, crew.HelperLLM(cfg))
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="autodoc.channel")
-    ap.add_argument("tool", choices=["audit", "comments", "retention", "imagetest", "trending", "scout", "draft", "draft-film", "postiz"])
+    ap.add_argument("tool", choices=["audit", "comments", "retention", "imagetest", "trending", "scout", "draft", "draft-film", "postiz", "coach"])
     ap.add_argument("--topic", default="", help="draft: any idea (default: the next one in topics.txt)")
     ap.add_argument("--post", action="store_true", help="comments: publish the replies (default: drafts only)")
     a = ap.parse_args(argv)
@@ -283,7 +286,7 @@ def main(argv=None) -> int:
         return 2
     cfg = load_config()
     try:
-        print({"audit": audit, "retention": retention, "trending": trending}.get(a.tool, lambda c: comments(c, a.post))(cfg))
+        print({"audit": audit, "coach": coach, "retention": retention, "trending": trending}.get(a.tool, lambda c: comments(c, a.post))(cfg))
     except Exception as e:  # noqa: BLE001
         log.error("%s failed: %s", a.tool, e)
         print(f"{a.tool} failed: {str(e)[:400]}")

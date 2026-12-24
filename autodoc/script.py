@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 from dataclasses import asdict, dataclass, field
 
-from . import actors as A, anim, cartoon as C, sets as SETS
+from . import actors as A, anim, cartoon as C, sets as SETS, stats
 from .llm import LLM
 from .research import Research
 from .util import log
@@ -175,8 +175,9 @@ SOURCE:
 def _system(cfg: dict) -> str:
     ch = cfg["channel"]
     extra = " ".join((ch.get("extra_rules") or "").split())
+    learned = stats.lessons(cfg)
     return SYSTEM.format(name=ch["name"], niche=ch["niche"], style=" ".join(ch["narrator_style"].split()),
-                         extra_rules=f"- {extra}\n" if extra else "")
+                         extra_rules=(f"- {extra}\n" if extra else "") + (f"- {learned}" if learned else ""))
 
 
 def _anim_guide(cfg: dict) -> str:
