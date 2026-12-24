@@ -16,6 +16,20 @@ heartA=re.compile(r'coronary|interventricular|ventricular branch|posterior vein 
 for p in a['parts']:
     if re.search('intercostal|subcostal|lumbar|internal thoracic|musculophrenic|epigastric|phrenic|pericard|oesophag|esophageal',p['name'],re.I): continue
     n,s=p['name'],p['system']; lo,hi=p['bounds']; cy=(lo[1]+hi[1])/2; cx=(lo[0]+hi[0])/2
+    if s=='digestive' and re.search('jejunum|ileum$',n,re.I) and 'Meso' not in n: put('sbowel',p); continue
+    if n=='Duodenum': put('duod',p); continue
+    if n in('Ascending colon','Transverse colon','Descending colon','Rectum','Appendix') or n=='Cecum': put('colon',p); continue
+    if re.search('^(Left|Right) kidney$',n): put('kidney',p); continue
+    if re.search('^(Left|Right) adrenal gland$',n): put('adrenal',p); continue
+    if n=='Pancreas': put('pancreas',p); continue
+    if n=='Gallbladder': put('gall',p); continue
+    if re.search('^(Left|Right) hippocampus$',n): put('hippo',p); continue
+    if re.search('^(Left|Right) amygdala$',n): put('amyg',p); continue
+    if n=='Hypothalamus': put('hypo',p); continue
+    if re.search('^(Left|Right) thalamus$',n): put('thal',p); continue
+    if n in('Pons','Medulla oblongata'): put('stem',p); continue
+    if s in('arterial','venous') and lo[1]<1.0 and min(abs(lo[0]),abs(hi[0]))>.19: put('handv',p); continue
+    if s=='muscular' and re.search('pectoralis major|deltoid|biceps brachii|external oblique|trapezius|rectus femoris|vastus',n): put('muscle',p); continue
     if n!='Skin' and hi[1]<.9: 
         if s=='skeletal': put('bone',p)
         continue
@@ -48,10 +62,3 @@ for k,ps in g.items():
     for key,arr in(('pos',V),('nor',N4),('idx',I)): e[key]=len(blob); blob+=arr.tobytes()
     out[k]=e; print(k,len(ps),len(I)//3,V.min(0).round(3),V.max(0).round(3))
 open('body.bin','wb').write(blob); json.dump(out,open('body.json','w')); print(len(blob)/1e6,'MB')
-
-e=[p for p in a['parts'] if p['name']=='Esophagus'][0]; v=mesh(e)[0]
-for y in np.arange(1.46,1.19,-.03):
-    q=v[abs(v[:,1]-y)<.02]; print(round(y,2),q.mean(0).round(4) if len(q) else None)
-k=[p for p in a['parts'] if p['name']=='Skin'][0]; v=mesh(k)[0]
-for y in np.arange(1.70,1.38,-.02):
-    q=v[(abs(v[:,1]-y)<.01)&(abs(v[:,0])<.02)]; print('skin',round(y,2),q[:,2].max().round(3),q[:,2].min().round(3))
