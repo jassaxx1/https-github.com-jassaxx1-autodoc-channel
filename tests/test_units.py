@@ -624,3 +624,17 @@ def test_late_evening_run_keeps_its_day():
     assert _schedule_day(dt.datetime(2026, 12, 24, 0, 20, tzinfo=utc)) == "wed"    # started late
     assert _schedule_day(dt.datetime(2026, 12, 23, 0, 20, tzinfo=utc)) == "tue"    # late Tuesday run: no film
     assert _schedule_day(dt.datetime(2026, 12, 24, 13, 23, tzinfo=utc)) == "thu"
+
+
+def test_plain_words_editor_keeps_numbers_and_length():
+    from autodoc.crew import writers
+    s = _crew_script()
+    s.scenes[0].narration = "Severe peripheral vasoconstriction starts within 30 seconds of immersion."
+    s.scenes[1].narration = "The shock lasts under 5 minutes in most people."
+    llm = FakeLLM(everyday_words={"rewrites": [
+        {"index": 0, "text": "Within 30 seconds, the blood vessels in your skin squeeze tight."},
+        {"index": 1, "text": "The shock lasts under 3 minutes in most people."},      # changed a number
+        {"index": 0, "text": "Brr."}, {"index": 9, "text": "ignored"}, "junk"]})
+    assert writers.plain(llm, s, _crew_research()) == "1 scene(s) put in simpler words"
+    assert s.scenes[0].narration.startswith("Within 30 seconds, the blood vessels")
+    assert "5 minutes" in s.scenes[1].narration

@@ -60,6 +60,9 @@ HARD RULES:
 - Use ONLY facts stated in the SOURCE. Never invent names, dates, numbers, quotes, studies or causes.
 - If the source hedges ("may", "estimated", "thought to"), the script hedges too.
 - Write for the ear: short sentences, concrete images, no lists, no headings, no emojis.
+- Use words a 12-year-old knows: "blood vessels in your skin tighten", not "peripheral vasoconstriction". If a
+  medical term is the point of the video, say it once and explain it in the same sentence. Skip source details
+  that only a specialist would follow.
 {extra_rules}- Respond with a single JSON object and nothing else."""
 
 DEFAULT_LONG_STRUCTURE = """1. Cold open (2-3 sentences): the most striking moment or question. No greeting, no channel intro.
@@ -154,7 +157,8 @@ SOURCE ({source_title}):
 FACTCHECK_PROMPT = """You are a strict fact-checker. Compare every factual claim in the SCRIPT against the SOURCE.
 Flag a scene only if it states something the SOURCE does not support (wrong or invented names, dates,
 numbers, quotes, causes, or certainty the source does not have). Style choices are fine.
-For each flagged scene return a corrected narration of similar length that the SOURCE fully supports.
+For each flagged scene return a corrected narration of similar length, in the same plain everyday words, that the
+SOURCE fully supports. Saying a medical term in simple words is not an error if the meaning is right.
 
 JSON shape: {{"issues": [{{"scene": <index>, "claim": "...", "problem": "...", "fixed_narration": "..."}}]}}
 Do NOT flag the show's framing, which is not a factual claim: the narrator introducing himself, the series intro

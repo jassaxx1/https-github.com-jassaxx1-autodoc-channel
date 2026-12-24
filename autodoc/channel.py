@@ -241,13 +241,13 @@ def scout(cfg: dict) -> str:
     return text
 
 
-def draft(cfg: dict, topic: str = "") -> str:
+def draft(cfg: dict, topic: str = "", kind: str = "short") -> str:
     """The whole writers' team on one topic, plus the content check. No video, nothing posted or recorded."""
     from . import crew, research, script as scripting
     from .crew import inspectors, writers
     llm, helper, report, state = _llm(cfg), crew.HelperLLM(cfg), crew.Report(), topics.load_state()
-    res = research.fetch(topics.plan(llm, topic), cfg["llm"]["max_source_chars"]) if topic else topics.pick(llm, cfg, state)
-    s = scripting.write(llm, cfg, res, "short")
+    res = research.fetch(topics.plan(llm, topic), cfg["llm"]["max_source_chars"]) if topic else topics.pick(llm, cfg, state, story=kind == "long")
+    s = scripting.write(llm, cfg, res, kind)
     writers.before_factcheck(helper, s, res, report)
     s = scripting.fact_check(llm, s, res)
     writers.after_factcheck(helper, s, res, report)
@@ -262,7 +262,7 @@ def draft(cfg: dict, topic: str = "") -> str:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="autodoc.channel")
-    ap.add_argument("tool", choices=["audit", "comments", "retention", "imagetest", "trending", "scout", "draft", "postiz"])
+    ap.add_argument("tool", choices=["audit", "comments", "retention", "imagetest", "trending", "scout", "draft", "draft-film", "postiz"])
     ap.add_argument("--topic", default="", help="draft: any idea (default: the next one in topics.txt)")
     ap.add_argument("--post", action="store_true", help="comments: publish the replies (default: drafts only)")
     a = ap.parse_args(argv)
@@ -272,8 +272,8 @@ def main(argv=None) -> int:
     if a.tool == "postiz":
         from . import postiz
         return postiz.check()
-    if a.tool == "draft":
-        print(draft(load_config(), a.topic))
+    if a.tool in ("draft", "draft-film"):
+        print(draft(load_config(), a.topic, "long" if a.tool == "draft-film" else "short"))
         return 0
     if a.tool == "scout":
         print(scout(load_config()))

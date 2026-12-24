@@ -1,6 +1,8 @@
-"""Team 3, writers. The head writer and the fact-checker live in autodoc/script.py; these three work around them:
-write -> hook doctor -> packager -> fact-check -> safety editor."""
+"""Team 3, writers. The head writer and the fact-checker live in autodoc/script.py; these four work around them:
+write -> hook doctor -> plain-words editor -> packager -> fact-check -> safety editor."""
 from __future__ import annotations
+
+import re
 
 from .. import script as scripting
 from ..research import Research
@@ -30,6 +32,32 @@ def hook(llm, s: scripting.Script, res: Research) -> str:
         return "kept the opening line (the new one was too long)"
     s.scenes[0].narration = pick
     return f"new opening: “{pick}”"
+
+
+def plain(llm, s: scripting.Script, res: Research) -> str:
+    """Swap textbook wording for everyday words. Runs before the fact-check, so every new line is checked."""
+    data = llm.json(
+        "You are the plain-words editor of a health channel for the general public. JSON only.",
+        "Find scenes with words a 12-year-old would not know (e.g. vasoconstriction, tachypnea, baroreceptors) or "
+        "sentences over 20 words. Rewrite only those, for listening: short sentences, everyday words, similar length. "
+        "Keep the meaning, every number and every hedge (may, can, about) exactly; add no new facts. A term the video "
+        "is about may stay if the same scene explains it. Leave clear scenes alone.\n"
+        '{"rewrites": [{"index": scene number, "text": "the whole scene in plain words"}]}\n\n'
+        f"SCRIPT:\n{_numbered(s)}", key="rewrites")
+    done = set()
+    for r in data.get("rewrites") or []:
+        text = " ".join(str(r.get("text") or "").split()) if isinstance(r, dict) else ""
+        i = r.get("index") if text else None
+        if not isinstance(i, int) or not 0 <= i < len(s.scenes):
+            continue
+        old = s.scenes[i].narration
+        if text == old or not 0.5 <= len(text.split()) / max(1, len(old.split())) <= 1.6:
+            continue
+        if sorted(re.findall(r"\d+", text)) != sorted(re.findall(r"\d+", old)):   # a number went missing or changed
+            continue
+        s.scenes[i].narration = text
+        done.add(i)
+    return f"{len(done)} scene(s) put in simpler words" if done else "already plain"
 
 
 def package(llm, s: scripting.Script, res: Research) -> str:
@@ -89,6 +117,7 @@ def safety(llm, s: scripting.Script, res: Research) -> str:
 def before_factcheck(llm, s: scripting.Script, res: Research, report: Report) -> None:
     report.add(TEAM, "Head writer", f"{len(s.scenes)} scenes, {s.words} words")
     report.run(TEAM, "Hook doctor", lambda: (None, hook(llm, s, res)))
+    report.run(TEAM, "Plain-words editor", lambda: (None, plain(llm, s, res)))
     report.run(TEAM, "Packager", lambda: (None, package(llm, s, res)))
 
 
