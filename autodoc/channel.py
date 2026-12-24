@@ -260,7 +260,7 @@ def coach(cfg: dict) -> str:
     from .crew import coaches
     state = topics.load_state()
     stats.refresh(state)
-    return coaches.review(cfg, state, crew.HelperLLM(cfg))
+    return coaches.review(cfg, state, crew.HelperLLM(cfg), coach_llm=coaches.main_ai(cfg))
 
 
 def main(argv=None) -> int:

@@ -14,7 +14,8 @@ from __future__ import annotations
 import datetime as dt
 import statistics
 
-from .. import stats, upload
+from .. import upload
+from ..util import log
 from . import Report
 
 TEAM = "Coaches"
@@ -136,6 +137,16 @@ def packaging(llm, rows: list[dict]) -> tuple[list[str], str]:
     return pats, f"{len(pats)} pattern(s) in {len(shorts)} titles"
 
 
+def by_kind(rows: list[dict]) -> str:
+    """The usual views of each format, so the head coach compares Shorts with films on real numbers."""
+    out = []
+    for kind, name in (("short", "Shorts"), ("long", "films")):
+        r = [x for x in rows if x["kind"] == kind]
+        if r:
+            out.append(f"- {len(r)} {name}: usually {r[0]['usual']} views, best {max(x['views'] for x in r)}")
+    return "\n".join(out)
+
+
 def head_coach(llm, rows: list[dict], patterns: list[str]) -> tuple[dict, str]:
     if sum(r["label"] != "too few views to judge" for r in rows) < MIN_VIDEOS:
         return {}, f"waiting for {MIN_VIDEOS} public videos with real views"
@@ -145,15 +156,22 @@ def head_coach(llm, rows: list[dict], patterns: list[str]) -> tuple[dict, str]:
         "From the numbers below say why these videos are not spreading further and what to change.\n"
         "- Every reason cites numbers from the list. Correlation is not proof: write 'may' or 'looks like'.\n"
         "- YouTube shows a Short to a small group first and widens only if they watch, so views that stop at a similar "
-        "level point to the opening or the watch time, not to hashtags.\n"
-        + ("" if watch else "- There is NO watch-time data here. Do not claim people leave early or stay; say it is unknown.\n")
-        + "- lessons: 3 short style or topic rules for the next scripts, each a testable change. Never fear, "
+        "level usually point to the opening or the watch time. Judge only what is in the list.\n"
+        + ("" if watch else "- There is NO watch-time data here. Do not claim people leave early or stay; say it is unknown, and do not base a lesson on it.\n")
+        + "- lessons: 3 short style or topic rules for the next scripts, each a testable change that follows from a "
+        "difference between the best and weakest videos above (name the kind of topic or title). Never fear, "
         "exaggeration, clickbait, medical advice, dangerous challenges, bought views, or a fact about the body.\n"
         '{"reasons": ["max 3, most likely first, under 35 words"], "lessons": ["exactly 3, under 18 words"]}\n\n'
-        f"VIDEOS:\n{_table(rows[:40])}\n\nTITLE PATTERNS:\n" + ("\n".join(f"- {p}" for p in patterns) or "- none"))
+        f"FORMATS:\n{by_kind(rows)}\n\nVIDEOS:\n{_table(rows[:40])}\n\nTITLE PATTERNS:\n" + ("\n".join(f"- {p}" for p in patterns) or "- none"))
     clean = lambda k, n: [" ".join(str(x).split())[:n] for x in data.get(k) or [] if str(x).strip()][:3]
     out = {"reasons": clean("reasons", 300), "lessons": clean("lessons", 160)}
     return out, f"{len(out['reasons'])} reason(s), {len(out['lessons'])} thing(s) to try"
+
+
+def main_ai(cfg: dict):
+    """The head writer's model without its long waits: the coaches have a light model to fall back on."""
+    from ..llm import LLM
+    return LLM({"llm": {**cfg["llm"], "busy_retry_waits": []}})
 
 
 def due(cfg: dict, state: dict, every: int = 7) -> bool:
@@ -163,14 +181,22 @@ def due(cfg: dict, state: dict, every: int = 7) -> bool:
     return not last or (dt.date.today() - dt.date.fromisoformat(last)).days >= every
 
 
-def review(cfg: dict, state: dict, llm, report: Report | None = None) -> str:
-    """The whole team. Saves the lessons in state (the caller writes it to disk) and returns the report."""
+def review(cfg: dict, state: dict, llm, report: Report | None = None, coach_llm=None) -> str:
+    """The whole team. coach_llm: a stronger model for the head coach; the light one steps in if it is busy. Saves the lessons in state (the caller writes it to disk) and returns the report."""
     report = report or Report()
     rows = report.run(TEAM, "Results", lambda: results(state), default=[])
     report.run(TEAM, "Watch time", lambda: (None, watch_time(rows)))
     points = report.run(TEAM, "Audience", lambda: audience(llm), default=[])
     patterns = report.run(TEAM, "Packaging", lambda: packaging(llm, rows), default=[])
-    plan = report.run(TEAM, "Head coach", lambda: head_coach(llm, rows, patterns), default={})
+
+    def coach():
+        if coach_llm:
+            try:
+                return head_coach(coach_llm, rows, patterns)
+            except Exception as e:  # noqa: BLE001
+                log.info("Head coach: the main AI is busy (%s); using the light one", str(e)[:100])
+        return head_coach(llm, rows, patterns)
+    plan = report.run(TEAM, "Head coach", coach, default={})
     if plan.get("lessons"):
         state["lessons"] = {"date": dt.date.today().isoformat(), "items": plan["lessons"]}
     out = ["# Why our videos stall, and what to try", ""]

@@ -462,7 +462,7 @@ def _weekly_review(cfg: dict, state: dict) -> None:
     if not coaches.due(cfg, state):
         return
     try:
-        text = coaches.review(cfg, state, crew.HelperLLM(cfg))
+        text = coaches.review(cfg, state, crew.HelperLLM(cfg), coach_llm=coaches.main_ai(cfg))
     except Exception as e:  # noqa: BLE001
         log.warning("The weekly review failed: %s", e)
         return
