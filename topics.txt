@@ -11,17 +11,25 @@
 #
 # 30-day calendar (see docs/PLAN-30-DAYS.md): one per evening from 22 Dec, in this order.
 Why Ginger Settles an Upset Stomach in Minutes | Ginger; Gingerol; Nausea
-Why Fennel Seeds After a Meal Help Digestion | Fennel; Anethole; Bloating
-Why Sleeping on Your Left Side Can Ease Heartburn | Gastroesophageal reflux disease; Heartburn; Esophagus
-The Ajwain Trick for Bloating: What Science Says | Ajwain; Thymol; Bloating
-Why Chewing Gum Stops Your Ears Popping on a Plane | Eustachian tube; Valsalva maneuver
-Why a Saltwater Gargle Helps a Sore Throat | Gargling; Pharyngitis
-What Is Hantavirus, and Why Is It in the News Again? | Hantavirus; Andes virus; Hantavirus pulmonary syndrome
-Does Vitamin C Really Stop a Cold? | Vitamin C; Common cold
+# 24 Dec: vidIQ shows everyday body questions taking off on small channels; our own remedies get fewer likes.
+What Happens When Food Goes Down the Wrong Pipe | Epiglottis; Pulmonary aspiration; Cough
+What the Winter Vomiting Bug Does to Your Body | Norovirus; Vomiting; Dehydration
+What Happens When You Swallow a Hair | Keratin; Rapunzel syndrome; Hairball
+What the Flu Does to Your Body, Day by Day | Influenza; Fever; Myalgia
+Why You Fart, and What Is Really in It | Flatulence; Gut microbiota
+# New Year
 Does Drinking Water Before Bed Really Prevent a Hangover? | Hangover; Dehydration; Acetaldehyde
 What Happens to Your Body When You Quit Alcohol for 30 Days | Alcohol withdrawal syndrome; Liver; Sleep
-What a 12-Hour Flight Home Does to Your Body | Jet lag; Deep vein thrombosis
+Where Does Fat Go When You Lose Weight | Fatty acid metabolism; Lipolysis; Adipose tissue
 What Happens to Your Muscles When You Start Going to the Gym | Muscle hypertrophy; Strength training; Delayed onset muscle soreness
+Why Your Fingers Wrinkle in Water | Skin; Sympathetic nervous system; Vasoconstriction
+What Your Body Does to a Splinter | Splinter; Foreign body reaction; Inflammation
+What Happens When You Hold In a Sneeze | Sneeze; Eustachian tube; Photic sneeze reflex
+Why Do You Have Eyebrows? | Eyebrow; Facial expression
+Why Do We Get Goosebumps | Goose bumps; Arrector pili muscle; Piloerection
+Why You Can't Tickle Yourself | Tickling; Cerebellum; Efference copy
+What a 12-Hour Flight Home Does to Your Body | Jet lag; Deep vein thrombosis
+What Is Hantavirus, and Why Is It in the News Again? | Hantavirus; Andes virus; Hantavirus pulmonary syndrome
 Inside the Moment, Ep 1: Through the Ice | Cold shock response; Hypothermia
 Why You Get a Headache When You Skip Coffee | Caffeine withdrawal; Adenosine; Headache
 The Coffee Nap: Drink Coffee, Then Sleep 20 Minutes | Power nap; Caffeine; Sleep inertia
@@ -49,6 +57,12 @@ Hold Your Breath or Drink Upside Down? The Hiccup Cures Tested | Hiccup; Vagus n
 Never Pop a Pimple in the Danger Triangle of Your Face | Danger triangle of the face; Cavernous sinus thrombosis
 #
 # After the calendar
+Why Fennel Seeds After a Meal Help Digestion | Fennel; Anethole; Bloating
+Why Sleeping on Your Left Side Can Ease Heartburn | Gastroesophageal reflux disease; Heartburn; Esophagus
+The Ajwain Trick for Bloating: What Science Says | Ajwain; Thymol; Bloating
+Why Chewing Gum Stops Your Ears Popping on a Plane | Eustachian tube; Valsalva maneuver
+Why a Saltwater Gargle Helps a Sore Throat | Gargling; Pharyngitis
+Does Vitamin C Really Stop a Cold? | Vitamin C; Common cold
 Does a Clove Under Your Tongue Really Stop Nausea? | Clove; Eugenol; Nausea; Ginger
 Press This Point on Your Wrist for Motion Sickness | Acupressure; Motion sickness; Placebo
 Why Smelling Peppermint Can Calm Nausea | Peppermint; Menthol; Nausea
@@ -58,20 +72,16 @@ Does Warm Milk Really Make You Sleepy? | Milk; Tryptophan; Melatonin
 What Happens to Your Body When You Scroll Your Phone in Bed | Screen time; Melatonin; Circadian rhythm
 What Happens When You Catch a Cold | Common cold; Rhinovirus; Innate immune system
 Why You Suddenly Jerk Awake When Falling Asleep | Hypnic jerk; Myoclonus; Sleep onset
-What Happens When You Hold In a Sneeze | Sneeze; Eustachian tube; Photic sneeze reflex
 What Happens When You Drink Coffee Every Day | Caffeine; Adenosine receptor; Caffeine dependence
 What Happens to Your Body After You Die | Decomposition; Rigor mortis; Livor mortis
 What Happens to Your Body When You Eat Fast Food Every Day | Fast food; Trans fat; Obesity
-Why You Can't Tickle Yourself | Tickling; Cerebellum; Efference copy
 Why Do We Get Hiccups | Hiccup; Thoracic diaphragm; Phrenic nerve
 Why Is Yawning Contagious | Yawn; Mirror neuron
 What Happens to Your Body When You Cry | Crying; Tears; Lacrimal gland
 Why You Forget Your Dreams Seconds After Waking Up | Dream; Rapid eye movement sleep; Memory
 Why You Get Butterflies in Your Stomach | Enteric nervous system; Gut–brain axis; Fight-or-flight response
 What Happens to Your Body When You Fall in Love | Limerence; Oxytocin; Dopamine
-Why Do We Get Goosebumps | Goose bumps; Arrector pili muscle; Piloerection
 What Happens When You Laugh Really Hard | Laughter; Endorphins; Diaphragm
-Why Your Fingers Wrinkle in Water | Skin; Sympathetic nervous system; Vasoconstriction
 What Happens to Your Body When You Eat Chocolate | Chocolate; Theobromine; Flavan-3-ol
 Why You Get Déjà Vu | Déjà vu; Temporal lobe; Memory
 What Happens When You Get Motion Sickness | Motion sickness; Vestibular system; Inner ear
