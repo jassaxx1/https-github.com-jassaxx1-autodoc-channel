@@ -48,6 +48,9 @@
 
 ## 4. Calendar
 
+> **Changed 24 Dec (vidIQ research):** the evening Shorts from 24 Dec now follow the order in `topics.txt`,
+> not the Evening column below. Everyday body questions moved to the front and single remedies to the back.
+
 | Date | Morning: series Short | Evening: Short | Long film |
 |---|---|---|---|
 | Tue 22 Dec | Day 2: What Happens to Your Body When You Stop Eating (re-upload) | Why Ginger Settles an Upset Stomach in Minutes |  |
