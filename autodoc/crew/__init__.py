@@ -6,6 +6,7 @@
   editors     voice, scenes, captions, sound, cut (the render code in pipeline.produce)
   inspectors  check the finished file before anything is posted
   publishers  YouTube, Instagram, TikTok, the post pack and the records
+  coaches     after posting: why videos stall, and what to try next
 
 Some agents ask the AI, others are plain code where code is more reliable (measuring loudness, for example).
 An optional agent that fails is reported as "off duty" and never stops the daily video.

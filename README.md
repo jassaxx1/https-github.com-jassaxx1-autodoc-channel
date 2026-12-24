@@ -107,10 +107,11 @@ git clone https://github.com/jassaxx1/https-github.com-jassaxx1-autodoc-channel.
 |---|---|
 | Scouts (find topics) | search trends, viral health Shorts, most-read Wikipedia pages, health news, YouTube search-box questions |
 | Analysts (choose) | idea strategist, originality, demand, science and safety, sources |
-| Writers | head writer, hook doctor, packager (title + a caption per platform), fact-checker, safety editor |
+| Writers | head writer, hook doctor, plain-words editor, packager (title + a caption per platform), fact-checker, safety editor |
 | Editors | voice, scenes, captions, sound, cut |
 | Inspectors (quality check) | file format, picture, sound, captions, content |
 | Publishers | YouTube, Instagram, TikTok, post pack (captions to copy), records |
+| Coaches (after posting) | results, watch time, audience (comments), packaging (titles), head coach |
 
 Some agents use the free AI, others are plain code. `REVIEW.md` shows what each one did.
 
@@ -121,6 +122,8 @@ Some agents use the free AI, others are plain code. `REVIEW.md` shows what each 
   to YouTube as private. *Block* posts nowhere and turns the run red.
 - **TikTok:** needs the `POSTIZ_API_KEY` secret (Postiz is a paid service) with TikTok connected in Postiz. Check it with
   Channel tools → `postiz`. Without it, copy the caption from `post_pack.md` and post by hand.
+- **Learning:** once a week the coaches compare our videos, say why some stall, and save three things to try, which the
+  idea strategist and head writer then follow (style and topics only, never facts). Read it any time: Channel tools → `coach`.
 - Settings: `crew:` and `postiz:` in `config.yaml`.
 
 ## Files

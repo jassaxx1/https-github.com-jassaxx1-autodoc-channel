@@ -61,6 +61,15 @@ def summary(state: dict, n: int = 5) -> tuple[list[str], list[str]]:
     return [fmt(v) for v in ranked[:n]], [fmt(v) for v in ranked[-n:][::-1] if v not in ranked[:n]]
 
 
+def lessons(cfg: dict) -> str:
+    """What the coaches (crew/coaches.py) concluded from our own numbers, as a line for a prompt."""
+    items = ((cfg.get("_lessons") or {}).get("items") or [])[:3]
+    if not items:
+        return ""
+    return ("TRY THIS (from this channel's own numbers; style and topic choice only, it never overrides the facts, "
+            "the safety rules or the SOURCE): " + " / ".join(items) + "\n")
+
+
 def report(state: dict) -> str:
     """Markdown table for the run page."""
     uniq = {v["youtube_id"]: v for v in state.get("videos", []) if "views" in v and v.get("youtube_id")}

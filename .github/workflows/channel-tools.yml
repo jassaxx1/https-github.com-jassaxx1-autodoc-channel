@@ -8,14 +8,14 @@ on:
       tool:
         description: "What to run"
         type: choice
-        options: [audit, comments, retention, imagetest, trending, scout, draft, postiz]
+        options: [audit, comments, retention, imagetest, trending, scout, draft, draft-film, postiz, coach]
         default: audit
       post:
         description: "comments: actually post the replies (otherwise drafts only)"
         type: boolean
         default: false
       topic:
-        description: "draft: any idea (empty = the next topic in topics.txt)"
+        description: "draft / draft-film: any idea (empty = the next topic in topics.txt or long_topics.txt)"
         required: false
   schedule:
     - cron: "17 9 * * 1"   # every Monday: weekly audit
@@ -34,7 +34,7 @@ jobs:
           python-version: "3.12"
       - run: pip install requests pyyaml pillow google-api-python-client google-auth
       - name: Drawing library (the script writer checks its scenes with it)
-        if: inputs.tool == 'draft'
+        if: inputs.tool == 'draft' || inputs.tool == 'draft-film'
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq libcairo2-dev pkg-config > /dev/null
           pip install -q -r requirements.txt
@@ -51,7 +51,7 @@ jobs:
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
           POSTIZ_API_KEY: ${{ secrets.POSTIZ_API_KEY }}
-          TOOL: ${{ inputs.tool || (github.event.schedule == '23 8 * * 4' && 'trending') || 'audit' }}
+          TOOL: ${{ inputs.tool || (github.event.schedule == '23 8 * * 4' && 'trending') || 'coach' }}
           TOPIC: ${{ inputs.topic }}
           POST: ${{ inputs.post && '--post' || '' }}
         run: python -m autodoc.channel "$TOOL" $POST ${TOPIC:+--topic "$TOPIC"} | tee -a "$GITHUB_STEP_SUMMARY"

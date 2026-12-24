@@ -23,6 +23,16 @@ def _client():
     return build("youtube", "v3", credentials=creds, cache_discovery=False)
 
 
+def analytics_client():
+    """YouTube Analytics (watch time). Works only if the refresh token was made with yt-analytics.readonly."""
+    from google.oauth2.credentials import Credentials
+    from googleapiclient.discovery import build
+
+    creds = Credentials(None, refresh_token=os.environ["YT_REFRESH_TOKEN"], client_id=os.environ["YT_CLIENT_ID"],
+                        client_secret=os.environ["YT_CLIENT_SECRET"], token_uri="https://oauth2.googleapis.com/token")
+    return build("youtubeAnalytics", "v2", credentials=creds, cache_discovery=False)
+
+
 def upload(video: Path, meta: dict, cfg: dict, thumbnail: Path | None = None, srt: Path | None = None) -> str:
     """Upload a video and return its id. Quota: 1600 (video) + 50 (thumbnail) + 400 (captions)."""
     from googleapiclient.http import MediaFileUpload

@@ -46,6 +46,12 @@ create the OAuth client as type **Web application** with the authorized redirect
 tap **Authorize APIs**, sign in with the channel's account, then in "Step 2" tap
 **Exchange authorization code for tokens** and copy the **Refresh token**.
 
+### Watch time (lets the coaches see where viewers leave)
+1. In Google Cloud, in the same project, enable the **YouTube Analytics API**.
+2. Make a new refresh token as above, with a third scope added to the other two:
+   `https://www.googleapis.com/auth/yt-analytics.readonly`.
+3. Replace the `YT_REFRESH_TOKEN` secret with it, then run Channel tools → `coach`.
+
 ### The private-upload rule (read this)
 
 YouTube locks videos uploaded through a new, **unaudited** API project to **private**, whatever privacy setting you request. That's why `upload.privacy` defaults to `private` and the daily flow is:

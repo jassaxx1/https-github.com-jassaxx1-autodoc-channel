@@ -394,8 +394,7 @@ def main(argv=None) -> int:
         cfg = _OfflineCfg(cfg)
     fmt = a.format
     if fmt == "auto":
-        today = dt.date.today().strftime("%a").lower()
-        fmt = "both" if today in cfg["schedule"]["long_days"] else "short"
+        fmt = "both" if _schedule_day() in cfg["schedule"]["long_days"] else "short"
     kinds = ["long", "short"] if fmt == "both" else [fmt]
     given = {}
     for path in a.script or []:
@@ -414,6 +413,10 @@ def main(argv=None) -> int:
         if rep and os.environ.get("GITHUB_STEP_SUMMARY"):
             with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
                 f.write(rep + "\n")
+    if a.no_series and not (a.offline or given or a.topic) and crew.enabled(cfg):
+        _weekly_review(cfg, state)
+    if not a.offline:
+        cfg["_lessons"] = state.get("lessons")   # read by the idea strategist and the head writer
     episode = None   # (day, topic line, next title) when this run makes a series episode
     if a.day:
         episode = (a.day, *topics.series_episode(cfg, a.day))
@@ -451,6 +454,29 @@ def main(argv=None) -> int:
     log.info("Done. Review the REVIEW.md in each output folder.")
     return 1 if failed else 0
 
+
+
+def _weekly_review(cfg: dict, state: dict) -> None:
+    """Once a week the coaches study the numbers. A failure never stops the evening video."""
+    from .crew import coaches
+    if not coaches.due(cfg, state):
+        return
+    try:
+        text = coaches.review(cfg, state, crew.HelperLLM(cfg), coach_llm=coaches.main_ai(cfg))
+    except Exception as e:  # noqa: BLE001
+        log.warning("The weekly review failed: %s", e)
+        return
+    topics.save_state(state)
+    if os.environ.get("GITHUB_STEP_SUMMARY"):
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+            f.write(text + "\n")
+
+
+def _schedule_day(now: dt.datetime | None = None) -> str:
+    """The weekday ('wed') an automatic run belongs to. The evening run is due at 23:47 UTC but GitHub often
+    starts it after midnight, so the first hours of a UTC day still count as the evening before."""
+    now = now or dt.datetime.now(dt.timezone.utc)
+    return (now - dt.timedelta(hours=8)).strftime("%a").lower()
 
 
 def _trend_topic(cfg: dict, state: dict) -> research.Research | None:

@@ -75,7 +75,7 @@ def brainstorm(llm: LLM, cfg: dict, state: dict, n: int = 10, story: bool = Fals
     best, worst = stats.summary(state)
     learn = ""
     if best:
-        learn = ("\nWhat works on THIS channel (most viewed first): " + "; ".join(best)
+        learn = ("\n" + stats.lessons(cfg) + "What works on THIS channel (most viewed first): " + "; ".join(best)
                  + ("\nWhat flopped: " + "; ".join(worst) if worst else "")
                  + "\nLean towards the kind of hook, subject and time frame that worked; avoid what flopped.\n")
     today = dt.date.today()

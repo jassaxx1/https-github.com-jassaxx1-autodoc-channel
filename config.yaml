@@ -175,6 +175,8 @@ crew:
     enabled: true              # otherwise follow the calendar in topics.txt
     min_score: 7.5             # 0-10: 60% demand, 40% science and safety
     max_per_week: 3
+  coach:                       # weekly, in the evening run: why videos stall and what to try next;
+    enabled: true              # the idea strategist and head writer then follow its three lessons
 
 # TikTok (and Instagram, when IG_ACCESS_TOKEN is not set) through Postiz.
 # Turns on when the POSTIZ_API_KEY secret exists. Postiz is a paid service.
