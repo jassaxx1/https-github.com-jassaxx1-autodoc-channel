@@ -614,3 +614,13 @@ def test_instagram_unified_login(monkeypatch, tmp_path):
     accts.append({"id": "8", "username": "other"})
     assert ig.check({}) == 1                                            # several accounts: never guess
     assert ig.account("EAAx", {"instagram": {"username": "@Other"}})["id"] == "8"
+
+
+def test_late_evening_run_keeps_its_day():
+    import datetime as dt
+    from autodoc.pipeline import _schedule_day
+    utc = dt.timezone.utc
+    assert _schedule_day(dt.datetime(2026, 12, 23, 23, 47, tzinfo=utc)) == "wed"
+    assert _schedule_day(dt.datetime(2026, 12, 24, 0, 20, tzinfo=utc)) == "wed"    # started late
+    assert _schedule_day(dt.datetime(2026, 12, 23, 0, 20, tzinfo=utc)) == "tue"    # late Tuesday run: no film
+    assert _schedule_day(dt.datetime(2026, 12, 24, 13, 23, tzinfo=utc)) == "thu"

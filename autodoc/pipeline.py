@@ -394,8 +394,7 @@ def main(argv=None) -> int:
         cfg = _OfflineCfg(cfg)
     fmt = a.format
     if fmt == "auto":
-        today = dt.date.today().strftime("%a").lower()
-        fmt = "both" if today in cfg["schedule"]["long_days"] else "short"
+        fmt = "both" if _schedule_day() in cfg["schedule"]["long_days"] else "short"
     kinds = ["long", "short"] if fmt == "both" else [fmt]
     given = {}
     for path in a.script or []:
@@ -451,6 +450,13 @@ def main(argv=None) -> int:
     log.info("Done. Review the REVIEW.md in each output folder.")
     return 1 if failed else 0
 
+
+
+def _schedule_day(now: dt.datetime | None = None) -> str:
+    """The weekday ('wed') an automatic run belongs to. The evening run is due at 23:47 UTC but GitHub often
+    starts it after midnight, so the first hours of a UTC day still count as the evening before."""
+    now = now or dt.datetime.now(dt.timezone.utc)
+    return (now - dt.timedelta(hours=8)).strftime("%a").lower()
 
 
 def _trend_topic(cfg: dict, state: dict) -> research.Research | None:
