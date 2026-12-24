@@ -672,7 +672,7 @@ def test_coaches_results_and_watch_time():
         (4000, "breakout"), (1000, "usual"), (1000, "usual"), (900, "usual"), (100, "stalled"), (3, "too few views to judge")]
     assert "1 breakout" in note and rows[0]["likes_per_1000"] == 20
     curve = {"rows": [[0.01, 1.2], [0.1, 0.62], [0.5, 0.4]]}
-    coaches.watch_time(rows, _Api({"rows": [[rows[0]["id"], 4000, 31.4, 63.7, 5]]}, curve))
+    coaches.watch_time(rows, _Api({"rows": [[rows[0]["id"], 4000, 31.4, 63.7, 5], [rows[1]["id"], 2, 7, 14, 0]]}, curve))
     assert (rows[0]["watched"], rows[0]["after_hook"], rows[0]["subs"]) == (64, 62, 5) and "watched" not in rows[1]
     with pytest.raises(RuntimeError, match="watch time"):
         coaches.watch_time(rows, _Api(Exception("HttpError 403 insufficient scopes")))
