@@ -1,8 +1,9 @@
 """Reels: what happens when Meta's upload server gives up on a good file."""
+from contextlib import nullcontext
+
 import pytest
 
-from autodoc import instagram, upload_ready
-from autodoc.util import ROOT
+from autodoc import instagram, public_file
 
 FAIL = RuntimeError('Instagram API 400: {"debug_info":{"type":"ProcessingFailedError"}}')
 
@@ -32,6 +33,8 @@ def api(monkeypatch, tmp_path):
     monkeypatch.setattr(instagram, "account", lambda *a: {"id": "7", "username": "me"})
     monkeypatch.setattr(instagram.time, "sleep", lambda s: None)
     monkeypatch.setenv("IG_ACCESS_TOKEN", "tok")
+    monkeypatch.setattr(public_file, "available", lambda: True)
+    monkeypatch.setattr(public_file, "shared", lambda p: nullcontext("https://x/v.mp4"))
     return state
 
 
@@ -40,23 +43,24 @@ def published(state):
 
 
 def test_normal_upload(api):
-    assert instagram.post_reel(api["video"], {}, {}, "https://x/v.mp4")["permalink"] == "https://ig/m1"
+    assert instagram.post_reel(api["video"], {}, {})["permalink"] == "https://ig/m1"
     assert published(api) == ["uploaded"]
 
 
 def test_container_that_still_finishes_is_used(api):
     api["upload"] = FAIL
-    instagram.post_reel(api["video"], {}, {}, "https://x/v.mp4")
+    instagram.post_reel(api["video"], {}, {})
     assert published(api) == ["uploaded"]
 
 
 def test_falls_back_to_public_address_once(api):
     api["upload"], api["status"] = FAIL, {"uploaded": "ERROR"}
-    instagram.post_reel(api["video"], {}, {}, "https://x/v.mp4")
+    instagram.post_reel(api["video"], {}, {})
     assert published(api) == ["fetched"]
 
 
-def test_no_public_address_fails_without_publishing(api):
+def test_no_public_address_fails_without_publishing(api, monkeypatch):
+    monkeypatch.setattr(public_file, "available", lambda: False)
     api["upload"], api["status"] = FAIL, {"uploaded": "ERROR"}
     with pytest.raises(RuntimeError, match="could not process"):
         instagram.post_reel(api["video"], {}, {})
@@ -66,13 +70,29 @@ def test_no_public_address_fails_without_publishing(api):
 def test_other_upload_errors_are_not_retried(api):
     api["upload"] = RuntimeError("Instagram API 401: bad token")
     with pytest.raises(RuntimeError, match="401"):
-        instagram.post_reel(api["video"], {}, {}, "https://x/v.mp4")
+        instagram.post_reel(api["video"], {}, {})
     assert published(api) == []
 
 
-def test_public_url(monkeypatch):
+@pytest.mark.parametrize("breaks", [False, True])
+def test_temporary_file_is_always_removed(monkeypatch, tmp_path, breaks):
+    calls = []
+
+    def fake(method, url, data=None, kind=""):
+        calls.append((method, url))
+        return {"id": 5, "upload_url": "https://up/assets{?name}", "browser_download_url": "https://dl/reel.mp4"}
+
+    monkeypatch.setattr(public_file, "_api", fake)
+    monkeypatch.setattr(public_file, "_direct", lambda u: u)
     monkeypatch.setenv("GITHUB_REPOSITORY", "me/repo")
-    monkeypatch.setenv("GITHUB_SHA", "abc")
-    assert upload_ready.public_url(ROOT / "ready/a/b.mp4") == "https://raw.githubusercontent.com/me/repo/abc/ready/a/b.mp4"
-    monkeypatch.delenv("GITHUB_SHA")
-    assert upload_ready.public_url(ROOT / "ready/a/b.mp4") == ""
+    video = tmp_path / "v.mp4"
+    video.write_bytes(b"x")
+    try:
+        with public_file.shared(video) as url:
+            assert url == "https://dl/reel.mp4"
+            if breaks:
+                raise ValueError
+    except ValueError:
+        pass
+    deleted = [u for m, u in calls if m == "DELETE"]
+    assert len(deleted) == 2 and deleted[0].endswith("/releases/5") and "/git/refs/tags/reel-upload-" in deleted[1]

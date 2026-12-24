@@ -19,6 +19,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+from . import public_file
 from .util import log
 
 GRAPH = "https://graph.instagram.com"
@@ -124,12 +125,12 @@ def _wait(base: str, cid: str, token: str, minutes: float) -> str:
     return f"Instagram is still processing the video after {minutes:g} minutes"
 
 
-def post_reel(video: Path, meta: dict, cfg: dict, public_url: str = "") -> dict:
+def post_reel(video: Path, meta: dict, cfg: dict) -> dict:
     """Publish one video as a Reel. Returns {"id", "permalink"}.
 
     Meta's upload server sometimes gives up after about 35 s with a ProcessingFailedError although the file is
-    fine. The container may still finish, so wait for it; if it doesn't and the file has a public address, let
-    Instagram fetch it from there instead. Only one container is ever published.
+    fine. The container may still finish, so wait for it; if it doesn't, let Instagram fetch the file from a
+    temporary public address instead. Only one container is ever published.
     """
     token = _token()
     v, graph = _version(cfg, token), _graph(token)
@@ -151,12 +152,13 @@ def post_reel(video: Path, meta: dict, cfg: dict, public_url: str = "") -> dict:
         if "ProcessingFailedError" not in str(e):
             raise
         log.info("Instagram: the upload server gave up, checking whether the video still finishes")
-        minutes = 2 if public_url else 10
+        minutes = 2 if public_file.available() else 10
     problem = _wait(base, cid, token, minutes)
-    if problem and public_url:
+    if problem and public_file.available():
         log.info("Instagram: %s; asking it to fetch the file instead", problem)
-        cid = _call("POST", f"{base}/{uid}/media", {**params, "video_url": public_url})["id"]
-        problem = _wait(base, cid, token, 10)
+        with public_file.shared(video) as url:
+            cid = _call("POST", f"{base}/{uid}/media", {**params, "video_url": url})["id"]
+            problem = _wait(base, cid, token, 10)
     if problem:
         raise RuntimeError(problem)
     pub = _call("POST", f"{graph}/{v}/{uid}/media_publish", {"creation_id": cid, "access_token": token})
