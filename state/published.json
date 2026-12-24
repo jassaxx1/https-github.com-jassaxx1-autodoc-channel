@@ -678,6 +678,34 @@
       "output": "out/2026-12-24-what-happens-if-you-hold-your-pee-too-long",
       "day": 3,
       "quality": "pass"
+    },
+    {
+      "date": "2026-12-24",
+      "topic": "What the Winter Vomiting Bug Does to Your Body | Norovirus; Vomiting; Dehydration",
+      "kind": "short",
+      "title": "What the Winter Vomiting Bug Does Inside You #Shorts",
+      "output": "ready/norovirus"
+    },
+    {
+      "date": "2026-12-24",
+      "topic": "What the Flu Does to Your Body, Day by Day | Influenza; Fever; Myalgia",
+      "kind": "short",
+      "title": "The Flu, Day by Day, Inside Your Body #Shorts",
+      "output": "ready/flu-day-by-day"
+    },
+    {
+      "date": "2026-12-24",
+      "topic": "What Happens When You Swallow a Hair | Keratin; Rapunzel syndrome; Hairball",
+      "kind": "short",
+      "title": "What Happens If You Swallow a Hair? #Shorts",
+      "output": "ready/swallowed-hair"
+    },
+    {
+      "date": "2026-12-24",
+      "topic": "Why Do You Have Eyebrows? | Eyebrow; Facial expression",
+      "kind": "short",
+      "title": "Why Do You Even Have Eyebrows? #Shorts",
+      "output": "ready/eyebrows"
     }
   ]
 }

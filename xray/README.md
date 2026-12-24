@@ -19,3 +19,8 @@ The scripts expect a work folder at `/tmp/x` holding these files, with the npm p
 Two Shorts and one long film a day. Scripts are in `xmas.py`; shared shots in `kit.js`, `food.js`, `gut.js`; one `ep_x*.js` per video.
 For each: `say2.py <ep>`, `asr2.py <ep>`, `look.sh <ep>` (contact sheet), `queue.sh <ep>` (frames),
 `enc2.sh <ep> <output> <fps>` (30 for Shorts, 24 for films), then `meta_xmas.py`, `mkth.py` (thumbnails) and `fin.sh` (smaller files for `ready/`).
+
+## Trending set (24 Dec 2026)
+
+Norovirus, the flu day by day, a swallowed hair and eyebrows. Scripts are in `trend.py`, props in `trend.js`, one `ep_t*.js` per video,
+titles and sources in `meta_trend.py`. Same steps as the Christmas set.
