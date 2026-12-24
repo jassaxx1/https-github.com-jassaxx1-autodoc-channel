@@ -531,7 +531,12 @@
       "kind": "long",
       "title": "What One Night as Santa Would Do to Your Body",
       "output": "ready/one-night-as-santa",
-      "youtube_id": "NxuN7YZsRfo"
+      "youtube_id": "NxuN7YZsRfo",
+      "views": 0,
+      "likes": 0,
+      "comments": 0,
+      "privacy": "private",
+      "stats_at": "2026-12-24"
     },
     {
       "date": "2026-12-25",
@@ -574,6 +579,103 @@
       "kind": "long",
       "title": "One Bad Leftover: Food Poisoning, Hour by Hour",
       "output": "ready/bad-leftovers"
+    },
+    {
+      "date": "2026-12-23",
+      "topic": "Chew This After Dinner (heartburn cartoon)",
+      "article": "Heartburn",
+      "kind": "short",
+      "title": "Heartburn After Dinner? Chew This #Shorts #youtubeshorts #youtube #viral",
+      "output": "ready/chew-after-dinner",
+      "youtube_id": "6yRxji3Bs-0",
+      "views": 870,
+      "likes": 9,
+      "comments": 0,
+      "privacy": "public",
+      "stats_at": "2026-12-24"
+    },
+    {
+      "date": "2026-12-23",
+      "topic": "Detox tea myth (owner's script)",
+      "article": "Detoxification (alternative medicine)",
+      "kind": "short",
+      "title": "Your Detox Tea Isn't Removing Toxins #Shorts #health #art #trending #youtubeshorts",
+      "output": "ready/detox-tea-myth",
+      "youtube_id": "_062BkRxU7s",
+      "views": 199,
+      "likes": 3,
+      "comments": 0,
+      "privacy": "public",
+      "stats_at": "2026-12-24"
+    },
+    {
+      "date": "2026-12-23",
+      "topic": "Does Eating at Night Make You Gain Weight? What the Research Says",
+      "kind": "long",
+      "title": "Does Eating at Night Make You Gain Weight? What the Research Says #viralvideo #trending #animation ",
+      "output": "ready/night-eating-myth",
+      "youtube_id": "dwMQEFhkcYc",
+      "views": 4,
+      "likes": 3,
+      "comments": 0,
+      "privacy": "public",
+      "stats_at": "2026-12-24"
+    },
+    {
+      "date": "2026-12-23",
+      "topic": "Eating at Night Makes You Gain Weight? Myth! #Shorts",
+      "kind": "short",
+      "title": "Eating at Night Makes You Gain Weight? Myth! #Shorts #animation #art  #health #wellnessforlife",
+      "output": "ready/night-eating-myth",
+      "youtube_id": "eq4q9GVP2PM",
+      "views": 423,
+      "likes": 10,
+      "comments": 0,
+      "privacy": "public",
+      "stats_at": "2026-12-24"
+    },
+    {
+      "date": "2026-12-24",
+      "topic": "Why Your Poop Turns Green Overnight | Feces; Bile; Digestion",
+      "article": "Why Your Poop Turns Green Overnight",
+      "kind": "short",
+      "title": "Why Does Your Poop Turn Green? #Shorts #health #nutritionassistance",
+      "youtube_id": "capgbcznJ9s",
+      "output": "out/2026-12-24-why-your-poop-turns-green-overnight",
+      "origin": "trend",
+      "instagram_url": "https://www.instagram.com/reel/DhT6MS7OJyj/",
+      "quality": "pass",
+      "views": 861,
+      "likes": 12,
+      "comments": 0,
+      "privacy": "public",
+      "stats_at": "2026-12-24"
+    },
+    {
+      "date": "2026-12-24",
+      "topic": "Falling Through Ice: The First 10 Minutes | Cold shock response; Hypothermia; Drowning",
+      "article": "Falling Through Ice: The First 10 Minutes",
+      "kind": "long",
+      "title": "What Happens To Your Body Falling Through Ice #viralvideo #youtube #trending ",
+      "youtube_id": "esTNf6mIONk",
+      "output": "out/2026-12-24-falling-through-ice-the-first-10-minutes",
+      "quality": "pass",
+      "views": 0,
+      "likes": 0,
+      "comments": 0,
+      "privacy": "public",
+      "stats_at": "2026-12-24"
+    },
+    {
+      "date": "2026-12-24",
+      "topic": "What Happens If You Hold Your Pee Too Long | Urinary retention; Urinary bladder",
+      "article": "What Happens If You Hold Your Pee Too Long",
+      "kind": "short",
+      "title": "What Happens If You Hold Your Pee Too Long? (Day 3/30) #Shorts",
+      "youtube_id": "yxhk8JoH8IY",
+      "output": "out/2026-12-24-what-happens-if-you-hold-your-pee-too-long",
+      "day": 3,
+      "quality": "pass"
     }
   ]
 }
