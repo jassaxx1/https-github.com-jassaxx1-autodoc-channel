@@ -6,6 +6,7 @@ import re
 
 from .. import script as scripting
 from ..research import Research
+from ..util import log
 from . import Report
 
 TEAM = "Writers"
@@ -41,7 +42,9 @@ def plain(llm, s: scripting.Script, res: Research) -> str:
         "Find scenes with words a 12-year-old would not know (e.g. vasoconstriction, tachypnea, baroreceptors) or "
         "sentences over 20 words. Rewrite only those, for listening: short sentences, everyday words, similar length. "
         "Keep the meaning, every number and every hedge (may, can, about) exactly; add no new facts. A term the video "
-        "is about may stay if the same scene explains it. Leave clear scenes alone.\n"
+        "is about may stay if the same scene explains it. Keep words that are already plain (gasp stays gasp), never "
+        "turn faster into slower or a cause into an effect, and skip a scene if you are not sure what it means. "
+        "Leave clear scenes alone.\n"
         '{"rewrites": [{"index": scene number, "text": "the whole scene in plain words"}]}\n\n'
         f"SCRIPT:\n{_numbered(s)}", key="rewrites")
     done = set()
@@ -55,6 +58,7 @@ def plain(llm, s: scripting.Script, res: Research) -> str:
             continue
         if sorted(re.findall(r"\d+", text)) != sorted(re.findall(r"\d+", old)):   # a number went missing or changed
             continue
+        log.info("Plain words, scene %d: %r -> %r", i + 1, old, text)
         s.scenes[i].narration = text
         done.add(i)
     return f"{len(done)} scene(s) put in simpler words" if done else "already plain"
