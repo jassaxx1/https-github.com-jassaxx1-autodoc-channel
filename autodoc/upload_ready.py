@@ -7,13 +7,24 @@ Light on purpose (no rendering libraries): python -m autodoc.upload_ready ready/
 import json
 from datetime import date
 import logging
+import os
 import sys
 from pathlib import Path
+from urllib.parse import quote
 
 from . import instagram, upload
 from .util import ROOT, load_config
 
 log = logging.getLogger("autodoc")
+
+
+def public_url(video: Path) -> str:
+    """Address of a committed file in this public repository, so Instagram can fetch it; "" outside Actions."""
+    repo, sha = os.environ.get("GITHUB_REPOSITORY"), os.environ.get("GITHUB_SHA")
+    if not (repo and sha):
+        return ""
+    path = video.resolve().relative_to(ROOT.resolve()).as_posix()
+    return f"https://raw.githubusercontent.com/{repo}/{sha}/{quote(path)}"
 
 
 def main(folder: str) -> int:
@@ -44,7 +55,7 @@ def main(folder: str) -> int:
             try:
                 if not instagram.configured():
                     raise RuntimeError("Instagram is not connected")
-                r = instagram.post_reel(d / meta["video"], meta, cfg)
+                r = instagram.post_reel(d / meta["video"], meta, cfg, public_url(d / meta["video"]))
                 meta["instagram_id"], meta["instagram_url"] = r["id"], r["permalink"]
                 print(f"Posted on Instagram: {r['permalink'] or r['id']}")
             except Exception as e:  # noqa: BLE001

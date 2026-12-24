@@ -111,33 +111,54 @@ def caption(meta: dict, cfg: dict) -> str:
     return text[:2150]
 
 
-def post_reel(video: Path, meta: dict, cfg: dict) -> dict:
-    """Publish one video as a Reel. Returns {"id", "permalink"}."""
+def _wait(base: str, cid: str, token: str, minutes: float) -> str:
+    """Poll a container while Instagram transcodes it (usually 30-90 s). Returns "" when ready, else the reason."""
+    for _ in range(int(minutes * 6)):
+        st = _call("GET", f"{base}/{cid}", {"fields": "status_code,status", "access_token": token})
+        code = st.get("status_code")
+        if code in ("FINISHED", "PUBLISHED"):
+            return ""
+        if code in ("ERROR", "EXPIRED"):
+            return f"Instagram could not process the video: {st.get('status')}"
+        time.sleep(10)
+    return f"Instagram is still processing the video after {minutes:g} minutes"
+
+
+def post_reel(video: Path, meta: dict, cfg: dict, public_url: str = "") -> dict:
+    """Publish one video as a Reel. Returns {"id", "permalink"}.
+
+    Meta's upload server sometimes gives up after about 35 s with a ProcessingFailedError although the file is
+    fine. The container may still finish, so wait for it; if it doesn't and the file has a public address, let
+    Instagram fetch it from there instead. Only one container is ever published.
+    """
     token = _token()
     v, graph = _version(cfg, token), _graph(token)
     me = account(token, cfg)
     uid = me.get("user_id") or me.get("id")
+    base = f"{graph}/{v}"
     log.info("Instagram: posting %s as @%s", video.name, me.get("username"))
     ig = cfg.get("instagram") or {}
-    c = _call("POST", f"{graph}/{v}/{uid}/media", {
-        "media_type": "REELS", "upload_type": "resumable", "caption": caption(meta, cfg),
-        "share_to_feed": "true" if ig.get("share_to_feed", True) else "false",
-        "thumb_offset": str(int(ig.get("cover_ms", 1200))), "access_token": token})
-    cid = c["id"]
-    size = video.stat().st_size
-    _call("POST", f"{RUPLOAD}/{v}/{cid}", data=video.read_bytes(), timeout=600,
-          headers={"Authorization": f"OAuth {token}", "offset": "0", "file_size": str(size),
-                   "Content-Type": "application/octet-stream"})
-    for _ in range(60):  # Instagram transcodes the video; usually 30-90 s
-        st = _call("GET", f"{graph}/{v}/{cid}", {"fields": "status_code,status", "access_token": token})
-        code = st.get("status_code")
-        if code == "FINISHED":
-            break
-        if code in ("ERROR", "EXPIRED"):
-            raise RuntimeError(f"Instagram could not process the video: {st.get('status')}")
-        time.sleep(10)
-    else:
-        raise RuntimeError("Instagram is still processing the video after 10 minutes")
+    params = {"media_type": "REELS", "caption": caption(meta, cfg),
+              "share_to_feed": "true" if ig.get("share_to_feed", True) else "false",
+              "thumb_offset": str(int(ig.get("cover_ms", 1200))), "access_token": token}
+    cid = _call("POST", f"{base}/{uid}/media", {**params, "upload_type": "resumable"})["id"]
+    minutes = 10
+    try:
+        _call("POST", f"{RUPLOAD}/{v}/{cid}", data=video.read_bytes(), timeout=600,
+              headers={"Authorization": f"OAuth {token}", "offset": "0", "file_size": str(video.stat().st_size),
+                       "Content-Type": "application/octet-stream"})
+    except RuntimeError as e:
+        if "ProcessingFailedError" not in str(e):
+            raise
+        log.info("Instagram: the upload server gave up, checking whether the video still finishes")
+        minutes = 2 if public_url else 10
+    problem = _wait(base, cid, token, minutes)
+    if problem and public_url:
+        log.info("Instagram: %s; asking it to fetch the file instead", problem)
+        cid = _call("POST", f"{base}/{uid}/media", {**params, "video_url": public_url})["id"]
+        problem = _wait(base, cid, token, 10)
+    if problem:
+        raise RuntimeError(problem)
     pub = _call("POST", f"{graph}/{v}/{uid}/media_publish", {"creation_id": cid, "access_token": token})
     mid = pub["id"]
     try:
