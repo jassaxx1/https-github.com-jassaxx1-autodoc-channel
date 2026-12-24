@@ -20,6 +20,7 @@ from . import Report
 
 TEAM = "Coaches"
 MIN_VIDEOS = 6        # public videos of one kind before the AI may look for patterns
+MIN_WATCHED = 50      # views YouTube has measured before we trust "% watched"
 MIN_AGE_DAYS = 1      # younger videos are still being shown for the first time
 NO_ANALYTICS = "the YouTube key may not read watch time yet (docs/SETUP.md, “Watch time”)"
 
@@ -73,7 +74,9 @@ def watch_time(rows: list[dict], client=None, curves: int = 10) -> str:
     for r in rows:
         if r["id"] not in by_id:
             continue
-        _, _, secs, pct, subs = by_id[r["id"]]
+        _, counted, secs, pct, subs = by_id[r["id"]]
+        if counted < MIN_WATCHED:   # YouTube's watch time runs a day or two behind: too few views in it yet
+            continue
         r.update(seconds=round(secs), watched=round(pct), subs=subs)
         seen += 1
         if r["kind"] == "short" and curves > 0:
