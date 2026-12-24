@@ -1,0 +1,54 @@
+name: Post a missed Reel
+
+# When a "Produce videos" run could not post its Short on Instagram, this posts that same video.
+# The run keeps its videos for 7 days. A Short that is already on Instagram is skipped.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "The number in the address of the Produce videos run (…/actions/runs/NUMBER)"
+        required: true
+
+permissions:
+  contents: write     # record the Instagram link
+  actions: read       # get the videos of the other run
+
+concurrency:
+  group: produce
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests pyyaml
+      - name: Get the videos of that run
+        uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+          pattern: videos-*
+          path: /tmp/missed
+      - name: Post
+        env:
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}     # temporary public address when Instagram refuses an upload
+        run: |
+          set -o pipefail
+          python -m autodoc.missed_reel /tmp/missed 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Record the link
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git add state/published.json
+          git diff --cached --quiet && exit 0
+          git commit -q -m "Record missed Reel [skip ci]"
+          for i in 1 2 3; do
+            git pull -q --rebase origin "$GITHUB_REF_NAME" && git push -q && exit 0
+            sleep $((i * 5))
+          done
+          exit 1
