@@ -489,6 +489,27 @@
       "youtube_id": "esTNf6mIONk",
       "output": "out/2026-12-24-falling-through-ice-the-first-10-minutes",
       "quality": "pass"
+    },
+    {
+      "date": "2026-12-27",
+      "topic": "12 Grapes at Midnight: What Your Throat Does | Twelve Grapes; Swallowing",
+      "kind": "short",
+      "title": "12 Grapes at Midnight: What Your Throat Does #Shorts",
+      "output": "ready/12-grapes"
+    },
+    {
+      "date": "2026-12-29",
+      "topic": "What One Night of Drinking Does to Your Heart | Holiday heart syndrome; Atrial fibrillation",
+      "kind": "short",
+      "title": "What One Night of Drinking Does to Your Heart #Shorts",
+      "output": "ready/holiday-heart"
+    },
+    {
+      "date": "2026-12-30",
+      "topic": "What a 10-Second Kiss Does to Your Body | Kiss; Oral microbiology",
+      "kind": "short",
+      "title": "What a 10-Second Kiss Does to Your Body #Shorts",
+      "output": "ready/midnight-kiss"
     }
   ]
 }

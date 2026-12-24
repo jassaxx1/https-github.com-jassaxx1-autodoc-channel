@@ -12,4 +12,4 @@ The scripts expect a work folder at `/tmp/x` holding these files, with the npm p
 2. `say.py <episode>` records the voice (Kokoro), mixes the sound and writes `t_<episode>.json`; lines are in `eps.py`.
 3. `asr.py` snaps the captions to the spoken words.
 4. `serve.py` (keep running), then `all.sh` renders the frames; `shot.js` renders single frames to check.
-5. `enc.sh <episode> <output>` makes the MP4; `meta.py` writes titles, descriptions and sources.
+5. `enc.sh <episode> <output>` makes the MP4; `meta.py` writes titles, descriptions and sources (posted from `ready/<name>/`).
