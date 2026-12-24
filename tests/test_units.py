@@ -697,3 +697,32 @@ def test_coaches_review_saves_lessons_the_writers_read(monkeypatch):
     few = {"videos": [_posted(900)]}   # too little data: no advice, and none saved
     coaches.review(cfg, few, llm)
     assert "lessons" not in few and coaches.due(cfg, few) and stats.lessons({}) == ""
+
+
+def test_ready_video_posts_to_both_places_and_never_twice(tmp_path, monkeypatch):
+    import json
+    from autodoc import upload_ready as UR
+    d = tmp_path / "ready" / "x"
+    d.mkdir(parents=True)
+    (tmp_path / "state").mkdir()
+    sp = tmp_path / "state" / "published.json"
+    sp.write_text(json.dumps({"videos": [{"kind": "short", "title": "T #Shorts", "date": "2026-12-27"}]}))
+    (d / "x.mp4").write_bytes(b"v")
+    (d / "short_meta.json").write_text(json.dumps(
+        {"kind": "short", "title": "T #Shorts", "description": "d", "tags": [], "video": "x.mp4", "instagram": True}))
+    calls = []
+    monkeypatch.setattr(UR, "ROOT", tmp_path)
+    monkeypatch.setattr(UR, "load_config", lambda: {})
+    monkeypatch.setattr(UR.upload, "configured", lambda: True)
+    monkeypatch.setattr(UR.upload, "upload", lambda *a: calls.append("yt") or "abc")
+    monkeypatch.setattr(UR.instagram, "configured", lambda: True)
+
+    def broken(*a):
+        raise RuntimeError("down")
+    monkeypatch.setattr(UR.instagram, "post_reel", broken)
+    assert UR.main(str(d)) == 1            # YouTube worked and is remembered, Instagram is retried
+    monkeypatch.setattr(UR.instagram, "post_reel", lambda *a: calls.append("ig") or {"id": "1", "permalink": "u"})
+    assert UR.main(str(d)) == 0 and UR.main(str(d)) == 0
+    assert calls == ["yt", "ig"]
+    vids = json.loads(sp.read_text())["videos"]
+    assert len(vids) == 1 and vids[0]["youtube_id"] == "abc" and vids[0]["instagram_url"] == "u"
