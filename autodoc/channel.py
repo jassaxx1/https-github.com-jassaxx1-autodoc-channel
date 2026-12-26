@@ -251,6 +251,7 @@ def draft(cfg: dict, topic: str = "", kind: str = "short") -> str:
     report.add("Inspectors", "Content", "; ".join([f"BLOCK: {b}" for b in bad] + [f"HOLD: {h}" for h in hold] + note) or "ok")
     out = [f"# Draft: {s.title}", "", f"Thumbnail: {s.thumbnail_text}", ""]
     out += [f"{i}. {sc.narration}" for i, sc in enumerate(s.scenes, 1)]
+    out += ["", "Pictures, scene by scene:"] + [f"SCENE {json.dumps(sc.visual, ensure_ascii=False)}" for sc in s.scenes]
     out += [""] + [f"**{k.title()}:** {v}\n" for k, v in s.captions.items()]
     return "\n".join(out + ["Sources: " + ", ".join(res.sources), "", report.markdown()])
 
