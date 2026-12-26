@@ -3,6 +3,7 @@
   python -m autodoc.channel audit       # how the channel is doing + what to change (markdown)
   python -m autodoc.channel comments    # draft replies to new comments (add --post to publish them)
   python -m autodoc.channel retention   # real watch-time numbers (needs the yt-analytics.readonly scope)
+  python -m autodoc.channel rivals      # competitors: how often they post, typical views, what breaks out
 
 Everything prints markdown, so the workflow can show it on the run page. Comment text is only shown,
 never stored. Scores are our own derived metric, not a YouTube number.
@@ -13,7 +14,7 @@ import argparse
 import datetime as dt
 import sys
 
-from . import stats, topics, upload
+from . import rivals, stats, topics, upload
 from .util import load_config, log
 
 
@@ -265,7 +266,7 @@ def coach(cfg: dict) -> str:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="autodoc.channel")
-    ap.add_argument("tool", choices=["audit", "comments", "retention", "imagetest", "trending", "scout", "draft", "draft-film", "postiz", "coach"])
+    ap.add_argument("tool", choices=["audit", "comments", "retention", "imagetest", "trending", "scout", "draft", "draft-film", "postiz", "coach", "rivals"])
     ap.add_argument("--topic", default="", help="draft: any idea (default: the next one in topics.txt)")
     ap.add_argument("--post", action="store_true", help="comments: publish the replies (default: drafts only)")
     a = ap.parse_args(argv)
@@ -286,7 +287,7 @@ def main(argv=None) -> int:
         return 2
     cfg = load_config()
     try:
-        print({"audit": audit, "coach": coach, "retention": retention, "trending": trending}.get(a.tool, lambda c: comments(c, a.post))(cfg))
+        print({"audit": audit, "coach": coach, "retention": retention, "trending": trending, "rivals": rivals.run}.get(a.tool, lambda c: comments(c, a.post))(cfg))
     except Exception as e:  # noqa: BLE001
         log.error("%s failed: %s", a.tool, e)
         print(f"{a.tool} failed: {str(e)[:400]}")

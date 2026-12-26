@@ -84,7 +84,7 @@ series:
 schedule:
   # Two runs a day: the morning run makes the next 30-day series episode (a Short); the evening run
   # makes a "viral pick" Short from topics.txt, and on long_days also a ~5 min story video from long_topics.txt.
-  long_days: [wed, sun]
+  long_days: []                # films paused 26 Dec 2026 (owner) until a Short breaks out; was [wed, sun]
 
 llm:
   # Free providers, all OpenAI-compatible. The first one with a key wins, the rest are fallbacks.
@@ -197,3 +197,10 @@ instagram:
   cover_ms: 1200               # cover frame: the hook close-up
   call_to_action: "Follow so you don't miss tomorrow's episode 👀"
   hashtags: [reels, health, humanbody, science, didyouknow, facts]
+
+# Competitor scout (python -m autodoc.channel rivals). Read-only; each search costs 100 of the free 10,000 daily units.
+rivals:
+  handles: ["@zackdfilms", "@theanatomylab", "@DoctorMike", "@kurzgesagt", "@WhatIfScienceShow", "@GrumpyOrgans", "@TheDawgFacts", "@BrainboxAnimated"]
+  searches: ["what happens to your body", "inside your body 3d animation", "why does your body", "health myth body facts"]
+  small_channel_subs: 100000   # a breakout only counts for us when the channel is still small
+  peers: 10

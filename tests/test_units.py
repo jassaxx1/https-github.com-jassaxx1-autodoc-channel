@@ -726,3 +726,36 @@ def test_ready_video_posts_to_both_places_and_never_twice(tmp_path, monkeypatch)
     assert calls == ["yt", "ig"]
     vids = json.loads(sp.read_text())["videos"]
     assert len(vids) == 1 and vids[0]["youtube_id"] == "abc" and vids[0]["instagram_url"] == "u"
+
+
+def test_rivals_numbers():
+    from autodoc import rivals
+    assert rivals.seconds("PT1M5S") == 65 and rivals.seconds("P1DT1S") == 86401 and rivals.seconds("") == 0
+    vid = lambda views, days=2.0, secs=40, ch="a": {"id": "x", "title": "t", "views": views, "days": days, "secs": secs, "channel_id": ch}
+    s = rivals.summary({"name": "A"}, [vid(10), vid(30), vid(20), vid(999, days=45), vid(999, secs=600)])
+    assert (s["n"], s["median"], s["per_week"], s["top"][0]["views"]) == (3, 20, 0.7, 30)
+    # a new channel is rated over the days it has existed, not the whole month
+    assert rivals.summary({}, [vid(1, days=5.0)] * 50)["per_week"] == 70
+    assert rivals.summary({}, [vid(1, days=7.0)] * 3)["per_week"] == 3
+    hits = rivals.breakouts([vid(5), vid(9, ch="big"), vid(7, secs=400), vid(8)], {"a": 100, "big": 10**6}, 1000)
+    assert [h["views"] for h in hits] == [8, 5]
+
+
+def test_instagram_stats_without_insights_permission(monkeypatch):
+    from autodoc import instagram
+    monkeypatch.setenv("IG_ACCESS_TOKEN", "IGtest")
+    calls = []
+
+    def call(method, url, params=None, **kw):
+        calls.append(url)
+        if url.endswith("/me"):
+            return {"user_id": "1", "username": "me"}
+        if url.endswith("/media"):
+            return {"data": [{"id": "7", "caption": "Hi | there\nmore", "like_count": 3}, {"id": "8", "like_count": 5}]}
+        if url.endswith("/insights"):
+            raise RuntimeError("no permission")
+        return {"username": "me", "followers_count": 12, "media_count": 2}
+    monkeypatch.setattr(instagram, "_call", call)
+    text = instagram.stats({})
+    assert "12 followers" in text and "Hi / there" in text and "no permission" in text
+    assert sum(u.endswith("/insights") for u in calls) == 1
