@@ -26,7 +26,8 @@ def hook(llm, s: scripting.Script, res: Research) -> str:
         "concrete, no greeting, nothing the SOURCE cannot answer. Judge them against the current scene [0]. Pick the current one "
         "only if it is already a question and none is clearly better. It must flow into scene [1] without repeating its words.\n"
         "2. Check the LAST scene: does it answer the picked question directly, in plain words? If not, rewrite it as the answer: "
-        "one or two statements, under 24 words, only facts from the SOURCE, no question, no teaser, no unfinished sentence.\n"
+        "one or two statements, under 24 words. A 'which' or 'what' question gets the names (the foods, the organ, the effect) first; "
+        "how sure science is comes after them, never instead of them. Only facts from the SOURCE, no question, no teaser, no unfinished sentence.\n"
         "3. answer_sign: that answer in 2-5 words for the screen.\n"
         '{"options": ["...", "...", "..."], "pick": "current" or the chosen question, "answer": "current" or the new last scene, '
         '"answer_sign": "2-5 words", "why": "max 12 words"}\n\n'

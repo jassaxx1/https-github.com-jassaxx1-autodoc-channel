@@ -34,6 +34,10 @@ def subject(text: str) -> set[str]:
     return {w[:5] for w in re.findall(r"[a-z]{3,}", core(text).lower()) if len(w) > 3 and w not in COMMON}
 
 
+def organs(text: str) -> set[str]:
+    return set(re.findall(r"\b(heart|brain|liver|kidney|eye|gut|stomach|lung|bone|skin|bladder|throat|ear|muscle|blood)s?\b", text.lower()))
+
+
 def _score(checks: list[tuple[int, bool, str]]) -> tuple[int, list[str]]:
     """checks: (points, passed, what to do about it)"""
     total = sum(p for p, _, _ in checks)
@@ -115,6 +119,9 @@ def best_title(current: str, options) -> str:
     """The best-scoring option, only when it clearly beats the current one."""
     good = [core(str(o)).strip('"') for o in options or [] if isinstance(o, str)]
     about = subject(current)   # a better title still names the same thing
+    if core(current).endswith("?"):   # already a real question: keep at least half of it, so "brain foods" never becomes "olive oil"
+        good = [o for o in good if len(about & subject(o)) * 2 >= len(about)
+                and not organs(o) - organs(current)]   # nor a video about every organ "your heart"
     good = [o[0].upper() + o[1:] for o in good if 15 <= len(o) <= 70 and (not about or len(about & subject(o)) * 2 >= min(2, len(about)))]
     top = max(good, key=lambda o: title_score(o)[0], default="")
     return top if top and title_score(top)[0] >= title_score(core(current))[0] + 5 else core(current)
