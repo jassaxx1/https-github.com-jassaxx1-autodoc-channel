@@ -48,6 +48,7 @@ def ideas(llm, cfg: dict, state: dict, signals: list[dict], n: int = 8) -> list[
         f"question about the human body that these signals make people curious about.\n"
         "Titles need a concrete subject, a surprise and stakes ('Why Your Leg Kicks Just Before You Fall Asleep', "
         "not 'Why Does Your Body Twitch?').\n"
+        + topics.PATTERNS + "\n"
         "Rules: well-established science only; explain it with 2-4 real English Wikipedia articles; never name or "
         "hint at a private person, a celebrity's illness, a death or a tragedy; no politics, no dangerous "
         "challenges, no personal medical advice, no doses. Never copy another video's title. A signal that has "

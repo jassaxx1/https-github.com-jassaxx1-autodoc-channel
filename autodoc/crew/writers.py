@@ -138,6 +138,8 @@ def before_factcheck(llm, s: scripting.Script, res: Research, report: Report) ->
 def after_factcheck(llm, s: scripting.Script, res: Research, report: Report) -> None:
     n = len(s.factcheck.get("issues", []))
     report.add(TEAM, "Fact-checker", f"{n} claim(s) corrected" if s.factcheck.get("checked") else "did not run")
+    from . import optimizer
+    report.run(optimizer.TEAM, "Title, details", lambda: (None, optimizer.words(llm, s, res)))
     report.run(TEAM, "Safety editor", lambda: (None, safety(llm, s, res)))
     fixed = scripting.question_first_answer_last(s, res)
     report.add(TEAM, "Question first, answer last", "; ".join(fixed) or "ok")

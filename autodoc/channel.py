@@ -268,7 +268,7 @@ def coach(cfg: dict) -> str:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="autodoc.channel")
-    ap.add_argument("tool", choices=["audit", "comments", "retention", "imagetest", "trending", "scout", "draft", "draft-film", "postiz", "coach", "rivals"])
+    ap.add_argument("tool", choices=["audit", "comments", "retention", "imagetest", "trending", "scout", "draft", "draft-film", "postiz", "coach", "rivals", "optimize"])
     ap.add_argument("--topic", default="", help="draft: any idea (default: the next one in topics.txt)")
     ap.add_argument("--post", action="store_true", help="comments: publish the replies (default: drafts only)")
     a = ap.parse_args(argv)
@@ -280,6 +280,13 @@ def main(argv=None) -> int:
         return postiz.check()
     if a.tool in ("draft", "draft-film"):
         print(draft(load_config(), a.topic, "long" if a.tool == "draft-film" else "short"))
+        return 0
+    if a.tool == "optimize":
+        from . import crew
+        from .crew import optimizer
+        cfg = load_config()
+        print(optimizer.save_titles(upload._client(), a.topic) if a.post and a.topic
+              else optimizer.published(upload._client(), crew.HelperLLM(cfg)))
         return 0
     if a.tool == "scout":
         print(scout(load_config()))

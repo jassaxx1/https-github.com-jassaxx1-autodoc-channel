@@ -68,6 +68,13 @@ def has_font(family: str) -> bool:
     return bool(out.strip())
 
 
+def font_file(pattern: str) -> str:
+    """Path of an installed font, or "" when fontconfig would only offer something else."""
+    if not has_font(pattern.split(":")[0]):
+        return ""
+    return subprocess.run(["fc-match", "-f", "%{file}", pattern], capture_output=True, text=True, timeout=20).stdout.strip()
+
+
 def find_font(bold: bool = True) -> str:
     """Return a TTF path: assets/fonts first (drop any OFL font there), then system fonts."""
     custom = sorted((ROOT / "assets" / "fonts").glob("*.ttf"))

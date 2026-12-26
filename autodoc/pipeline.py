@@ -13,7 +13,7 @@ from pathlib import Path
 
 from . import actors as A
 from . import anim, body3d, stats, audio, captions, crew, render, research, script as scripting, thumbnail, topics, upload, instagram
-from .crew import analysts, inspectors, publishers, writers
+from .crew import analysts, inspectors, optimizer, publishers, writers
 from .llm import LLM
 from .tts import Narrator
 from .util import ROOT, duration, load_config, log, run, slugify, write_json
@@ -273,7 +273,13 @@ def produce(cfg: dict, script: scripting.Script, res: research.Research, workdir
             drawn = False
             if pick["type"] == "3d" and look_used == "3d":
                 try:
-                    body3d.thumbnail(pick, str(bg))
+                    choices = []
+                    for i, sp in enumerate([sp for sp in specs if sp and sp["type"] == "3d"][:4]):   # keep the strongest picture
+                        shot, trial = work / f"thumb_{i}.png", work / f"thumb_{i}.jpg"
+                        body3d.thumbnail(sp, str(shot))
+                        thumbnail.make(shot, script.thumbnail_text or res.title, trial, clean=True)
+                        choices.append((optimizer.thumbnail_score(trial, script.thumbnail_text)[0], -i, shot))
+                    bg = max(choices)[2]
                     drawn = True
                 except Exception as e:  # noqa: BLE001 - the video is finished; a drawn thumbnail will do
                     log.warning("3D thumbnail failed (%s)", e)
@@ -282,7 +288,7 @@ def produce(cfg: dict, script: scripting.Script, res: research.Research, workdir
                 anim.still(dict(pick, _host=host, _style=look_used) if host else pick, (1280, 720), 5.0, str(bg), seconds=6)
         else:
             bg = title_card("", work / "thumb_bg.jpg", (1280, 720), res.title).path
-    thumbnail.make(bg, script.thumbnail_text or res.title, thumb)
+    thumbnail.make(bg, script.thumbnail_text or res.title, thumb, clean=look_used == "3d")
     credits = sorted({v.credit() for v in visuals if v and v.credit()})
     if look_used == "3d":
         credits.append(body3d.CREDIT)
@@ -305,7 +311,7 @@ def produce(cfg: dict, script: scripting.Script, res: research.Research, workdir
         desc += "\n" + tags_line
     length = duration(video)
     meta = {"kind": kind, "title": script.title, "description": desc, "tags": script.tags,
-            "captions": script.captions, "look": look_used,
+            "captions": script.captions, "look": look_used, "thumbnail_text": script.thumbnail_text,
             "video": str(video), "thumbnail": str(thumb), "srt": str(srt), "seconds": round(length, 1),
             "words": script.words, "scenes": len(scenes), "tts_engine": engine_used,
             "real_images": sum(1 for v in visuals if v and v.license != "generated"),
@@ -550,6 +556,7 @@ def _make(a, cfg, llm, state, res, kinds, given) -> bool:
         meta = produce(cfg, s, res, workdir, a.tts)
         if team:
             _editing_rows(report, meta)
+            optimizer.add_scores(report, meta)
             meta["quality"] = inspectors.inspect(helper, meta, s, res, cfg, cfg["formats"][kind], report, by_hand)
             if meta["quality"]["verdict"] == "block":
                 log.error("Quality check failed: %s", "; ".join(meta["quality"]["problems"]))

@@ -877,3 +877,36 @@ def test_3d_scene_renders(tmp_path):
         B.close()
     st = ImageStat.Stat(Image.open(out).convert("RGB"))
     assert min(st.mean) > 60 and max(st.stddev) > 20   # bright, and not an empty picture
+
+
+def test_optimizer_scores_and_improves(tmp_path):
+    from PIL import Image
+    from autodoc.crew import optimizer as O
+    from autodoc.research import Research
+    weak, strong = "The Science of Nails: An Overview", "What Happens If You Never Cut Your Toenails?"
+    assert O.title_score(strong)[0] >= 90 > O.title_score(weak)[0] + 30
+    assert O.best_title(weak, [strong, "short", 7]) == strong and O.best_title(strong, [weak]) == strong
+    dark = tmp_path / "d.png"
+    Image.new("RGB", (320, 180), (12, 12, 14)).save(dark)
+    s, tips = O.thumbnail_score(dark, "TOO MANY WORDS ON THIS PICTURE")
+    assert s < 30 and "too dark" in tips
+    assert O.clean_tags(["#Toe Nail", "toe nail", "x" * 60, "nail care"]) == ["toe nail", "nail care"]
+    sc = script.Script("short", weak + " #Shorts", "Old.", ["nail"], "T", [script.Scene("Why?", ""), script.Scene("Because.", "")])
+    llm = FakeLLM(You_optimize={"titles": [strong], "tags": [f"toenail fact {i}" for i in range(12)],
+                                "first_line": "What happens to your toenails when you never cut them, explained in 3D."})
+    note = O.words(llm, sc, Research("n", "Nails", "u", "t"))
+    assert sc.title == strong + " #Shorts" and len(sc.tags) == 13 and sc.description.endswith("Old.") and "→" in note
+
+
+def test_optimizer_saves_only_the_approved_title():
+    from autodoc.crew import optimizer as O
+    sent = []
+
+    class YT:
+        def videos(self): return self
+        def list(self, **k): return self
+        def update(self, **k): sent.append(k["body"]); return self
+        def execute(self): return {"items": [{"snippet": {"title": "Old", "description": "D", "tags": ["a"], "categoryId": "27", "thumbnails": {}}}]}
+    out = O.save_titles(YT(), "abcdefghijk=What Happens If You Never Sleep? ;; broken")
+    assert sent == [{"id": "abcdefghijk", "snippet": {"title": "What Happens If You Never Sleep?", "description": "D", "tags": ["a"], "categoryId": "27"}}]
+    assert "skipped" in out

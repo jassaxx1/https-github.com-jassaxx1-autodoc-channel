@@ -45,7 +45,10 @@ topics.txt (40 health questions) / AI-suggested new topics
 ## The look and the 30-day series
 
 - **Narrator:** a voice only. Nobody presents on camera (`host.on_screen: false` in `config.yaml`).
-- **Look:** `style: daylight` for Shorts: light backdrops, big close-ups of the body part, and "you" in bright rooms. The drawings live in `autodoc/closeups.py` and `autodoc/cozy.py`.
+- **Look:** `style: 3d`: real 3D models of the body in bright studio light (`autodoc/body3d.py`, `autodoc/web3d/`). If 3D fails, the same script is drawn as the `daylight` cartoon (`autodoc/closeups.py`, `autodoc/cozy.py`), so a day is never missed.
+- **Every video opens with a question and ends with its answer.** The writers do it, and `script.question_first_answer_last` checks it in code.
+- **Optimizer** (`autodoc/crew/optimizer.py`): scores and improves the title, thumbnail and details of every video before posting. For videos already online, run Channel tools → `optimize`; it only reports. To save titles you like, tick `post` and paste the lines it gives you.
+- **3D credit:** BodyParts3D, © The Database Center for Life Science, CC BY 4.0. It is added to every description; keep it there.
 
 **30 Days of Hidden Health Secrets** (`series/30-days.txt`) is a daily Short series.
 - Each episode opens with "Day N of 30…", shows a DAY N/30 tag and ends by teasing tomorrow's topic.
