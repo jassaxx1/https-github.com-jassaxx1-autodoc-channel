@@ -62,9 +62,9 @@ def _recent(yt, ch: dict, now: dt.datetime) -> list[dict]:
 
 def summary(ch: dict, vids: list[dict], days: int = 30) -> dict:
     """Last `days` of Shorts: how many a week, the typical views and length, and the best ones.
-    Only the newest 50 uploads are read, so the rate uses the time those really cover."""
+    A new channel, or one whose newest 50 uploads (all we read) are recent, is rated over the time those cover."""
     new = [v for v in vids if v["days"] <= days and 0 < v["secs"] <= SHORT_MAX]
-    span = days if len(vids) < 50 else max(1.0, min(days, max((v["days"] for v in vids), default=days)))
+    span = max(1.0, min(days, max((v["days"] for v in vids), default=days)))
     med = lambda k: int(statistics.median(v[k] for v in new)) if new else 0  # noqa: E731
     return {**ch, "n": len(new), "per_week": round(len(new) / span * 7, 1), "median": med("views"),
             "secs": med("secs"), "top": sorted(new, key=lambda v: v["views"], reverse=True)[:3]}
