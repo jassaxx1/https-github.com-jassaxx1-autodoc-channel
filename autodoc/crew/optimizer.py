@@ -115,6 +115,8 @@ def best_title(current: str, options) -> str:
     """The best-scoring option, only when it clearly beats the current one."""
     good = [core(str(o)).strip('"') for o in options or [] if isinstance(o, str)]
     about = subject(current)   # a better title still names the same thing
+    if core(current).endswith("?"):   # already a real question: keep at least half of it, so "brain foods" never becomes "olive oil"
+        good = [o for o in good if len(about & subject(o)) * 2 >= len(about)]
     good = [o[0].upper() + o[1:] for o in good if 15 <= len(o) <= 70 and (not about or len(about & subject(o)) * 2 >= min(2, len(about)))]
     top = max(good, key=lambda o: title_score(o)[0], default="")
     return top if top and title_score(top)[0] >= title_score(core(current))[0] + 5 else core(current)

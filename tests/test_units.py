@@ -886,6 +886,8 @@ def test_optimizer_scores_and_improves(tmp_path):
     weak, strong = "The Science of Toenails: An Overview", "What Happens If You Never Cut Your Toenails?"
     assert O.title_score(strong)[0] >= 90 > O.title_score(weak)[0] + 30
     assert O.best_title(weak, [strong, "short", 7]) == strong and O.best_title(strong, [weak]) == strong
+    foods = "Which Foods Does Your Brain Love Most?"
+    assert O.best_title(foods, ["What Happens To Your Brain When You Eat Olive Oil?"]) == foods
     assert O.best_title("What One Night as Santa Would Do", ["What Happens to Your Brain After 31 Hours Awake?"]) == "What One Night as Santa Would Do"
     dark = tmp_path / "d.png"
     Image.new("RGB", (320, 180), (12, 12, 14)).save(dark)
