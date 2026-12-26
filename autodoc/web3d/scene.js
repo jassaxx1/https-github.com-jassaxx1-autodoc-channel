@@ -113,7 +113,7 @@ function drawBlock(sub,t,d,act){block.visible=true;block.scale.setScalar(1);cons
   else if(sub==='sunburn'){tint=(q,x,z)=>q.lerp(T(0xe53a30),.8*g*(.8+.2*Math.sin(x*6+z*5)));const s=items.sun;s.visible=true;s.scale.setScalar(5.5);s.position.set(.45,.86,-.5);s.rotation.z=t*.4;h=(x,z)=>wave(x,z)+(act==='heal'?.03*Math.sin(x*30)*Math.sin(z*26):0)}
   else{hairs.visible=true;if(act==='pain')tint=red(.9,.5)}
   if(sub==='skin'||sub==='sunburn')hairs.visible=true;
-  for(const q of hairs.children){q.position.y=h(q.position.x,q.position.z)-.02;const up=sub==='goosebumps'?g:.15;q.rotation.set(0,0,lerp(.95,.05,up)+.05*Math.sin(t*2+q.userData.r*9))}
+  for(const q of hairs.children){q.position.y=h(q.position.x,q.position.z)-.02;const up=sub==='goosebumps'?g:.42;q.scale.set(1,sub==='goosebumps'?1:.5,1);q.rotation.set(0,0,lerp(.95,.05,up)+.05*Math.sin(t*2+q.userData.r*9))}
   if(sub!=='blister')epi.set(h,dt,tint);derm.set(dt,()=>-.62,dTint);fat.set(()=>-.62,()=>-.88);pool.visible=poolOn;crust.visible=crustOn;
   const col=['pain','shake'].includes(act)?1:0;nerve.material.emissive.set(0xff6a00);nerve.material.emissiveIntensity=(col||['splinter','bite'].includes(sub))?.55+.55*Math.sin(t*9):0}
 
