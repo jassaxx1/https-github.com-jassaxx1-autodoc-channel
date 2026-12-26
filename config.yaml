@@ -84,7 +84,7 @@ series:
 schedule:
   # Two runs a day: the morning run makes the next 30-day series episode (a Short); the evening run
   # makes a "viral pick" Short from topics.txt, and on long_days also a ~5 min story video from long_topics.txt.
-  long_days: [wed, sun]
+  long_days: []                # films paused 26 Dec 2026 (owner) until a Short breaks out; was [wed, sun]
 
 llm:
   # Free providers, all OpenAI-compatible. The first one with a key wins, the rest are fallbacks.
