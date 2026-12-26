@@ -196,24 +196,7 @@ jobs:
           cp state/published.json /tmp/mine.json
           for i in 1 2 3 4; do
             git fetch -q origin main && git reset -q --hard origin/main
-            python3 - <<'PY'
-          import json
-          a = json.load(open("/tmp/mine.json")); b = json.load(open("state/published.json"))
-          key = lambda v: (v.get("date"), v.get("title"), v.get("kind"))
-          seen = {key(v) for v in b.get("videos", [])}
-          mine = {key(v): v for v in a.get("videos", [])}
-          for v in b.get("videos", []):   # keep the newest view counts
-              m = mine.get(key(v))
-              if m and m.get("stats_at", "") > v.get("stats_at", ""):
-                  v.update({k: m[k] for k in ("views", "likes", "comments", "privacy", "stats_at", "title") if k in m})
-          b["videos"] = b.get("videos", []) + [v for v in a.get("videos", []) if key(v) not in seen]
-          for k, v in a.items():
-              if k == "lessons" and v.get("date", "") > (b.get(k) or {}).get("date", ""):
-                  b[k] = v   # the coaches' newest advice
-              elif k != "videos" and k not in b:
-                  b[k] = v
-          json.dump(b, open("state/published.json", "w"), indent=2, ensure_ascii=False)
-          PY
+            python -m autodoc.merge_state /tmp/mine.json state/published.json
             git add state/published.json
             git diff --cached --quiet && exit 0
             git commit -q -m "Record published videos [skip ci]" && git push -q && exit 0
