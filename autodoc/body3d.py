@@ -40,7 +40,7 @@ SUBJECTS = ("body", "head", "brain", "eye", "ear", "nose", "mouth", "tonsils", "
             "goosebumps", "wrinkle", "bite", "sunburn", "toenail")
 ACTIONS = ("still", "pain", "swell", "shrink", "flow", "shake", "glow", "fill", "heal", "fight", "bleed", "change")
 ITEMS = ("water", "alcohol", "milk", "coffee", "gum", "pill", "food", "salt", "pepper", "phone", "sun", "ice", "smoke",
-         "bolt", "mosquito")
+         "bolt", "mosquito", "berries", "broccoli", "greens", "fish", "nuts", "egg", "oats", "beet", "juice", "soda", "headphones")
 ROLES = ("question", "answer")
 
 # Words in a sentence -> the subject to show. First match wins, so the specific ones come first.
@@ -59,7 +59,10 @@ WORDS = (("toenail", r"toe ?nails?|ingrown|\bnails?\b"), ("blister", r"blister")
          ("blood", r"blood|platelet|white cell|immune|bacteri|virus|infect|hemoglobin|sodium|\bcells?\b"),
          ("hand", r"\bhands?\b|finger|wrist"), ("foot", r"\bfeet\b|\bfoot\b|\btoes?\b"), ("skin", r"\bskin\b|sweat|hair"),
          ("brain", r"brain|sleep|dream|memor|headache|mood|dopamine|melatonin|awake|\bmind\b"))
-ITEM_WORDS = (("mosquito", r"mosquito"), ("gum", r"\bgum\b"), ("coffee", r"coffee|caffeine|espresso"), ("alcohol", r"alcohol|\bbeer|\bwine|drunk|hangover"),
+ITEM_WORDS = (("mosquito", r"mosquito"), ("berries", r"berr(y|ies)\b(?! juice)"), ("juice", r"juice|cranberry"), ("broccoli", r"broccoli|vegetable|cabbage|cauliflower"),
+              ("greens", r"spinach|\bkale|leafy|greens|lettuce"), ("fish", r"\bfish|salmon|sardine|omega"), ("nuts", r"\bnuts?\b|walnut|almond"),
+              ("egg", r"\beggs?\b|yolk"), ("oats", r"\boats?\b|oatmeal|porridge|\bfib(er|re)\b|whole grain"), ("beet", r"beet"),
+              ("soda", r"\bsoda|soft drink|\bcola"), ("headphones", r"headphone|earbud|loud music"), ("gum", r"\bgum\b"), ("coffee", r"coffee|caffeine|espresso"), ("alcohol", r"alcohol|\bbeer|\bwine|drunk|hangover"),
               ("milk", r"\bmilk"), ("salt", r"\bsalt|sodium"), ("pepper", r"spicy|capsaicin|chil[il]|pepper"), ("smoke", r"smok|cigar|vap(e|ing)|nicotine"),
               ("phone", r"\bphone|\bscreen|scroll"), ("pill", r"\bpills?\b|painkiller|tablet"), ("ice", r"\bice\b|freez|frozen|brain freeze"),
               ("bolt", r"lightning|electr(ic|ocut)"), ("sun", r"\bsun\b|sunlight|sunburn"), ("water", r"\bwater\b|dehydrat"),

@@ -109,7 +109,9 @@ PATTERNS = (
     "Spread the ideas over these patterns, which break out on small channels: a small injury everyone has had and secretly "
     "worries about (blister, nail, scab, tooth); something stuck, swallowed or left inside the body; why only YOU (mosquitoes, "
     "carsickness); one simple thing done every day for a month; an embarrassing body thing nobody asks aloud; the first hour "
-    "after something common. One concrete body part, a real worry, no textbook wording. At most one in five is a home remedy, "
+    "after something common; which food really helps one organ, or harms it (heart, brain, liver, eyes, gut, kidneys, bones); "
+    "what one everyday bad habit slowly does to the body (nail biting, loud headphones, soda, no sunscreen). At least a third are "
+    "about food or habits. One concrete body part, a real worry, no textbook wording. At most one in five is a home remedy, "
     "and only when its science is well documented.")
 
 
