@@ -204,6 +204,8 @@ rivals:
   handles: ["@zackdfilms", "@theanatomylab", "@DoctorMike", "@kurzgesagt", "@WhatIfScienceShow", "@GrumpyOrgans", "@TheDawgFacts", "@BrainboxAnimated"]
   searches: ["what happens to your body", "inside your body 3d animation", "why does your body", "health myth body facts",
              "what happens if you swallow 3d animation", "what would happen if human body", "never do this body explained animation",
-             "this is what happens when you get injured animation", "stuck in your body animation", "zack d films"]
+             "this is what happens when you get injured animation", "stuck in your body animation",
+             "best food for each organ", "foods that heal your liver heart brain kidney", "bad habits that damage your organs",
+             "habits destroying your body", "what happens when you eat this every day"]
   small_channel_subs: 100000   # a breakout only counts for us when the channel is still small
   peers: 10
