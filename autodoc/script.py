@@ -72,9 +72,9 @@ DEFAULT_LONG_STRUCTURE = """1. Cold open (2-3 sentences): the most striking mome
 5. A reflective close, then exactly once: "{cta}".
 """
 
-DEFAULT_SHORT_STRUCTURE = """- Sentence 1 is the hook: the single most surprising fact, stated in under 12 words.
-- Then 3-5 fast sentences that pay it off with concrete detail.
-- End with a one-line twist or open question."""
+DEFAULT_SHORT_STRUCTURE = """- Sentence 1 is the question the video answers, under 14 words, ending in "?".
+- Then 3-5 fast sentences that build towards the answer with concrete detail.
+- The last sentence answers the question in plain words."""
 
 DEFAULT_VISUAL_HINT = 'a REAL photo, painting, map or document (e.g. "Leonid Kulik 1927", "Siberian taiga forest")'
 
@@ -213,10 +213,37 @@ that SHOW the body part being described. Mix about 45% "pov", 35% "closeup", 20%
 - For "talk" and "closeup", "sign" is that top line: lowercase, conversational, max 6 words.
 - Scene 1 should be a pov or closeup that makes people stop scrolling."""
 
+DAYLIGHT_GUIDE = """
+LOOK: bright daylight cartoon. Big, colourful, slightly gross close-ups of the exact body part, plus relatable "POV"
+moments. The narrator is only a VOICE: never show a doctor, presenter or anyone talking to camera.
+Use about 60% "closeup" and 40% "pov"; never the same closeup subject twice in a row.
+- {{"type":"closeup","subject":"{subjects}","sign":"short lowercase line at the top, max 6 words","rate":"slow|normal|fast (heart only)"}}
+    (blister, bruise, scab, splinter, skin = a slice through the skin; mouth = a sore in the lip; tonsils = white lumps
+     in the throat; toenail = a nail edge digging in, or blood under the nail if the sign says "black"; calf = a cramp.
+     Only use a subject that matches what the sentence says; otherwise use "pov".)
+- {{"type":"pov","setting":"{settings}","pose":"{poses}","expression":"{exprs}","text":"one relatable line shown at the top, lowercase, max 8 words","clock":"optional HH:MM"}}
+    (prefer daytime rooms; bedroom_night only if the sentence is about night)
+- Scene 1 is a closeup of the thing itself, already happening."""
+
+MODEL_GUIDE = """
+LOOK: clean, bright, professional 3D medical animation: real 3D models of the body, one camera shot per scene.
+The narrator is only a VOICE: no cartoon people, no presenter, no rooms. EVERY scene's "visual" is this one type:
+- {{"type":"3d","subject":"{subjects}","action":"{actions}","item":"optional: {items}","sign":"2-5 words shown on a card at the top","rate":"slow|normal|fast"}}
+Choose what the sentence is ABOUT, so the picture always shows the thing being said:
+- Subjects: skin, blister, bruise, scab, splinter, pimple, goosebumps, wrinkle, bite, sunburn = a block cut through the skin;
+  blood = flying through a vessel; nerve = a nerve cell firing; fibres = muscle fibres close up; tonsils = the back of an open mouth;
+  toenail = the big toe; vessels = heart and blood vessels; body = the whole see-through person (use it at most twice).
+- Actions: pain = throbbing red; swell / shrink = grows or squeezes; flow = particles move through it (food, drops, air, smoke, take
+  the colour of the item); fill = stomach or bladder fills up; glow = switched on; shake = spasm; heal = repair; fight = white cells
+  against germs (blood); bleed = blood under a toenail; change = a bruise changing colour; still = just look at it.
+- Item = the everyday thing the sentence mentions, floating next to the body; leave it out when nothing fits.
+- Never the same subject with the same action twice in a row; cut between the outside, the organ and the cells.
+- Signs add a number, a time or the key word from the SOURCE (e.g. "after 24 hours", "3 layers deep"); never a full sentence.
+  Scene 1 shows the question and needs no sign. The last scene's sign is the answer in 2-5 words."""
+
 SERIES_GUIDE = """
 SERIES: this is day {day} of {total} of "{series}" (a DAY {day}/{total} tag is always on screen; don't say it).
-- Scene 1 is the hook, no greeting. Scene 1 visual: Dr. Bean close-up reacting, with the stakes as the sign:
-  {{"type":"talk","expression":"shocked|serious","action":"talk|shrug","sign":"e.g. 11 DAYS AWAKE","shot":"close"}}
+- Scene 1 is the question, no greeting. {scene1}
 - {last_line}
 - Title: the curiosity question itself, max 55 chars, then " (Day {day}/{total})" (a Short then ends with #Shorts).
   thumbnail_text: 2-4 punchy words of the stakes.
@@ -230,14 +257,19 @@ def _persona(cfg: dict, research: Research) -> str:
     out = ""
     h = cfg.get("host") or {}
     if h.get("enabled") and h.get("on_screen") is False:
-        out += (f"\nTHE NARRATOR: {h.get('name', 'the host')}, heard but not seen. "
-                + " ".join(str(h.get("persona", "")).split()) + ' Speak as "I" to "you". No "visual" objects.')
+        silent = cfg["visuals"].get("animation_share", 1.0) <= 0
+        out += ("\nTHE NARRATOR is a voice, heard but never seen. "
+                + " ".join(str(h.get("persona", "")).split()) + ' Speak to "you"; never give the narrator a name or a job.' + (' No "visual" objects.' if silent else ""))
     elif h.get("enabled"):
         out += HOST_GUIDE.format(name=h.get("name", "the host"), persona=" ".join(str(h.get("persona", "")).split()))
     if research.day:
-        nxt = ("The LAST scene loops back into the hook (no goodbye, no 'follow for more'). "
+        nxt = ("The LAST scene answers the opening question (no goodbye, no 'follow for more'). "
                + (f"Mention tomorrow's topic ({research.next_title}) only in the description." if research.next_title else ""))
-        out += SERIES_GUIDE.format(day=research.day, total=research.total, series=(cfg.get("series") or {}).get("name", ""),
+        seen = h.get("enabled") and h.get("on_screen") is not False
+        scene1 = ('Scene 1 visual: the narrator close-up reacting, with the stakes as the sign:\n  {"type":"talk",'
+                  '"expression":"shocked|serious","action":"talk|shrug","sign":"e.g. 11 DAYS AWAKE","shot":"close"}'
+                  if seen else "Scene 1 visual: the body part the question is about, with the stakes as the sign (e.g. 11 DAYS AWAKE).")
+        out += SERIES_GUIDE.format(scene1=scene1, day=research.day, total=research.total, series=(cfg.get("series") or {}).get("name", ""),
                                    last_line=nxt)
     return out
 
@@ -294,6 +326,14 @@ def write(llm: LLM, cfg: dict, research: Research, kind: str, teaser: bool = Fal
         from . import closeups as CU, cozy as Z
         persona += COZY_GUIDE.format(settings="|".join(Z.SETTINGS), poses="|".join(Z.POSES), exprs="|".join(Z.EXPRS),
                                      subjects="|".join(CU.SUBJECTS))
+    if fmt.get("style") == "3d":
+        from . import body3d as B3
+        persona += MODEL_GUIDE.format(subjects="|".join(B3.SUBJECTS), actions="|".join(B3.ACTIONS), items="|".join(B3.ITEMS))
+    if kind == "short" and fmt.get("style") == "daylight":
+        from . import closeups as CU, cozy as Z
+        persona += DAYLIGHT_GUIDE.format(settings="|".join(Z.SETTINGS), exprs="|".join(e for e in Z.EXPRS if e != "talk"),
+                                         poses="|".join(x for x in Z.POSES if x not in ("talk", "wave")),
+                                         subjects="|".join(CU.SUBJECTS))
     if persona:
         prompt = prompt.replace("\n\nJSON shape:", persona + "\n\nJSON shape:", 1)
     script = _to_script(kind, llm.json(_system(cfg), prompt))
@@ -336,11 +376,61 @@ def fact_check(llm: LLM, script: Script, research: Research) -> Script:
                 sc.narration = fixed
             if sc.visual and sc.visual.get("type") == "host":   # keep the narrator, drop his board's claim
                 sc.visual = dict(sc.visual, subtitle="")
+            elif sc.visual and sc.visual.get("type") == "3d":   # the model shows no claim, only its card does
+                sc.visual = dict(sc.visual, sign="")
             elif sc.visual:   # on-screen text may hold the bad claim: draw a new one from the words
                 sc.visual = None
     script.factcheck = {"issues": issues, "checked": True}
     log.info("Fact-check (%s): %d issue(s) corrected", script.kind, len(issues))
     return script
+
+
+_ASKS = re.compile(r"(what|why|how|where|when|who|which|do|does|did|can|could|is|are|will|would|should)\b", re.I)
+
+
+def topic_question(title: str) -> str:
+    """A topic line as a spoken question. "Why an Ingrown Toenail Hurts" is not one yet, so it becomes "Ever wondered why ...?"."""
+    t = re.sub(r"\s*(#\w+|\(Day[^)]*\))", "", title.split("|")[0]).strip().rstrip(".!?")
+    t = re.sub(r"^Inside the Moment, Ep \d+:\s*", "", t)
+    words = [w if (w[1:] != w[1:].lower() or w in ("I", "I'm")) else w.lower() for w in t.split()]
+    low = " ".join(words)
+    if re.match(r"(what|who) (happens?|is|are|does|do|will)\b|(do|does|did|can|could|is|are|will|would|should)\b", low, re.I) \
+            or re.match(r"(why|how|where|when) (do|does|did|is|are|can)\b", low, re.I):
+        return low[0].upper() + low[1:] + "?"
+    if ":" in low and not _ASKS.match(low):
+        words = low.split(":")[0].split()
+        low = " ".join(words)
+    if _ASKS.match(low):
+        return f"Ever wondered {low}?"
+    return f"What is the truth about {low}?" if len(words) <= 8 else "What is really going on inside your body here?"
+
+
+def opening_question(text: str) -> str:
+    """The question in an opening line ("" when it asks nothing)."""
+    asked = [x.strip() for x in re.split(r"(?<=[.!?])\s+", text.strip()) if x.strip().endswith("?")]
+    return asked[-1] if asked else ""
+
+
+def question_first_answer_last(script: Script, research: Research) -> list[str]:
+    """The channel's rule (owner, 26 Dec 2026), enforced in code after every AI edit. Returns what had to be fixed."""
+    done, first = [], script.scenes[0]
+    if not opening_question(first.narration):
+        q = topic_question(research.title)
+        if len(first.narration.split()) <= 12:   # keep a short opening line, asked after the question
+            first.narration = f"{q} {first.narration}"
+        else:
+            script.scenes.insert(0, Scene(narration=q, visual_query=first.visual_query, fallback_query=first.fallback_query,
+                                          visual=first.visual, chapter=first.chapter))
+            first.chapter = ""
+        done.append("added the opening question")
+    while len(script.scenes) > 3 and script.scenes[-1].narration.rstrip(' "”\'').endswith("?"):
+        keep = [x for x in re.split(r"(?<=[.!?])\s+", script.scenes[-1].narration.strip()) if not x.rstrip(' "”\'').endswith("?")]
+        if keep:
+            script.scenes[-1].narration = " ".join(keep)
+        else:
+            script.scenes.pop()
+        done.append("removed a question after the answer")
+    return done
 
 
 def offline_script(cfg: dict, research: Research, kind: str) -> Script:
@@ -367,6 +457,8 @@ def offline_script(cfg: dict, research: Research, kind: str) -> Script:
         scenes.append(Scene(narration=chunk, visual_query=research.title, fallback_query=research.title,
                             visual=anim.validate(demo[len(scenes) % len(demo)])))
         used += len(chunk.split())
+    if scenes:
+        scenes[0].narration = topic_question(research.title)
     title = "OFFLINE TEST - " + research.title + (" #Shorts" if kind == "short" else "")
     return Script(kind=kind, title=title, description=f"Offline pipeline test about {research.title}.",
                   tags=[research.title, "health", "test"], thumbnail_text=research.title, scenes=scenes)

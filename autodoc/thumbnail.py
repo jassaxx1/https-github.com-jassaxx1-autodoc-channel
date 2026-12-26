@@ -5,12 +5,13 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageEnhance, ImageFont, ImageOps
 
-from .util import find_font
+from .util import find_font, font_file
 
 ACCENT = (255, 204, 0)
 
 
-def make(image: Path, text: str, out: Path, size=(1280, 720)) -> None:
+def make(image: Path, text: str, out: Path, size=(1280, 720), clean: bool = False) -> None:
+    """clean: the bright 3D look, with a light shade and a modern font."""
     w, h = size
     img = ImageOps.fit(Image.open(image).convert("RGB"), size, Image.LANCZOS)
     img = ImageEnhance.Contrast(img).enhance(1.15)
@@ -19,12 +20,12 @@ def make(image: Path, text: str, out: Path, size=(1280, 720)) -> None:
     shade = Image.new("L", size)
     d = ImageDraw.Draw(shade)
     for x in range(w):
-        d.line([(x, 0), (x, h)], fill=int(215 * max(0.0, 1 - x / (w * 0.75)) ** 1.3))
-    img = Image.composite(Image.new("RGB", size), img, shade)
+        d.line([(x, 0), (x, h)], fill=int((95 if clean else 215) * max(0.0, 1 - x / (w * 0.75)) ** 1.3))
+    img = Image.composite(Image.new("RGB", size, (8, 20, 50) if clean else 0), img, shade)
 
     words = text.upper().split()[:5] or ["UNTOLD"]
     draw = ImageDraw.Draw(img)
-    font_path = find_font()
+    font_path = (clean and font_file("Inter Display:style=Black")) or find_font()
     # Two lines max; shrink the font until the longest line fits 58% of the width.
     mid = (len(words) + 1) // 2
     lines = [" ".join(words[:mid]), " ".join(words[mid:])] if len(words) > 2 else [" ".join(words)]

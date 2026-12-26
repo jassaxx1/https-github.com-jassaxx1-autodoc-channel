@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import json
 import sys
 
 from . import rivals, stats, topics, upload
@@ -97,7 +98,7 @@ def comments(cfg: dict, post: bool = False, limit: int = 30) -> str:
             break
     if not todo:
         return "# Comment replies\n\nNo unanswered comments. 🎉\n"
-    host = (cfg.get("host") or {}).get("name", "the channel")
+    host = (cfg.get("host") or {}).get("name") or "the channel"
     numbered = "\n".join(f"[{i}] {c['text']}" for i, c in enumerate(todo))
     data = _llm(cfg).json(
         "You reply to YouTube comments for a health-science channel. JSON only.",
@@ -251,6 +252,7 @@ def draft(cfg: dict, topic: str = "", kind: str = "short") -> str:
     report.add("Inspectors", "Content", "; ".join([f"BLOCK: {b}" for b in bad] + [f"HOLD: {h}" for h in hold] + note) or "ok")
     out = [f"# Draft: {s.title}", "", f"Thumbnail: {s.thumbnail_text}", ""]
     out += [f"{i}. {sc.narration}" for i, sc in enumerate(s.scenes, 1)]
+    out += ["", "Pictures, scene by scene:"] + [f"SCENE {json.dumps(sc.visual, ensure_ascii=False)}" for sc in s.scenes]
     out += [""] + [f"**{k.title()}:** {v}\n" for k, v in s.captions.items()]
     return "\n".join(out + ["Sources: " + ", ".join(res.sources), "", report.markdown()])
 
@@ -266,7 +268,7 @@ def coach(cfg: dict) -> str:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="autodoc.channel")
-    ap.add_argument("tool", choices=["audit", "comments", "retention", "imagetest", "trending", "scout", "draft", "draft-film", "postiz", "coach", "rivals"])
+    ap.add_argument("tool", choices=["audit", "comments", "retention", "imagetest", "trending", "scout", "draft", "draft-film", "postiz", "coach", "rivals", "optimize"])
     ap.add_argument("--topic", default="", help="draft: any idea (default: the next one in topics.txt)")
     ap.add_argument("--post", action="store_true", help="comments: publish the replies (default: drafts only)")
     a = ap.parse_args(argv)
@@ -278,6 +280,13 @@ def main(argv=None) -> int:
         return postiz.check()
     if a.tool in ("draft", "draft-film"):
         print(draft(load_config(), a.topic, "long" if a.tool == "draft-film" else "short"))
+        return 0
+    if a.tool == "optimize":
+        from . import crew
+        from .crew import optimizer
+        cfg = load_config()
+        print(optimizer.save_titles(upload._client(), a.topic) if a.post and a.topic
+              else optimizer.published(upload._client(), crew.HelperLLM(cfg)))
         return 0
     if a.tool == "scout":
         print(scout(load_config()))

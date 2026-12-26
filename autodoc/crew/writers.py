@@ -18,21 +18,31 @@ def _numbered(s: scripting.Script) -> str:
 
 
 def hook(llm, s: scripting.Script, res: Research) -> str:
-    """Rewrite the opening line only when a clearly stronger one is supported by the source."""
+    """The opening asks one strong question and the last scene answers exactly that question."""
     data = llm.json(
         "You are the hook doctor of a short-video channel. JSON only.",
-        "Viewers decide in the first second. Write 3 alternative opening lines for this script (each under 12 words, "
-        "spoken, concrete, no greeting, no clickbait the SOURCE does not support), then judge them against the "
-        "current scene [0]. Pick the current one if none is clearly better. The new line must flow into scene [1] without repeating its words.\n"
-        '{"options": ["...", "...", "..."], "pick": "current" or the chosen line, "why": "max 12 words"}\n\n'
+        "Every video opens with a QUESTION and its last scene gives the ANSWER. Viewers decide in the first second.\n"
+        "1. Write 3 alternative opening questions for this script: each ONE spoken question ending in '?', under 14 words, "
+        "concrete, no greeting, nothing the SOURCE cannot answer. Judge them against the current scene [0]. Pick the current one "
+        "only if it is already a question and none is clearly better. It must flow into scene [1] without repeating its words.\n"
+        "2. Check the LAST scene: does it answer the picked question directly, in plain words? If not, rewrite it as the answer: "
+        "one or two statements, under 24 words, only facts from the SOURCE, no question, no teaser, no unfinished sentence.\n"
+        "3. answer_sign: that answer in 2-5 words for the screen.\n"
+        '{"options": ["...", "...", "..."], "pick": "current" or the chosen question, "answer": "current" or the new last scene, '
+        '"answer_sign": "2-5 words", "why": "max 12 words"}\n\n'
         f"SCRIPT:\n{_numbered(s)}\n\nSOURCE:\n{res.text[:8000]}")
-    pick = " ".join(str(data.get("pick") or "").split())
-    if not pick or pick.lower().strip('"') == "current" or pick == s.scenes[0].narration:
-        return "kept the opening line"
-    if len(pick.split()) > 16:
-        return "kept the opening line (the new one was too long)"
-    s.scenes[0].narration = pick
-    return f"new opening: “{pick}”"
+    clean = lambda k: " ".join(str(data.get(k) or "").split()).strip('"')  # noqa: E731
+    notes, pick, answer, sign = [], clean("pick"), clean("answer"), clean("answer_sign")
+    if pick.endswith("?") and pick != s.scenes[0].narration and len(pick.split()) <= 18:
+        s.scenes[0].narration = pick
+        notes.append(f"new opening question: “{pick}”")
+    if answer and answer.lower() != "current" and not answer.endswith("?") and 3 <= len(answer.split()) <= 32 and len(s.scenes) > 2:
+        s.scenes[-1].narration = answer
+        notes.append(f"new answer: “{answer}”")
+    last = s.scenes[-1].visual
+    if sign and len(sign.split()) <= 6 and last and last.get("type") == "3d":
+        s.scenes[-1].visual = dict(last, sign=sign[:44])
+    return "; ".join(notes) or "kept the question and the answer"
 
 
 def plain(llm, s: scripting.Script, res: Research) -> str:
@@ -128,4 +138,8 @@ def before_factcheck(llm, s: scripting.Script, res: Research, report: Report) ->
 def after_factcheck(llm, s: scripting.Script, res: Research, report: Report) -> None:
     n = len(s.factcheck.get("issues", []))
     report.add(TEAM, "Fact-checker", f"{n} claim(s) corrected" if s.factcheck.get("checked") else "did not run")
+    from . import optimizer
+    report.run(optimizer.TEAM, "Title, details", lambda: (None, optimizer.words(llm, s, res)))
     report.run(TEAM, "Safety editor", lambda: (None, safety(llm, s, res)))
+    fixed = scripting.question_first_answer_last(s, res)
+    report.add(TEAM, "Question first, answer last", "; ".join(fixed) or "ok")

@@ -477,9 +477,21 @@ PAL = {
 }
 
 
-def anchor(setting, pose, w, h):
+# The "daylight" look: the same rooms with the sun up. Only a bedroom at night stays (softly) blue.
+DAY_PAL = {
+    "bedroom_night": ((0.42, 0.50, 0.82), (0.58, 0.60, 0.90), (0.62, 0.46, 0.42)),
+    "bedroom_morning": ((1.00, 0.86, 0.62), (1.00, 0.93, 0.78), (0.80, 0.58, 0.40)),
+    "living_night": ((1.00, 0.72, 0.56), (1.00, 0.85, 0.70), (0.78, 0.55, 0.40)),
+    "kitchen_night": ((0.52, 0.86, 0.80), (0.76, 0.95, 0.89), (0.90, 0.80, 0.66)),
+    "bathroom": ((0.55, 0.82, 0.96), (0.78, 0.93, 1.00), (0.84, 0.90, 0.94)),
+    "office": ((1.00, 0.82, 0.42), (1.00, 0.91, 0.66), (0.76, 0.56, 0.42)),
+    "street_night": ((0.36, 0.72, 0.98), (0.80, 0.94, 1.00), (0.66, 0.68, 0.74)),
+}
+
+
+def anchor(setting, pose, w, h, day=False):
     """Where the character's head goes (x, y, R) for a setting and pose."""
-    R = min(w, h * 0.5625) * 0.2
+    R = min(w, h * 0.5625) * (0.25 if day else 0.2)   # daylight: a bigger character that fills the phone
     if pose in BED_POSES:
         return w * 0.30, h * 0.53, R * 0.9
     if pose in SIT_POSES:
@@ -489,33 +501,36 @@ def anchor(setting, pose, w, h):
     return w * 0.5, h * 0.40, R
 
 
-def room(ctx, w, h, setting, seed=0, clock=""):
+def room(ctx, w, h, setting, seed=0, clock="", day=False):
     """Paint the static room. Returns a dict of light positions for lighting()."""
     s = setting_name(setting)
-    wall_hi, wall_lo, floor = PAL[s]
-    night = s not in ("bedroom_morning", "bathroom", "office")
+    wall_hi, wall_lo, floor = (DAY_PAL if day else PAL)[s]
+    night = s == "bedroom_night" if day else s not in ("bedroom_morning", "bathroom", "office")
     fy = h * 0.66
     ctx.rectangle(0, 0, w, fy)
     ctx.set_source(_lin(0, 0, 0, fy, wall_hi, wall_lo))
     ctx.fill()
-    lights = {"night": night}
+    lights = {"night": night, "day": day}
     if s == "street_night":
         ctx.rectangle(0, 0, w, h)
-        ctx.set_source(_lin(0, 0, 0, h, (0.05, 0.07, 0.16), (0.16, 0.18, 0.30)))
+        ctx.set_source(_lin(0, 0, 0, h, *((wall_hi, wall_lo) if day else ((0.05, 0.07, 0.16), (0.16, 0.18, 0.30)))))
         ctx.fill()
         rng = random.Random(seed)
         for i in range(5):   # buildings
             bx, bw_, bh = i * w * 0.22 - w * 0.05, w * 0.2, h * (0.3 + 0.12 * ((i * 7) % 3))
             ctx.rectangle(bx, fy - bh, bw_, bh)
-            _c(ctx, (0.10, 0.11, 0.18))
+            _c(ctx, ((0.98, 0.62, 0.48), (1.0, 0.80, 0.45), (0.62, 0.72, 0.95))[i % 3] if day else (0.10, 0.11, 0.18))
             ctx.fill()
             for _ in range(10):
                 ctx.rectangle(bx + rng.random() * bw_ * 0.8 + 6, fy - bh + rng.random() * bh * 0.85 + 6, 10, 12)
-                _c(ctx, (1.0, 0.82, 0.45), 0.8 if rng.random() > 0.4 else 0.15)
+                lit = rng.random() > 0.4
+                _c(ctx, (1, 1, 1) if day else (1.0, 0.82, 0.45), 0.8 if lit else 0.15)
                 ctx.fill()
         ctx.rectangle(0, fy, w, h - fy)
-        _c(ctx, (0.18, 0.18, 0.22))
+        _c(ctx, floor if day else (0.18, 0.18, 0.22))
         ctx.fill()
+        if day:
+            return lights
         lx = w * 0.82
         ctx.rectangle(lx - 5, fy - h * 0.38, 10, h * 0.38)
         _c(ctx, (0.1, 0.1, 0.12))
@@ -534,20 +549,20 @@ def room(ctx, w, h, setting, seed=0, clock=""):
         _bed(ctx, w, h, night)
         lights["lamp"] = _nightstand(ctx, w * 0.74, h * 0.56, w * 0.24, night, clock)
     elif s == "living_night":
-        _window(ctx, w * 0.6, h * 0.14, w * 0.32, h * 0.2, True, seed)
+        _window(ctx, w * 0.6, h * 0.14, w * 0.32, h * 0.2, night, seed)
         _frame(ctx, w * 0.12, h * 0.16, w * 0.3, w * 0.22, (0.40, 0.35, 0.30))
         # couch
         _rrect(ctx, w * 0.02, h * 0.47, w * 0.8, h * 0.13, 30)
-        _ink(ctx, (0.32, 0.32, 0.36), 4, ink=(0.1, 0.1, 0.12))
+        _ink(ctx, (0.20, 0.62, 0.62) if day else (0.32, 0.32, 0.36), 4, ink=(0.1, 0.1, 0.12))
         _rrect(ctx, w * 0.0, h * 0.54, w * 0.86, h * 0.13, 30)
-        _ink(ctx, (0.38, 0.38, 0.42), 4, ink=(0.1, 0.1, 0.12))
-        lights["lamp"] = _nightstand(ctx, w * 0.78, h * 0.58, w * 0.2, True, clock)
+        _ink(ctx, (0.26, 0.72, 0.70) if day else (0.38, 0.38, 0.42), 4, ink=(0.1, 0.1, 0.12))
+        lights["lamp"] = _nightstand(ctx, w * 0.78, h * 0.58, w * 0.2, night, clock)
     elif s == "kitchen_night":
         for i in range(4):   # cabinets
             _rrect(ctx, w * (0.04 + i * 0.24), h * 0.12, w * 0.22, h * 0.16, 8)
-            _ink(ctx, (0.30, 0.34, 0.38), 3, ink=(0.1, 0.12, 0.14))
+            _ink(ctx, (0.98, 0.98, 0.94) if day else (0.30, 0.34, 0.38), 3, ink=(0.1, 0.12, 0.14))
         ctx.rectangle(0, h * 0.5, w, h * 0.16)
-        _c(ctx, (0.26, 0.29, 0.33))
+        _c(ctx, (0.95, 0.62, 0.42) if day else (0.26, 0.29, 0.33))
         ctx.fill()
         ctx.rectangle(0, h * 0.49, w, h * 0.02)
         _c(ctx, (0.55, 0.57, 0.6))
@@ -608,8 +623,8 @@ def foreground(ctx, w, h, setting, pose, t):
 
 def lighting(ctx, w, h, lights, t, face=None, phone=False):
     """Mood: a soft darkening, warm lamp pools, a cold phone glow on the face, film grain."""
-    night = lights.get("night", True)
-    if night:
+    night, day = lights.get("night", True), lights.get("day", False)
+    if night and not day:
         ctx.rectangle(0, 0, w, h)
         _c(ctx, (0.02, 0.03, 0.10), 0.28)
         ctx.fill()
@@ -640,7 +655,7 @@ def lighting(ctx, w, h, lights, t, face=None, phone=False):
         ctx.restore()
     g = cairo.RadialGradient(w / 2, h * 0.45, min(w, h) * 0.3, w / 2, h * 0.45, max(w, h) * 0.72)
     g.add_color_stop_rgba(0, 0, 0, 0, 0)
-    g.add_color_stop_rgba(1, 0, 0, 0, 0.55 if night else 0.3)
+    g.add_color_stop_rgba(1, 0, 0, 0, 0.12 if day else (0.55 if night else 0.3))
     ctx.set_source(g)
     ctx.paint()
 
@@ -671,11 +686,11 @@ def grain(ctx, w, h, t, amount=0.06):
     ctx.restore()
 
 
-def top_text(ctx, w, h, text, k=1.0):
+def top_text(ctx, w, h, text, k=1.0, scale=1.0):
     """The POV line at the top: white bold sentence case with a soft dark outline, like a phone caption."""
     if not text or k <= 0:
         return
-    size = w * 0.052
+    size = w * 0.052 * scale
     ctx.select_font_face("DejaVu Sans", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
     ctx.set_font_size(size)
     words, lines, cur = text.split(), [], ""

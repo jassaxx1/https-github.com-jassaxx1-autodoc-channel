@@ -87,11 +87,7 @@ def brainstorm(llm: LLM, cfg: dict, state: dict, n: int = 10, story: bool = Fals
            f"Snowstorm: What 24 Hours of Cold Does to Your Body', 'Six Months in Space: What Happens to an "
            f"Astronaut's Body'). "
            if story else
-           f"Suggest {n} NEW Shorts. Mix (about 2:1) quick body hacks / home remedies people save and share "
-           f"(e.g. 'Does a Clove Under Your Tongue Really Stop Nausea?', 'Why Chewing Gum Stops Your Ears Popping "
-           f"on a Plane', 'Splash Cold Water on Your Face to Calm Panic Instantly') with the viral 'What happens "
-           f"to your body if/when you...' style. The video will check the hack honestly, so pick hacks whose "
-           f"science is well documented. ")
+           f"Suggest {n} NEW Shorts, each titled as a question. " + PATTERNS + " ")
         + f"Must have well-established science. Avoid political, fringe or gory topics, and anything that needs "
         f"personal medical advice, doses, or would encourage a dangerous challenge.\n"
         f"Today is {today:%B %d}: favour what people are thinking about in the next 2-3 weeks (season, holidays, "
@@ -106,6 +102,17 @@ def brainstorm(llm: LLM, cfg: dict, state: dict, n: int = 10, story: bool = Fals
             out.append(f"{title} | {'; '.join(arts[:4])}")
     log.info("Brainstormed %d new topics", len(out))
     return out
+
+
+# What broke out on small body-science channels (rivals tool, 26 Dec 2026; numbers in docs/RESEARCH-2026-12-26.md).
+PATTERNS = (
+    "Spread the ideas over these patterns, which break out on small channels: a small injury everyone has had and secretly "
+    "worries about (blister, nail, scab, tooth); something stuck, swallowed or left inside the body; why only YOU (mosquitoes, "
+    "carsickness); one simple thing done every day for a month; an embarrassing body thing nobody asks aloud; the first hour "
+    "after something common; which food really helps one organ, or harms it (heart, brain, liver, eyes, gut, kidneys, bones); "
+    "what one everyday bad habit slowly does to the body (nail biting, loud headphones, soda, no sunscreen). At least a third are "
+    "about food or habits. One concrete body part, a real worry, no textbook wording. At most one in five is a home remedy, "
+    "and only when its science is well documented.")
 
 
 def plan(llm: LLM, question: str) -> str:

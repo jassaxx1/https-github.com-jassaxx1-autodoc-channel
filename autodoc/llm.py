@@ -58,24 +58,24 @@ class LLM:
         errors = []
         for provider in self.chain:
             try:
-                text = self._call(provider, system, user, max_tokens)
-                try:
-                    return parse_json(text)
-                except ValueError:
-                    raise LLMError(f"reply was not JSON: {text[:300]!r}") from None
+                return self._call(provider, system, user, max_tokens)
             except Exception as e:  # noqa: BLE001 - fall through to the next provider
                 log.warning("LLM provider %s failed: %s", provider, e)
                 errors.append(f"{provider}: {e}")
         raise LLMError("All LLM providers failed:\n" + "\n".join(errors))
 
-    def _call(self, provider: str, system: str, user: str, max_tokens: int) -> str:
-        """Try each configured model of the provider (a string or a list in config) until one answers."""
+    def _call(self, provider: str, system: str, user: str, max_tokens: int) -> dict:
+        """Try each configured model of the provider (a string or a list in config) until one answers with JSON."""
         models = self.cfg["models"][provider]
         models = models if isinstance(models, list) else [models]
         errors = []
         for model in models:
             try:
-                return self._call_url(provider, ENDPOINTS[provider][0], model, system, user, max_tokens)
+                text = self._call_url(provider, ENDPOINTS[provider][0], model, system, user, max_tokens)
+                try:
+                    return parse_json(text)
+                except ValueError:   # broken JSON: the next model usually gets it right, so don't wait minutes first
+                    raise LLMError(f"reply was not JSON: {text[:300]!r}") from None
             except (LLMError, requests.RequestException) as e:
                 log.info("%s model %s failed: %s", provider, model, str(e)[:300])
                 errors.append(f"{model}: {e}")

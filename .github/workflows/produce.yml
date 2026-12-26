@@ -26,7 +26,7 @@ on:
         description: "Optional: a ready-made script folder in scripts/ready/ (skips AI writing)"
         required: false
       style:
-        description: "Look: default (cozy animation), real (photoreal 3D-render images with labels) or footage (real video clips)"
+        description: "Look: default (bright animation), real (photoreal 3D-render images with labels) or footage (real video clips)"
         type: choice
         options: [default, real, footage]
         default: default
@@ -91,7 +91,7 @@ jobs:
           # Retry with a per-attempt timeout: an occasional slow apt mirror must not hang the whole run.
           for i in 1 2 3; do
             sudo timeout 180 apt-get update -qq -o Acquire::Retries=3 && \
-            sudo timeout 240 apt-get install -y -qq -o Acquire::Retries=3 ffmpeg fonts-dejavu-core libcairo2-dev pkg-config > /dev/null && break
+            sudo timeout 240 apt-get install -y -qq -o Acquire::Retries=3 ffmpeg fonts-dejavu-core fonts-inter libcairo2-dev pkg-config > /dev/null && break
             echo "apt attempt $i failed; retrying"; sleep 10
           done
           ffmpeg -version | head -1
@@ -102,8 +102,11 @@ jobs:
           path: |
             ~/.cache/autodoc/piper
             ~/.cache/autodoc/kokoro
-          key: piper-${{ hashFiles('config.yaml') }}
-          restore-keys: piper-
+            ~/.cache/autodoc/body3d
+          key: v3d-piper-${{ hashFiles('config.yaml') }}
+          restore-keys: |
+            v3d-piper-
+            piper-
 
       - run: pip install -r requirements.txt
 
@@ -119,6 +122,7 @@ jobs:
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}     # temporary public address when Instagram refuses an upload
           POSTIZ_API_KEY: ${{ secrets.POSTIZ_API_KEY }}
           FORMAT: ${{ steps.form.outputs.format || inputs.format || 'auto' }}
           TOPIC: ${{ steps.form.outputs.topic || inputs.topic }}

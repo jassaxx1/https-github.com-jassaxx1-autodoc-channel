@@ -13,23 +13,67 @@
 Why Ginger Settles an Upset Stomach in Minutes | Ginger; Gingerol; Nausea
 # 24 Dec: vidIQ shows everyday body questions taking off on small channels; our own remedies get fewer likes.
 What Happens When Food Goes Down the Wrong Pipe | Epiglottis; Pulmonary aspiration; Cough
-# 26 Dec, competitor scout: small painful things everyone has had are the biggest breakouts on new channels
-# (blood blister 7.0M views, ingrown toenail 4.9M, unpopped pimple 4.1M). Own angle, own words, no treatment advice.
-What Your Body Is Building Under a Blister | Blister; Friction; Wound healing
-Why an Ingrown Toenail Hurts So Much | Ingrown nail; Nail (anatomy); Nociceptor
-# New Year
+# 26 Dec: patterns of the Shorts that broke out on small channels in the last 30 days (docs/RESEARCH-2026-12-26.md,
+# part 2): small injury, something stuck, why only you, every day for a month, embarrassing body thing, first hour.
+# Mixed so two of a kind rarely follow each other. Our own questions and words; never a competitor's title.
+# 26 Dec, owner: more variety. In turn: a body question, which food helps which organ, a body question, a bad habit.
+What Is Your Body Building Under a Blister? | Blister; Friction; Wound healing
+Which Food Helps Which Organ the Most? | Omega-3 fatty acid; Dietary fiber; Lutein; Calcium
+Why Does an Ingrown Toenail Hurt So Much? | Ingrown nail; Nail (anatomy); Nociceptor
+What Happens If You Go to Bed Right After Eating? | Gastroesophageal reflux disease; Digestion; Sleep
+What Happens When a Bite of Steak Gets Stuck in Your Chest? | Esophageal food bolus obstruction; Foreign body; Esophagus
 Does Drinking Water Before Bed Really Prevent a Hangover? | Hangover; Dehydration; Acetaldehyde
+What Does an Egg Every Day Do to Your Body? | Egg as food; Cholesterol; Choline
+Why Do Mosquitoes Bite You and Not Your Friends? | Mosquito; Body odor; Carbon dioxide
+What Do Loud Headphones Do to Your Ears? | Noise-induced hearing loss; Hair cell; Tinnitus
+What Happens If You Hold a Plank Every Day? | Plank (exercise); Isometric exercise; Core stability
+Can Oats Really Clean Up Your Cholesterol? | Oat; Oat beta-glucan; Low-density lipoprotein
+Why Does Hitting Your Funny Bone Feel Like Electricity? | Ulnar nerve; Ulnar nerve entrapment; Paresthesia
+What Happens When You Rub Your Eyes Too Hard? | Keratoconus; Cornea; Conjunctivitis
+What Happens to a Pimple You Leave Alone? | Pimple; Acne; Sebaceous gland
+What Do Your Gut Bacteria Want You to Eat? | Dietary fiber; Gut microbiota; Short-chain fatty acid
+Why Do You Feel Your Phone Buzz When It Didn't? | Phantom vibration syndrome; Hallucination; Somatosensory system
+What Does a Soda Every Day Do to Your Body? | Soft drink; Fructose; Acid erosion
+What Happens When You Clean Your Ears With a Cotton Swab? | Cotton swab; Earwax; Ear canal
+Does Drinking Water With Food Ruin Your Digestion? | Digestion; Gastric acid; Drinking water
+Why Do You Get Carsick but the Driver Doesn't? | Motion sickness; Vestibular system; Inner ear
+What Does Grinding Your Teeth at Night Do to You? | Bruxism; Masseter muscle; Tooth wear
+Can a Cut-Off Fingertip Grow Back? | Regeneration in humans; Nail (anatomy); Wound healing
+What Does Beetroot Do to Your Blood Vessels? | Beetroot; Nitric oxide; Vasodilation
+What Happens If You Never Pull Out a Splinter? | Splinter; Foreign body reaction; Inflammation
+What Happens If You Always Eat Too Fast? | Satiety; Ghrelin; Belching
+What Does Creatine Really Do Inside Your Muscles? | Creatine; Phosphocreatine; Adenosine triphosphate
+Which Foods Give You Kidney Stones? | Kidney stone disease; Oxalate; Calcium oxalate
+What Happens If You Keep Picking a Scab? | Scab; Wound healing; Platelet
+What Does Looking Down at Your Phone Do to Your Neck? | Neck pain; Cervical vertebrae; Poor posture
+What Happens When Your Jaw Gets Stuck Open? | Dislocation of jaw; Temporomandibular joint; Yawn
+Does Cranberry Juice Really Help Your Bladder? | Cranberry; Urinary tract infection; Proanthocyanidin
+Can a Knocked-Out Tooth Go Back In? | Dental avulsion; Periodontal ligament; Tooth
+What Happens If You Always Breathe Through Your Mouth? | Mouth breathing; Xerostomia; Nasal cavity
+What Are the Smelly White Stones in Your Tonsils? | Tonsil stones; Tonsil
+Which Foods Build Stronger Bones? | Calcium; Vitamin D; Osteoporosis
+What Happens If You Keep Holding In Your Poop? | Constipation; Rectum; Defecation
+What Do Years Without Sunscreen Do to Your Skin? | Photoaging; Sunscreen; Collagen
+Why Does Your Calf Suddenly Lock Up at Night? | Charley horse; Skeletal muscle cramp
+Which Foods Is Your Heart Begging For? | Mediterranean diet; Dietary fiber; Cardiovascular disease
+What Does Your Crush Do to Your Body? | Limerence; Oxytocin; Dopamine
+Which Bad Habit Hurts Which Organ? | Tobacco smoking; Noise-induced hearing loss; Alcoholic liver disease; Sedentary lifestyle
+Can a Contact Lens Get Lost Behind Your Eye? | Contact lens; Conjunctiva; Human eye
+Why Does a Tiny Mouth Ulcer Hurt So Badly? | Aphthous stomatitis; Mouth ulcer; Nociceptor
+What Happens to Your Body in the First Hour of Drinking? | Short-term effects of alcohol consumption; Blood alcohol content; Alcohol intoxication
+Why Does a Tiny Paper Cut Hurt So Much? | Paper cut; Nociceptor
+What Happens If You Pick Your Nose Every Day? | Nose-picking; Nosebleed; Nasal mucosa
+Why Did Your Toenail Turn Black? | Subungual hematoma; Nail (anatomy); Bruise
+What Happens to Your Muscles After 30 Days of Push-Ups? | Push-up; Muscle hypertrophy; Delayed onset muscle soreness
+Why Does a Bruise Change Color Every Day? | Bruise; Hemoglobin; Bilirubin
+What Really Is in a Fart? | Flatulence; Gut microbiota
+Which Foods Protect Your Eyes? | Lutein; Zeaxanthin; Macular degeneration
+Which Foods Does Your Brain Love Most? | MIND diet; Mediterranean diet; Omega-3 fatty acid
+What Is Biting Your Nails Doing to You? | Nail biting; Paronychia; Tooth wear
+Is Coffee Secretly Good for Your Liver? | Health effects of coffee; Liver; Cirrhosis
+# New Year
 What Happens to Your Body When You Quit Alcohol for 30 Days | Alcohol withdrawal syndrome; Liver; Sleep
 Where Does Fat Go When You Lose Weight | Fatty acid metabolism; Lipolysis; Adipose tissue
-What Happens to Your Muscles When You Start Going to the Gym | Muscle hypertrophy; Strength training; Delayed onset muscle soreness
-Why a Bruise Changes Color Every Day | Bruise; Hemoglobin; Bilirubin
-What a Scab Is Hiding From You | Scab; Wound healing; Platelet
-What Your Body Does to a Splinter | Splinter; Foreign body reaction; Inflammation
-The Smelly White Stones Hiding in Your Tonsils | Tonsil stones; Tonsil
-Why a Tiny Mouth Ulcer Hurts So Badly | Aphthous stomatitis; Mouth ulcer; Nociceptor
-Why Your Calf Suddenly Locks Up at Night | Charley horse; Skeletal muscle cramp
-What a Black Toenail Really Is | Subungual hematoma; Nail (anatomy); Bruise
-Why You Fart, and What Is Really in It | Flatulence; Gut microbiota
 Why Your Fingers Wrinkle in Water | Skin; Sympathetic nervous system; Vasoconstriction
 What Happens When You Hold In a Sneeze | Sneeze; Eustachian tube; Photic sneeze reflex
 Why Do We Get Goosebumps | Goose bumps; Arrector pili muscle; Piloerection
@@ -51,7 +95,6 @@ What Happens to Your Lungs When You Vape | Electronic cigarette; Nicotine
 Inside the Moment, Ep 4: Heatstroke at Mile 20 | Heat stroke; Thermoregulation
 Splash Cold Water on Your Face to Calm Panic Instantly | Diving reflex; Vagus nerve; Panic attack
 Inside the Moment, Ep 5: The Death Zone | Effects of high altitude on humans; Hypothermia
-What One Night of Heavy Drinking Does to Your Body in 24 Hours | Short-term effects of alcohol consumption; Acetaldehyde; Hangover
 Why Turmeric Works Better With Black Pepper | Curcumin; Piperine; Bioavailability
 What Instant Noodles Really Do to Your Body | Instant noodles; Monosodium glutamate
 Inside the Moment, Ep 6: The Silent Gas | Carbon monoxide poisoning
@@ -86,11 +129,9 @@ Why Is Yawning Contagious | Yawn; Mirror neuron
 What Happens to Your Body When You Cry | Crying; Tears; Lacrimal gland
 Why You Forget Your Dreams Seconds After Waking Up | Dream; Rapid eye movement sleep; Memory
 Why You Get Butterflies in Your Stomach | Enteric nervous system; Gut–brain axis; Fight-or-flight response
-What Happens to Your Body When You Fall in Love | Limerence; Oxytocin; Dopamine
 What Happens When You Laugh Really Hard | Laughter; Endorphins; Diaphragm
 What Happens to Your Body When You Eat Chocolate | Chocolate; Theobromine; Flavan-3-ol
 Why You Get Déjà Vu | Déjà vu; Temporal lobe; Memory
-What Happens When You Get Motion Sickness | Motion sickness; Vestibular system; Inner ear
 What Happens to Your Body When You Get a Tattoo | Tattoo; Macrophage; Dermis
 Why Your Stomach Growls | Borborygmus; Migrating motor complex; Ghrelin
 What Happens When You Get Pins and Needles | Paresthesia; Peripheral nerve; Nerve compression syndrome

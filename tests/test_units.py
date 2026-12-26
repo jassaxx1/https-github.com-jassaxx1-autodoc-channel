@@ -1,6 +1,8 @@
 import wave
 from pathlib import Path
 
+import pytest
+
 from autodoc import captions, research, script, visuals
 from autodoc.audio import build_narration, RATE
 from autodoc.llm import parse_json
@@ -328,10 +330,10 @@ def test_pov_and_closeup_scenes_render(tmp_path):
     assert pov["setting"] == "bedroom_night" and pov["expression"] == "annoyed" and pov["clock"] == "03:00"
     cu = anim.validate({"type": "closeup", "subject": "blind spot"})
     assert cu["subject"] == "eye"
-    assert anim.validate({"type": "closeup", "subject": "toenail"}) is None
+    assert anim.validate({"type": "closeup", "subject": "spaceship"}) is None
     story = anim.validate({"type": "story", "setting": "bedroom_night", "characters": [{"who": "you", "action": "phone"}]})
     for i, sp in enumerate((pov, cu, story, anim.validate({"type": "talk"}))):
-        for style in ("cozy", "bright", ""):
+        for style in ("cozy", "bright", "daylight", ""):
             anim.still(dict(sp, _style=style, _host={"name": "Dr. Bean", "day": 2, "total": 30}), (216, 384), 1.5,
                        str(tmp_path / f"{i}{style}.png"), seed=i)
 
@@ -508,7 +510,7 @@ def test_writers_improve_and_stay_in_bounds():
     from autodoc import crew
     from autodoc.crew import writers
     s, res = _crew_script(), _crew_research(day=4, total=30)
-    llm = FakeLLM(hook_doctor={"pick": "Your stomach has an off switch."},
+    llm = FakeLLM(hook_doctor={"pick": "Can one root switch off nausea?", "answer": "current"},
                   You_package={"title": "The Root That Calms Your Stomach", "thumbnail_text": "IT WORKS",
                                "instagram": "Try it?", "tiktok": "x" * 900},
                   medical_safety_editor={"fixes": [{"where": "scene", "index": 1, "text": "It may help."},
@@ -516,7 +518,7 @@ def test_writers_improve_and_stay_in_bounds():
     rep = crew.Report()
     writers.before_factcheck(llm, s, res, rep)
     writers.after_factcheck(llm, s, res, rep)
-    assert [x.narration for x in s.scenes] == ["Your stomach has an off switch.", "It may help."]
+    assert [x.narration for x in s.scenes] == ["Can one root switch off nausea?", "It may help."]
     assert s.title == "The Root That Calms Your Stomach (Day 4/30) #Shorts"
     assert len(s.captions["tiktok"]) == 300 and script.from_dict(s.to_dict()).captions == s.captions
 
@@ -759,3 +761,167 @@ def test_instagram_stats_without_insights_permission(monkeypatch):
     text = instagram.stats({})
     assert "12 followers" in text and "Hi / there" in text and "no permission" in text
     assert sum(u.endswith("/insights") for u in calls) == 1
+
+
+def test_voice_only_narrator_is_never_drawn():
+    from autodoc import anim, pipeline, script as S
+    from autodoc.research import Research
+    from autodoc.util import load_config
+    cfg = load_config()
+    res = Research("Blister", "Blister", "u", "src")
+    res.day, res.total = 4, 30
+    host = pipeline.host_info(cfg, res)
+    assert host == {"name": "", "hidden": True, "day": 4, "total": 30}
+    for spec in ({"type": "talk", "sign": "11 days awake"}, {"type": "host", "text": "Hi"},
+                 {"type": "pov", "who": "doctor", "pose": "point"}):
+        out = anim.without_host(anim.validate(spec))
+        assert out["type"] == "pov" and out["who"] == "you"
+    seen = []
+
+    class FakeLLM:
+        offline = False
+
+        def json(self, system, user, max_tokens=3500):
+            seen.append(system + user)
+            return {"title": "T", "scenes": [{"narration": "A blister forms.", "visual": {"type": "closeup", "subject": "blister"}}]}
+    out = S.write(FakeLLM(), cfg, res, "short")
+    assert out.scenes[0].visual["subject"] == "blister"
+    assert "Bean" not in seen[0] and '"type":"talk"' not in seen[0] and "blister" in seen[0]
+
+
+def test_daylight_closeups_are_bright(tmp_path):
+    from autodoc import anim, closeups
+    from PIL import Image, ImageStat
+    for i, sub in enumerate(closeups.SUBJECTS):
+        f = tmp_path / f"{sub}.png"
+        anim.still(dict(anim.validate({"type": "closeup", "subject": sub, "sign": "x"}), _style="daylight"), (216, 384), 2.0, str(f), seed=i)
+        assert ImageStat.Stat(Image.open(f).convert("L")).mean[0] > 110, sub
+
+
+def test_draft_tool_prints_the_planned_pictures(monkeypatch):
+    from autodoc import anim, channel, crew, research, script as S
+    from autodoc.crew import inspectors, writers
+    res = research.Research("Blister", "Blister", "u", "src")
+    sc = S.Script("short", "T", "d", [], "", [S.Scene("A blister forms.", "", visual=anim.validate({"type": "closeup", "subject": "blister"}))])
+    monkeypatch.setattr(channel, "_llm", lambda cfg: None)
+    monkeypatch.setattr(crew, "HelperLLM", lambda cfg: None)
+    monkeypatch.setattr(channel.topics, "pick", lambda *a, **k: res)
+    monkeypatch.setattr(S, "write", lambda *a, **k: sc)
+    monkeypatch.setattr(S, "fact_check", lambda llm, s, r: s)
+    monkeypatch.setattr(writers, "before_factcheck", lambda *a: None)
+    monkeypatch.setattr(writers, "after_factcheck", lambda *a: None)
+    monkeypatch.setattr(inspectors, "content", lambda *a: ([], [], []))
+    from autodoc.util import load_config
+    out = channel.draft(load_config())
+    assert "SCENE {" in out and '"subject": "blister"' in out
+
+
+def test_3d_specs_cover_every_subject_and_word():
+    import re as _re
+    from pathlib import Path
+    from autodoc import anim, body3d as B
+    js = (Path(B.WEB) / "scene.js").read_text()
+    sp = anim.validate({"type": "3d", "subject": "Kidney", "action": "dance", "item": "water", "sign": "x" * 90})
+    assert (sp["subject"], sp["action"], sp["item"], len(sp["sign"])) == ("kidneys", "still", "water", 44)
+    assert anim.validate({"type": "3d", "subject": "spaceship"}) is None
+    for table, ok in ((B.WORDS, B.SUBJECTS), (B.ITEM_WORDS, B.ITEMS), (B.ACTION_WORDS, B.ACTIONS)):
+        assert {k for k, _ in table} <= set(ok)
+    assert set(B.ALIASES.values()) <= set(B.SUBJECTS)
+    for name in B.SUBJECTS + B.ITEMS:   # everything the writer may ask for exists in the drawing code
+        assert _re.search(rf"\b{name}\b", js), name
+    assert B.from_words("Your bladder fills up with urine.")["subject"] == "bladder"
+    assert B.from_words("It just waits.", "What Your Body Is Building Under a Blister")["subject"] == "blister"
+    for s in B.SUBJECTS:   # the backup look can draw every one of them
+        flat = anim.flat(dict(B.spec({"subject": s, "sign": "x"}), _host={"day": 1}))
+        assert flat["type"] in ("closeup", "body", "pov") and flat["_host"]
+    assert "fibres" not in anim.visible_text(B.spec({"subject": "fibres", "sign": "3 days"}))
+
+
+def test_question_first_answer_last():
+    from autodoc import script as S
+    from autodoc.research import Research
+    res = Research("nail", "Why an Ingrown Toenail Hurts So Much", "u", "t")
+    assert S.topic_question("What Happens If You Swallow Chewing Gum") == "What happens if you swallow chewing gum?"
+    assert S.topic_question("Does Drinking Water Before Bed Really Prevent a Hangover?").endswith("hangover?")
+    assert S.topic_question("Why an Ingrown Toenail Hurts So Much") == "Ever wondered why an ingrown toenail hurts so much?"
+    assert S.topic_question("The Coffee Nap: Drink Coffee, Then Sleep 20 Minutes") == "What is the truth about the coffee nap?"
+    mk = lambda *n: S.Script("short", "T", "d", [], "", [S.Scene(x, "") for x in n])  # noqa: E731
+    s = mk("Your nail is a knife.", "It digs in.", "Germs follow.", "The skin swells around it. Would you dare to look?")
+    assert S.question_first_answer_last(s, res)
+    assert s.scenes[0].narration.startswith("Ever wondered") and s.scenes[-1].narration == "The skin swells around it."
+    good = mk("Why does a toenail hurt?", "a", "b", "Because it cuts into live skin.")
+    assert S.question_first_answer_last(good, res) == [] and S.opening_question(good.scenes[0].narration)
+    gone = mk("Why does a toenail hurt?", "a", "b", "It cuts live skin.", "So, ready?")
+    S.question_first_answer_last(gone, res)
+    assert gone.scenes[-1].narration == "It cuts live skin."
+
+
+def test_3d_failure_falls_back_to_the_cartoon(tmp_path, monkeypatch):
+    from autodoc import body3d as B
+    monkeypatch.setattr(B, "assets", lambda: (_ for _ in ()).throw(OSError("offline")))
+    with pytest.raises(B.Unavailable):
+        B.render([({"type": "3d"}, str(tmp_path / "a.mp4"), 1.0, (108, 192), 10, 0)])
+
+
+def test_3d_scene_renders(tmp_path):
+    from PIL import Image, ImageStat
+    from autodoc import body3d as B
+    try:
+        B.assets()
+    except Exception as e:  # noqa: BLE001
+        pytest.skip(f"no 3D files here: {e}")
+    out = tmp_path / "a.png"
+    try:
+        B.still(dict(B.spec({"subject": "heart", "sign": "80 beats"}), _role="question", _question="Why?"), (270, 480), 1.0, str(out))
+    finally:
+        B.close()
+    st = ImageStat.Stat(Image.open(out).convert("RGB"))
+    assert min(st.mean) > 60 and max(st.stddev) > 20   # bright, and not an empty picture
+
+
+def test_optimizer_scores_and_improves(tmp_path):
+    from PIL import Image
+    from autodoc.crew import optimizer as O
+    from autodoc.research import Research
+    weak, strong = "The Science of Toenails: An Overview", "What Happens If You Never Cut Your Toenails?"
+    assert O.title_score(strong)[0] >= 90 > O.title_score(weak)[0] + 30
+    assert O.best_title(weak, [strong, "short", 7]) == strong and O.best_title(strong, [weak]) == strong
+    assert O.best_title("What One Night as Santa Would Do", ["What Happens to Your Brain After 31 Hours Awake?"]) == "What One Night as Santa Would Do"
+    dark = tmp_path / "d.png"
+    Image.new("RGB", (320, 180), (12, 12, 14)).save(dark)
+    s, tips = O.thumbnail_score(dark, "TOO MANY WORDS ON THIS PICTURE")
+    assert s < 30 and "too dark" in tips
+    assert O.clean_tags(["#Toe Nail", "toe nail", "x" * 60, "nail care"]) == ["toe nail", "nail care"]
+    sc = script.Script("short", weak + " #Shorts", "Old.", ["nail"], "T", [script.Scene("Why?", ""), script.Scene("Because.", "")])
+    llm = FakeLLM(You_optimize={"titles": [strong], "tags": [f"toenail fact {i}" for i in range(12)],
+                                "first_line": "What happens to your toenails when you never cut them, explained in 3D."})
+    note = O.words(llm, sc, Research("n", "Nails", "u", "t"))
+    assert sc.title == strong + " #Shorts" and len(sc.tags) == 13 and sc.description.endswith("Old.") and "→" in note
+
+
+def test_optimizer_saves_only_the_approved_title():
+    from autodoc.crew import optimizer as O
+    sent = []
+
+    class YT:
+        def videos(self): return self
+        def list(self, **k): return self
+        def update(self, **k): sent.append(k["body"]); return self
+        def execute(self): return {"items": [{"snippet": {"title": "Old", "description": "D", "tags": ["a"], "categoryId": "27", "thumbnails": {}}}]}
+    out = O.save_titles(YT(), "abcdefghijk=What Happens If You Never Sleep? ;; broken")
+    assert sent == [{"id": "abcdefghijk", "snippet": {"title": "What Happens If You Never Sleep?", "description": "D", "tags": ["a"], "categoryId": "27"}}]
+    assert "skipped" in out
+
+
+def test_broken_json_goes_to_the_next_model_without_waiting(monkeypatch):
+    from autodoc import llm as L
+    cfg = {"llm": {"providers": ["gemini"], "models": {"gemini": ["a", "b"]}, "busy_retry_waits": [999]}}
+    monkeypatch.setenv("GEMINI_API_KEY", "test")
+    monkeypatch.setattr(L.time, "sleep", lambda s: (_ for _ in ()).throw(AssertionError("waited")))
+    asked = []
+
+    def reply(self, provider, url, model, *a):
+        asked.append(model)
+        return '{"options": [="broken' if model == "a" else '{"ok": 1}'
+    monkeypatch.setattr(L.LLM, "_call_url", reply)
+    assert L.LLM(cfg).json("s", "u") == {"ok": 1} and asked == ["a", "b"]

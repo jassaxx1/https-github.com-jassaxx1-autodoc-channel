@@ -3,7 +3,7 @@ import sys,json,re,wave,numpy as np
 from pathlib import Path
 sys.path.insert(0,'/home/user/https-github.com-jassaxx1-autodoc-channel')
 from autodoc import tts,audio,util
-import xmas
+import xmas,trend
 name=sys.argv[1]; E=xmas.EPS[name]; long=E['kind']=='long'
 cfg=util.load_config(); cfg['tts']['kokoro_speed']=1.05 if long else 1.16
 N=tts.Narrator(cfg); d=Path(f'/tmp/x/a_{name}'); d.mkdir(exist_ok=True); R=44100
@@ -56,7 +56,7 @@ for i,s in enumerate(S):
     if i==0: put(0,audio._boom(),.5); 
     elif long: put(max(0,s-.2),audio._whoosh(rng),.15 if new else .07); (put(s,audio._boom(),.3) if new else None)
     else: put(max(0,s-.16),audio._whoosh(rng),.15)
-if name not in('xeve','xleft'): jingle(.15,.16)
+if name[0]=='x' and name not in('xeve','xleft'): jingle(.15,.16)
 H=dict(put=put,S=S,T=T,gulp=gulp,pop=audio._pop,thump=thump,boom=audio._boom,jingle=jingle,scenes=scenes)
 if name=='xeve':
     b=[];q=.1

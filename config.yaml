@@ -19,43 +19,55 @@ channel:
     suggest talking to a doctor or other health professional.
   long_structure: |
     A ~5-minute SHORT FILM, told as a story (it must hold attention like a movie):
-    1. Cold open (2-3 sentences): drop the viewer into the middle of a tense moment with ONE
+    1. The very first sentence is the film's question (ends in "?"). Then a cold open (2-3 sentences): drop the viewer into the middle of a tense moment with ONE
        fictional character (give them a first name, e.g. "Maya is 300 metres from the summit...").
-    2. The question that hangs over the whole film, then a promise of the surprising answer at the end.
+    2. The question that hangs over the whole film, asked out loud, then a promise of the surprising answer at the end.
     3. Follow the character through the story in time order (seconds, minutes, hours, days). At each
-       beat, Dr. Bean zooms inside their body and explains what the organs, hormones and cells are
+       beat, zoom inside their body and explain what the organs, hormones and cells are
        doing, simply and precisely. Every fact comes from the SOURCE; the character is illustrative.
     4. A turning point or twist that the SOURCE supports (the moment it could go either way).
-    5. The outcome, then what this means for real people: general, evidence-based takeaways only.
+    5. The outcome, which ANSWERS the opening question in plain words, then what this means for real people: general, evidence-based takeaways only.
     6. A short close that echoes the opening line, then exactly once: "{cta}"
     Vary tension and relief; end many scenes on a small cliffhanger so the viewer keeps watching.
   short_structure: |
     A retention-first story (viewers decide in the first second and swipe at any lull).
+    EVERY VIDEO, whatever the topic:
+    - Scene 1 = THE QUESTION this video answers, said out loud with zero intro: one real question ending in "?",
+      under 14 words, about the viewer's own body, concrete and a little shocking.
+    - LAST scene = THE ANSWER to exactly that question: one or two plain sentences, under 22 words, a clear
+      statement from the SOURCE. It never ends on a question, a teaser or an unfinished sentence.
+    - Hold the full answer back until that last scene; the scenes before it build towards it.
     IF THE TOPIC IS A TIP, HACK OR HOME REMEDY (e.g. "a clove under your tongue for nausea"):
-    - Scene 1 = THE HACK as the hook, under 12 words, said with zero intro
-      (e.g. "Put one clove under your tongue when you feel sick.").
+    - Scene 1 = the hack as a question (e.g. "Can one clove under your tongue really stop nausea?").
     - Scene 2 = an OPEN LOOP: "but here's what science actually says" / the surprising part is coming.
     - Then WHY IT MIGHT WORK: the body part and chemical involved, one step per scene.
-    - Then THE HONEST VERDICT from the SOURCE: works / partly works / myth, and what works better
-      if the source says so. Never overclaim, never give doses; add a short safety note if the
-      source mentions one.
-    - Last scene = one short line that flows straight back into the first sentence (loop).
+    - Then what the evidence shows and, if the source mentions one, a short safety note. Never overclaim,
+      never give doses.
+    - Last scene = the answer as AN HONEST VERDICT from the SOURCE: works / partly works / myth, and why.
+    IF THE TOPIC IS A FOOD AND AN ORGAN (e.g. "Which foods does your brain love most?"):
+    - Scene 1 = the question. Scene 2 = the organ and the everyday problem the food could matter for.
+    - Then 3-4 scenes, one food or nutrient each: the food as the scene's "item", the organ as its "subject", and in
+      plain words what it does there. Say how strong the evidence is ("linked to", "in studies"), only as the SOURCE does.
+    - No food cures, cleanses, detoxes or replaces treatment. No amounts, no diet plans.
+    - Last scene = the answer: name the winning food or pattern and its honest limit.
+    IF THE TOPIC IS A BAD HABIT (e.g. "What do loud headphones do to your ears?"):
+    - Scene 1 = the question, about a habit the viewer has. Scene 2 = what happens the first time.
+    - Then ESCALATE: after weeks, after years, one body part per scene, each a new effect from the SOURCE.
+    - Second-to-last scene = the part most people get wrong, or what recovers when you stop (only if the SOURCE says so).
+    - Last scene = the answer in one calm sentence. Never shame the viewer, never diagnose.
     IF THE TITLE STARTS WITH "Inside the Moment" (a micro-drama episode, one of a series):
-    - Scene 1 = drop into the moment with ONE fictional character by first name, present tense, under 12 words
-      (e.g. "Maya steps onto the ice. It cracks.").
+    - Scene 1 = the question of the moment, with ONE fictional character by first name
+      (e.g. "Maya falls through the ice: how long does her body have?"). Then present tense.
     - Then the next 30-60 seconds of their body, beat by beat: what each organ / reflex does, from the SOURCE.
     - The danger peaks; the turn that decides it (only what the SOURCE supports).
-    - Last scene = a cliffhanger line that sets up the next episode or the full film, never a resolution
-      that needs medical instructions. No first-aid steps, no doses.
+    - Last scene = the answer to that question (only what the SOURCE supports). No first-aid steps, no doses.
     OTHERWISE (a body question):
-    - Scene 1 = THE HOOK, under 12 words, with stakes and a time frame, said with zero intro
-      (e.g. "Stay awake for 11 days, and your brain starts breaking.").
+    - Scene 1 = the question with its stakes (e.g. "What happens to your brain if you don't sleep for 11 days?").
     - Scene 2 = an OPEN LOOP: promise the most surprising part is coming at the end.
     - Then an ESCALATING TIMELINE: one step per scene (minute, hour, day...), each a new,
       more intense effect inside the body. Put the time stamp in the scene's "sign".
     - Second-to-last scene = the payoff promised in scene 2 (the strangest true fact).
-    - Last scene = one short line that flows straight back into the first sentence, so the
-      video loops (e.g. "...which is exactly why, if you..." -> hook).
+    - Last scene = the answer (e.g. "So after 11 days awake, your brain starts seeing things that aren't there.").
     Every sentence is short and concrete; never two calm sentences in a row.
   visual_hint: >
     an anatomy illustration, medical diagram, molecule, microscope image or real photo
@@ -65,14 +77,14 @@ channel:
   hashtags: "#health #science #humanbody"
   topic_discovery: llm          # when topics.txt runs out: llm (AI suggests new questions) | onthisday
 
-# The narrator: one cartoon character who presents and explains every video.
+# The narrator: a voice only (owner, 26 Dec 2026). on_screen: true would bring a cartoon presenter back.
 host:
   enabled: true
-  name: "Dr. Bean"
+  on_screen: false
+  name: ""
   persona: >
-    Dr. Bean is the channel's friendly cartoon doctor (round glasses, red bow tie, white coat).
-    He narrates every video in the first person, talks to the viewer as "you", and sounds
-    curious and a little playful, like a favourite teacher letting you in on a secret.
+    A curious, slightly playful voice, like a friend letting you in on a secret about your own body.
+    Not a doctor and never claims to be one.
 
 # A numbered series. While topics remain, the daily run makes the next day's episode.
 series:
@@ -121,9 +133,9 @@ formats:
     kokoro_speed: 1.18         # the same for the Kokoro voice
     scene_pause: 0.06          # no dead air between scenes
     crossfade: 0.22            # snappy cuts
-    tail: 0.25                 # end right after the last word, so the loop feels seamless
-    fades: false               # frame 1 is the hook; the end loops straight back to the start
-    style: cozy                # moody relatable POV rooms (bright = vivid colours, rays, jump cuts)
+    tail: 0.6                  # a beat to read the answer card, then straight back to the question
+    fades: false               # frame 1 is the question; the end is the answer
+    style: 3d                  # real 3D models, bright studio light (daylight = bright cartoon, also the backup if 3D fails; cozy = dark rooms)
     burn_captions: true
     caption_words: 2
 
@@ -201,6 +213,10 @@ instagram:
 # Competitor scout (python -m autodoc.channel rivals). Read-only; each search costs 100 of the free 10,000 daily units.
 rivals:
   handles: ["@zackdfilms", "@theanatomylab", "@DoctorMike", "@kurzgesagt", "@WhatIfScienceShow", "@GrumpyOrgans", "@TheDawgFacts", "@BrainboxAnimated"]
-  searches: ["what happens to your body", "inside your body 3d animation", "why does your body", "health myth body facts"]
+  searches: ["what happens to your body", "inside your body 3d animation", "why does your body", "health myth body facts",
+             "what happens if you swallow 3d animation", "what would happen if human body", "never do this body explained animation",
+             "this is what happens when you get injured animation", "stuck in your body animation",
+             "best food for each organ", "foods that heal your liver heart brain kidney", "bad habits that damage your organs",
+             "habits destroying your body", "what happens when you eat this every day"]
   small_channel_subs: 100000   # a breakout only counts for us when the channel is still small
   peers: 10

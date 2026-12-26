@@ -12,8 +12,8 @@ import time
 from pathlib import Path
 
 from . import actors as A
-from . import anim, stats, audio, captions, crew, render, research, script as scripting, thumbnail, topics, upload, instagram
-from .crew import analysts, inspectors, publishers, writers
+from . import anim, body3d, stats, audio, captions, crew, render, research, script as scripting, thumbnail, topics, upload, instagram
+from .crew import analysts, inspectors, optimizer, publishers, writers
 from .llm import LLM
 from .tts import Narrator
 from .util import ROOT, duration, load_config, log, run, slugify, write_json
@@ -131,6 +131,15 @@ def produce(cfg: dict, script: scripting.Script, res: research.Research, workdir
             if not specs[i]:
                 specs[i] = auto_visual(sc.narration, i, res.title)
                 sc.visual = specs[i]
+    host = host_info(cfg, res)
+    if host and host["hidden"]:   # a voice only: nobody presents on camera, whatever the script asked for
+        specs = [anim.without_host(sp) for sp in specs]
+    if fmt.get("style") == "3d":   # one look for the whole video: every scene is a 3D model
+        specs = [sp if sp and sp["type"] == "3d" else body3d.from_words(sc.narration, res.title, sp) for sp, sc in zip(specs, scenes)]
+        question = scripting.opening_question(scenes[0].narration)
+        if question and len(scenes) > 1:
+            specs[0] = dict(specs[0], _role="question", _question=question)
+            specs[-1] = dict(specs[-1], _role="answer")
     footage = fmt.get("style") == "footage"
     real = fmt.get("style") == "real"
     finder = None
@@ -200,14 +209,13 @@ def produce(cfg: dict, script: scripting.Script, res: research.Research, workdir
         if real and sc.label:
             callout(dst, sc.label, i)
         items.append(dst)
-    host = host_info(cfg, res)
-    if host:   # the narrator appears in every animated scene
+    if host:   # the series tag, and the narrator himself unless he is a voice only
         items = [dict(it, _host=host) if isinstance(it, dict) else it for it in items]
     if fmt.get("style"):   # e.g. "bright": vivid colours, jump cuts
         items = [dict(it, _style=fmt["style"]) if isinstance(it, dict) else it for it in items]
     for i, it in enumerate(items):   # lip-sync: the narrator's mouth follows his voice
         if isinstance(it, dict):
-            env = voice_envelope(voiced[i][0], fmt["fps"])
+            env = None if it["type"] == "3d" else voice_envelope(voiced[i][0], fmt["fps"])
             if env:
                 items[i] = dict(it, _env=env, _fps=fmt["fps"])
     t_vis = time.time()
@@ -237,7 +245,14 @@ def produce(cfg: dict, script: scripting.Script, res: research.Research, workdir
     # 4. Render.
     xf = fmt.get("crossfade", cfg["visuals"]["crossfade"])
     seg_lengths = [d + xf for d in scene_durs[:-1]] + [scene_durs[-1] + tail]
-    segments = render.render_segments(items, seg_lengths, size, fmt["fps"], work)
+    look_used = fmt.get("style", "")
+    try:
+        segments = render.render_segments(items, seg_lengths, size, fmt["fps"], work)
+    except body3d.Unavailable as e:   # never miss a day: the same script as the daylight cartoon
+        log.error("3D did not work (%s); drawing this video in the daylight cartoon style instead", e)
+        look_used = "daylight"
+        items = [dict(anim.flat(it), _style="daylight") if isinstance(it, dict) and it["type"] == "3d" else it for it in items]
+        segments = render.render_segments(items, seg_lengths, size, fmt["fps"], work)
     t_seg = time.time()
     video = workdir / f"{kind}.mp4"
     render.assemble(segments, scene_durs, narration, music, ass, video, cfg, fmt, tail)
@@ -249,17 +264,34 @@ def produce(cfg: dict, script: scripting.Script, res: research.Research, workdir
     if real:
         bg = real[0].path
     else:   # no photo: use a frame of the most visual animation
-        pick = next((sp for t in ("story", "person", "scene", "dock", "body", "particles", "flow", "chart")
+        pick = next((sp for t in ("3d", "closeup", "story", "person", "scene", "dock", "body", "particles", "flow", "chart")
                      for sp in specs if sp and sp["type"] == t), None)
         bg = work / "thumb_bg.png"
-        if host:   # series look: the narrator, big and surprised, on every thumbnail
+        if host and not host["hidden"]:   # series look: the narrator, big and surprised, on every thumbnail
             pick = anim.validate({"type": "host", "action": "shocked", "expression": "shocked"})
         if pick:
-            anim.still(dict(pick, _host=host) if host else pick, (1280, 720), 5.0, str(bg), seconds=6)
+            drawn = False
+            if pick["type"] == "3d" and look_used == "3d":
+                try:
+                    choices = []
+                    for i, sp in enumerate([sp for sp in specs if sp and sp["type"] == "3d"][:4]):   # keep the strongest picture
+                        shot, trial = work / f"thumb_{i}.png", work / f"thumb_{i}.jpg"
+                        body3d.thumbnail(sp, str(shot))
+                        thumbnail.make(shot, script.thumbnail_text or res.title, trial, clean=True)
+                        choices.append((optimizer.thumbnail_score(trial, script.thumbnail_text)[0], -i, shot))
+                    bg = max(choices)[2]
+                    drawn = True
+                except Exception as e:  # noqa: BLE001 - the video is finished; a drawn thumbnail will do
+                    log.warning("3D thumbnail failed (%s)", e)
+            if not drawn:
+                pick = anim.flat(pick)
+                anim.still(dict(pick, _host=host, _style=look_used) if host else pick, (1280, 720), 5.0, str(bg), seconds=6)
         else:
             bg = title_card("", work / "thumb_bg.jpg", (1280, 720), res.title).path
-    thumbnail.make(bg, script.thumbnail_text or res.title, thumb)
+    thumbnail.make(bg, script.thumbnail_text or res.title, thumb, clean=look_used == "3d")
     credits = sorted({v.credit() for v in visuals if v and v.credit()})
+    if look_used == "3d":
+        credits.append(body3d.CREDIT)
     desc = script.description.strip() + "\n\n"
     if kind == "long":
         chap = scripting.chapters(scenes, starts)
@@ -267,7 +299,7 @@ def produce(cfg: dict, script: scripting.Script, res: research.Research, workdir
             desc += "Chapters:\n" + chap + "\n\n"
     desc += "Sources:\n" + "\n".join(f"• {s}" for s in res.sources) + "\n\n"
     if credits:
-        desc += "Images (free licences, used with thanks):\n" + "\n".join(f"• {c}" for c in credits) + "\n\n"
+        desc += "Images and models (free licences, used with thanks):\n" + "\n".join(f"• {c}" for c in credits) + "\n\n"
     ch = cfg["channel"]
     if ch.get("disclaimer"):
         desc += ch["disclaimer"] + "\n"
@@ -279,7 +311,7 @@ def produce(cfg: dict, script: scripting.Script, res: research.Research, workdir
         desc += "\n" + tags_line
     length = duration(video)
     meta = {"kind": kind, "title": script.title, "description": desc, "tags": script.tags,
-            "captions": script.captions,
+            "captions": script.captions, "look": look_used, "thumbnail_text": script.thumbnail_text,
             "video": str(video), "thumbnail": str(thumb), "srt": str(srt), "seconds": round(length, 1),
             "words": script.words, "scenes": len(scenes), "tts_engine": engine_used,
             "real_images": sum(1 for v in visuals if v and v.license != "generated"),
@@ -524,6 +556,7 @@ def _make(a, cfg, llm, state, res, kinds, given) -> bool:
         meta = produce(cfg, s, res, workdir, a.tts)
         if team:
             _editing_rows(report, meta)
+            optimizer.add_scores(report, meta)
             meta["quality"] = inspectors.inspect(helper, meta, s, res, cfg, cfg["formats"][kind], report, by_hand)
             if meta["quality"]["verdict"] == "block":
                 log.error("Quality check failed: %s", "; ".join(meta["quality"]["problems"]))
@@ -549,7 +582,7 @@ def _editing_rows(report: crew.Report, meta: dict) -> None:
     """Team 4 is the render code itself; say what each part did."""
     t = meta["timings_s"]
     for agent, note in (("Voice", f"{meta['tts_engine']}, {meta['words']} words"),
-                        ("Scenes", f"{meta['animated_scenes']} animated, {meta['real_images']} real images"),
+                        ("Scenes", f"{meta['animated_scenes']} animated ({meta.get('look') or 'default'} look), {meta['real_images']} real images"),
                         ("Captions", "timed to the voice"),
                         ("Sound", "music, effects and loudness mixed"),
                         ("Cut", f"{meta['seconds']}s, rendered in {t['total']}s")):
@@ -590,7 +623,8 @@ def host_info(cfg: dict, res) -> dict | None:
     h = cfg.get("host") or {}
     if not h.get("enabled"):
         return None
-    return {"name": h.get("name", ""), "day": getattr(res, "day", 0), "total": getattr(res, "total", 0)}
+    hidden = h.get("on_screen") is False
+    return {"name": "" if hidden else h.get("name", ""), "hidden": hidden, "day": getattr(res, "day", 0), "total": getattr(res, "total", 0)}
 
 
 def _post_instagram(meta: dict, cfg: dict) -> bool:

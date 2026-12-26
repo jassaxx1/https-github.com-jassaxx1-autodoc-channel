@@ -8,10 +8,10 @@ on:
       tool:
         description: "What to run"
         type: choice
-        options: [audit, comments, retention, imagetest, trending, scout, draft, draft-film, postiz, coach, rivals]
+        options: [audit, comments, retention, imagetest, trending, scout, draft, draft-film, postiz, coach, rivals, optimize]
         default: audit
       post:
-        description: "comments: actually post the replies (otherwise drafts only)"
+        description: "comments: post the replies. optimize: save the titles in the topic box. (Off = only a report)"
         type: boolean
         default: false
       topic:
