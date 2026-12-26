@@ -92,9 +92,19 @@ def render_segments(items: list, lengths: list[float], size, fps, workdir: Path)
     """items: a framed image path (Ken Burns move) or an animation spec dict (2D motion graphics)."""
     jobs = [(item, str(workdir / f"seg_{i:03d}.mp4"), ln, size, fps, i)
             for i, (item, ln) in enumerate(zip(items, lengths))]
+    models = [(item, job[1], ln, size, fps, i) for i, (item, ln, job) in enumerate(zip(items, lengths, jobs))
+              if isinstance(item, dict) and item.get("type") == "3d"]
+    if models:   # 3D scenes run in their own browser processes
+        from . import body3d
+        body3d.render(models)
+        jobs = [j for j in jobs if not (isinstance(j[0], dict) and j[0].get("type") == "3d")]
+    done = [workdir / f"seg_{i:03d}.mp4" for i in range(len(items))]
+    if not jobs:
+        return done
     workers = max(1, min(len(jobs), (os.cpu_count() or 2)))
     with ProcessPoolExecutor(max_workers=workers) as ex:
-        return [Path(p) for p in ex.map(_render_any, jobs)]
+        list(ex.map(_render_any, jobs))
+    return done
 
 
 def _escape_filter_path(p: Path) -> str:
@@ -103,6 +113,7 @@ def _escape_filter_path(p: Path) -> str:
 
 # Mixed scene transitions (all built into FFmpeg's xfade); plain fades between, so it never feels busy.
 TRANSITIONS = ("fade", "smoothleft", "fade", "circleopen", "fade", "smoothup", "fade", "slideleft", "fade", "zoomin")
+CLEAN = ("fade", "smoothleft", "zoomin", "smoothup")   # the 3D look: camera-like moves only
 
 
 def assemble(segments: list[Path], scene_durs: list[float], narration: Path, music: Path | None,
@@ -119,7 +130,8 @@ def assemble(segments: list[Path], scene_durs: list[float], narration: Path, mus
     t = 0.0
     for i in range(1, len(segments)):
         t += scene_durs[i - 1]
-        tr = TRANSITIONS[i % len(TRANSITIONS)] if cfg["visuals"].get("varied_transitions", True) else "fade"
+        kinds = CLEAN if fmt.get("style") == "3d" else TRANSITIONS
+        tr = kinds[i % len(kinds)] if cfg["visuals"].get("varied_transitions", True) else "fade"
         filters.append(f"[{last}][v{i}]xfade=transition={tr}:duration={xf}:offset={t:.3f}[x{i}]")
         last = f"x{i}"
     # Shorts start on the hook (no fade from black) and loop cleanly (no fade-out).

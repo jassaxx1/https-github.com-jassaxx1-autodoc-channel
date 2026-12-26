@@ -67,7 +67,7 @@ def summary(ch: dict, vids: list[dict], days: int = 30) -> dict:
     span = max(1.0, min(days, max((v["days"] for v in vids), default=days)))
     med = lambda k: int(statistics.median(v[k] for v in new)) if new else 0  # noqa: E731
     return {**ch, "n": len(new), "per_week": round(len(new) / span * 7, 1), "median": med("views"),
-            "secs": med("secs"), "top": sorted(new, key=lambda v: v["views"], reverse=True)[:3]}
+            "secs": med("secs"), "top": sorted(new, key=lambda v: v["views"], reverse=True)[:8]}
 
 
 def breakouts(vids: list[dict], subs: dict[str, int], max_subs: int, n: int = 20) -> list[dict]:
@@ -143,10 +143,15 @@ def run(cfg: dict) -> str:
         except Exception as e:  # noqa: BLE001
             notes.append(f"search “{q}”: {str(e)[:120]}")
     found = [v for v in _videos(yt, ids, now) if v["channel_id"] != me["id"]]
+    hot = sorted((v for v in found if 0 < v["secs"] <= SHORT_MAX), key=lambda v: v["views"], reverse=True)[:60]
+    out += ["", "## Most viewed in the searches, channels of any size (last 30 days)", "",
+            "| Views | Likes per 1,000 | Length | Title | Channel |", "|---|---|---|---|---|"]
+    out += [f"| {v['views']:,} | {1000 * v['likes'] / max(1, v['views']):.0f} | {v['secs']} s | "
+            f"[{_cell(v['title'])}](https://youtu.be/{v['id']}) | {_cell(v['channel'], 40)} |" for v in hot]
     chans, cids = {}, list(dict.fromkeys(v["channel_id"] for v in found))
     for i in range(0, len(cids), 50):
         chans.update({x["id"]: x for x in _channels(yt, id=",".join(cids[i:i + 50]), maxResults=50)})
-    hits = breakouts(found, {k: v["subs"] for k, v in chans.items()}, max_subs, 25)
+    hits = breakouts(found, {k: v["subs"] for k, v in chans.items()}, max_subs, 60)
     out += ["", f"## Breakouts on channels under {max_subs:,} subscribers (last 30 days)", "",
             "| Views | Subs | Length | Days old | Title | Channel |", "|---|---|---|---|---|---|"]
     out += [f"| {v['views']:,} | {v['subs']:,} | {v['secs']} s | {v['days']:.0f} | "

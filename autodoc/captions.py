@@ -6,7 +6,7 @@ from pathlib import Path
 
 from PIL import ImageFont
 
-from .util import find_font
+from .util import find_font, has_font
 
 
 def chunk_words(text: str, max_words: int) -> list[str]:
@@ -78,6 +78,9 @@ def write_ass(cues, path: Path, size: tuple[int, int], vertical: bool, style: st
         fs, outline, margin_v, upper = int(h * 0.066), 11, int(h * 0.29), True
         if style in ("cozy", "daylight"):   # keep the scene clear: smaller, low, above the app buttons
             fs, outline, margin_v = int(h * 0.05), 9, int(h * 0.17)
+        if style == "3d":   # clean and modern: heavier type, thinner outline, low and steady
+            fs, outline, margin_v = int(h * 0.044), 7, int(h * 0.17)
+            family = "Inter Display Black" if has_font("Inter Display") else family
         if style == "real":   # clean top captions, normal case, the key word in a blue box
             fs, outline, margin_v, upper = int(h * 0.046), 4, int(h * 0.075), False
     else:          # classic subtitle
@@ -110,7 +113,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             k = _key_word(words)
             if k is not None:
                 words[k] = r"{\c&H00D7FF&}" + words[k] + r"{\c&HFFFFFF&}"
-            rot = (-2, 0, 2, 0)[n % 4]
+            rot = 0 if style == "3d" else (-2, 0, 2, 0)[n % 4]
             t = (r"{\fscx60\fscy60\frz%d\t(0,100,\fscx112\fscy112)\t(100,170,\fscx100\fscy100)}" % rot
                  + " ".join(words))
         events.append(f"Dialogue: 0,{_ts_ass(a)},{_ts_ass(b)},Default,,0,0,0,,{t}")

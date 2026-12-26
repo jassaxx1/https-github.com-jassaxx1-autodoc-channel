@@ -115,7 +115,8 @@ def content(llm, meta: dict, script, res, cfg: dict, hand_checked: bool) -> tupl
             "Would publishing this mislead or endanger a viewer, or embarrass a careful channel? Report a problem as "
             '"serious" only for: a factual claim the SOURCE contradicts or does not support, medical advice or doses, a '
             'title or caption the script does not deliver, or a script that makes no sense. Everything else is "minor".\n'
-            '{"problems": [{"level": "serious|minor", "what": "max 20 words"}], "hook_score": 1-10}\n\n'
+            'Also: does the LAST line of the script answer the question asked in the FIRST line?\n'
+            '{"problems": [{"level": "serious|minor", "what": "max 20 words"}], "hook_score": 1-10, "answered": true|false}\n\n'
             f"TITLE: {meta['title']}\nCAPTIONS: {json.dumps(script.captions, ensure_ascii=False)}\nSCRIPT:\n"
             + "\n".join(s.narration for s in script.scenes) + f"\n\nSOURCE:\n{res.text}", key="problems")
     except Exception as e:  # noqa: BLE001
@@ -123,6 +124,8 @@ def content(llm, meta: dict, script, res, cfg: dict, hand_checked: bool) -> tupl
     for p in data.get("problems") or []:
         if isinstance(p, dict) and p.get("what"):
             (bad if p.get("level") == "serious" else note).append(str(p["what"])[:160])
+    if data.get("answered") is False:
+        note.append("the last line does not answer the opening question")
     if data.get("hook_score"):
         note.append(f"hook {data['hook_score']}/10")
     return bad, note, hold

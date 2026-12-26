@@ -10,3 +10,4 @@ google-auth-oauthlib>=1.2
 pycairo>=1.25
 kokoro-onnx>=0.4
 soundfile>=0.12
+playwright>=1.45

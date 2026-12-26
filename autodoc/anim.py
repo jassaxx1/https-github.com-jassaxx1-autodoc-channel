@@ -17,6 +17,7 @@ import cairo
 
 from . import actors as A
 from . import cartoon as C
+from . import body3d as B3
 from . import closeups as CU
 from . import cozy as Z
 from . import narrator as N
@@ -27,7 +28,7 @@ from .gfx import (arrow, back_out, checkmark, clamp, cross, ease_in_out, ease_ou
                   rounded_rect, seg, short_text, text, wrap)
 
 TYPES = ("title", "big_number", "timeline", "flow", "chart", "body", "particles", "compare", "list",
-         "scene", "person", "dock", "story", "host", "talk", "closeup", "pov")
+         "scene", "person", "dock", "story", "host", "talk", "closeup", "pov", "3d")
 NARRATOR_EXPR = {"sad": "worried", "angry": "serious", "neutral": "talk", "tired": "serious", "sick": "worried",
                  "smile": "happy", "surprised": "shocked"}
 NARRATOR_ACT = {"happy": "talk", "shocked": "shrug", "explain": "talk", "idle": "idle"}
@@ -77,6 +78,18 @@ def without_host(spec):
     return dict(spec, who="you") if spec.get("who") == "doctor" else spec
 
 
+def flat(spec: dict) -> dict:
+    """A 3D scene as a drawn cartoon one (the backup when 3D is not available)."""
+    if spec.get("type") != "3d":
+        return spec
+    sub, sign, organ = spec["subject"], spec.get("sign", ""), ORGAN_ALIASES.get(spec["subject"], spec["subject"])
+    exact = CU.subject_name(sub)
+    out = (validate({"type": "closeup", "subject": sub, "sign": sign, "rate": spec.get("rate")}) if exact
+           else validate({"type": "body", "organ": organ, "label": sign}) if organ in ORGANS
+           else validate({"type": "pov", "setting": "kitchen", "pose": "think", "expression": "worried", "text": sign}))
+    return {**out, **{k: v for k, v in spec.items() if k.startswith("_")}}
+
+
 def _n_expr(v, default="talk"):
     v = str(v or "").strip().lower()
     v = NARRATOR_EXPR.get(v, v)
@@ -107,6 +120,8 @@ def validate(spec) -> dict | None:
     t = str(spec.get("type", "")).strip().lower()
     if t not in TYPES:
         return None
+    if t == "3d":   # a real 3D scene (autodoc/body3d.py)
+        return B3.spec(spec)
     out = {"type": t, "title": short_text(spec.get("title", ""), 70)}
     if t == "title":
         out["text"] = short_text(spec.get("text") or spec.get("title"), 60)
@@ -295,7 +310,7 @@ def visible_text(spec: dict) -> str:
                 if k.startswith("_"):
                     continue
                 if k not in ("type", "shape", "mode", "decimals", "organ", "actor", "action", "motion", "item",
-                             "thought", "setting", "who", "expression", "talking"):
+                             "thought", "setting", "who", "expression", "talking", "subject", "rate"):
                     walk(x)
         elif isinstance(v, list):
             for x in v:

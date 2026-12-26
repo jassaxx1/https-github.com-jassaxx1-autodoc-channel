@@ -59,6 +59,15 @@ def write_json(path: Path, data) -> None:
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
+def has_font(family: str) -> bool:
+    """Is a font family installed system-wide (fontconfig)?"""
+    try:
+        out = subprocess.run(["fc-list", family, "family"], capture_output=True, text=True, timeout=20).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return bool(out.strip())
+
+
 def find_font(bold: bool = True) -> str:
     """Return a TTF path: assets/fonts first (drop any OFL font there), then system fonts."""
     custom = sorted((ROOT / "assets" / "fonts").glob("*.ttf"))

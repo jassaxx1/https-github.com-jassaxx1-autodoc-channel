@@ -1,6 +1,8 @@
 import wave
 from pathlib import Path
 
+import pytest
+
 from autodoc import captions, research, script, visuals
 from autodoc.audio import build_narration, RATE
 from autodoc.llm import parse_json
@@ -508,7 +510,7 @@ def test_writers_improve_and_stay_in_bounds():
     from autodoc import crew
     from autodoc.crew import writers
     s, res = _crew_script(), _crew_research(day=4, total=30)
-    llm = FakeLLM(hook_doctor={"pick": "Your stomach has an off switch."},
+    llm = FakeLLM(hook_doctor={"pick": "Can one root switch off nausea?", "answer": "current"},
                   You_package={"title": "The Root That Calms Your Stomach", "thumbnail_text": "IT WORKS",
                                "instagram": "Try it?", "tiktok": "x" * 900},
                   medical_safety_editor={"fixes": [{"where": "scene", "index": 1, "text": "It may help."},
@@ -516,7 +518,7 @@ def test_writers_improve_and_stay_in_bounds():
     rep = crew.Report()
     writers.before_factcheck(llm, s, res, rep)
     writers.after_factcheck(llm, s, res, rep)
-    assert [x.narration for x in s.scenes] == ["Your stomach has an off switch.", "It may help."]
+    assert [x.narration for x in s.scenes] == ["Can one root switch off nausea?", "It may help."]
     assert s.title == "The Root That Calms Your Stomach (Day 4/30) #Shorts"
     assert len(s.captions["tiktok"]) == 300 and script.from_dict(s.to_dict()).captions == s.captions
 
@@ -812,3 +814,66 @@ def test_draft_tool_prints_the_planned_pictures(monkeypatch):
     from autodoc.util import load_config
     out = channel.draft(load_config())
     assert "SCENE {" in out and '"subject": "blister"' in out
+
+
+def test_3d_specs_cover_every_subject_and_word():
+    import re as _re
+    from pathlib import Path
+    from autodoc import anim, body3d as B
+    js = (Path(B.WEB) / "scene.js").read_text()
+    sp = anim.validate({"type": "3d", "subject": "Kidney", "action": "dance", "item": "water", "sign": "x" * 90})
+    assert (sp["subject"], sp["action"], sp["item"], len(sp["sign"])) == ("kidneys", "still", "water", 44)
+    assert anim.validate({"type": "3d", "subject": "spaceship"}) is None
+    for table, ok in ((B.WORDS, B.SUBJECTS), (B.ITEM_WORDS, B.ITEMS), (B.ACTION_WORDS, B.ACTIONS)):
+        assert {k for k, _ in table} <= set(ok)
+    assert set(B.ALIASES.values()) <= set(B.SUBJECTS)
+    for name in B.SUBJECTS + B.ITEMS:   # everything the writer may ask for exists in the drawing code
+        assert _re.search(rf"\b{name}\b", js), name
+    assert B.from_words("Your bladder fills up with urine.")["subject"] == "bladder"
+    assert B.from_words("It just waits.", "What Your Body Is Building Under a Blister")["subject"] == "blister"
+    for s in B.SUBJECTS:   # the backup look can draw every one of them
+        flat = anim.flat(dict(B.spec({"subject": s, "sign": "x"}), _host={"day": 1}))
+        assert flat["type"] in ("closeup", "body", "pov") and flat["_host"]
+    assert "fibres" not in anim.visible_text(B.spec({"subject": "fibres", "sign": "3 days"}))
+
+
+def test_question_first_answer_last():
+    from autodoc import script as S
+    from autodoc.research import Research
+    res = Research("nail", "Why an Ingrown Toenail Hurts So Much", "u", "t")
+    assert S.topic_question("What Happens If You Swallow Chewing Gum") == "What happens if you swallow chewing gum?"
+    assert S.topic_question("Does Drinking Water Before Bed Really Prevent a Hangover?").endswith("hangover?")
+    assert S.topic_question("Why an Ingrown Toenail Hurts So Much") == "Ever wondered why an ingrown toenail hurts so much?"
+    assert S.topic_question("The Coffee Nap: Drink Coffee, Then Sleep 20 Minutes") == "What is the truth about the coffee nap?"
+    mk = lambda *n: S.Script("short", "T", "d", [], "", [S.Scene(x, "") for x in n])  # noqa: E731
+    s = mk("Your nail is a knife.", "It digs in.", "Germs follow.", "The skin swells around it. Would you dare to look?")
+    assert S.question_first_answer_last(s, res)
+    assert s.scenes[0].narration.startswith("Ever wondered") and s.scenes[-1].narration == "The skin swells around it."
+    good = mk("Why does a toenail hurt?", "a", "b", "Because it cuts into live skin.")
+    assert S.question_first_answer_last(good, res) == [] and S.opening_question(good.scenes[0].narration)
+    gone = mk("Why does a toenail hurt?", "a", "b", "It cuts live skin.", "So, ready?")
+    S.question_first_answer_last(gone, res)
+    assert gone.scenes[-1].narration == "It cuts live skin."
+
+
+def test_3d_failure_falls_back_to_the_cartoon(tmp_path, monkeypatch):
+    from autodoc import body3d as B
+    monkeypatch.setattr(B, "assets", lambda: (_ for _ in ()).throw(OSError("offline")))
+    with pytest.raises(B.Unavailable):
+        B.render([({"type": "3d"}, str(tmp_path / "a.mp4"), 1.0, (108, 192), 10, 0)])
+
+
+def test_3d_scene_renders(tmp_path):
+    from PIL import Image, ImageStat
+    from autodoc import body3d as B
+    try:
+        B.assets()
+    except Exception as e:  # noqa: BLE001
+        pytest.skip(f"no 3D files here: {e}")
+    out = tmp_path / "a.png"
+    try:
+        B.still(dict(B.spec({"subject": "heart", "sign": "80 beats"}), _role="question", _question="Why?"), (270, 480), 1.0, str(out))
+    finally:
+        B.close()
+    st = ImageStat.Stat(Image.open(out).convert("RGB"))
+    assert min(st.mean) > 60 and max(st.stddev) > 20   # bright, and not an empty picture
