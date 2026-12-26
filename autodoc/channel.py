@@ -97,7 +97,7 @@ def comments(cfg: dict, post: bool = False, limit: int = 30) -> str:
             break
     if not todo:
         return "# Comment replies\n\nNo unanswered comments. 🎉\n"
-    host = (cfg.get("host") or {}).get("name", "the channel")
+    host = (cfg.get("host") or {}).get("name") or "the channel"
     numbered = "\n".join(f"[{i}] {c['text']}" for i, c in enumerate(todo))
     data = _llm(cfg).json(
         "You reply to YouTube comments for a health-science channel. JSON only.",

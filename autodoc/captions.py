@@ -76,7 +76,7 @@ def write_ass(cues, path: Path, size: tuple[int, int], vertical: bool, style: st
     family = ImageFont.truetype(find_font()).getname()[0]
     if vertical:   # big, punchy, above the Shorts UI
         fs, outline, margin_v, upper = int(h * 0.066), 11, int(h * 0.29), True
-        if style == "cozy":   # keep the scene clear: smaller, low, above the app buttons
+        if style in ("cozy", "daylight"):   # keep the scene clear: smaller, low, above the app buttons
             fs, outline, margin_v = int(h * 0.05), 9, int(h * 0.17)
         if style == "real":   # clean top captions, normal case, the key word in a blue box
             fs, outline, margin_v, upper = int(h * 0.046), 4, int(h * 0.075), False

@@ -42,15 +42,10 @@ topics.txt (40 health questions) / AI-suggested new topics
 
 **Cost: $0.** Every service is free. See [docs/MATH.md](docs/MATH.md) for render times, Actions minutes, API quotas, LLM token budgets and the monetization math.
 
-## Dr. Bean and the 30-day series
+## The look and the 30-day series
 
-Every video is presented by **Dr. Bean**, the channel's narrator.
-- **Look:** an illustrated character with a big round head, shaded skin, side-swept hair, round glasses, a white coat and a red bow tie.
-- **Close-ups:** about half of every video is Dr. Bean talking straight to camera in his moody, bulb-lit room. His mouth is lip-synced to the voice, and the captions sit over him.
-- **Other scenes:** they show the body or everyday life, with Dr. Bean in a corner badge.
-- **Length:** Shorts are kept under 30 seconds, for completion rate and re-watches on Reels and Shorts.
-
-To change his name or personality, edit `host:` in `config.yaml`. The drawing lives in `autodoc/narrator.py`.
+- **Narrator:** a voice only. Nobody presents on camera (`host.on_screen: false` in `config.yaml`).
+- **Look:** `style: daylight` for Shorts: light backdrops, big close-ups of the body part, and "you" in bright rooms. The drawings live in `autodoc/closeups.py` and `autodoc/cozy.py`.
 
 **30 Days of Hidden Health Secrets** (`series/30-days.txt`) is a daily Short series.
 - Each episode opens with "Day N of 30…", shows a DAY N/30 tag and ends by teasing tomorrow's topic.

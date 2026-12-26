@@ -26,7 +26,7 @@ on:
         description: "Optional: a ready-made script folder in scripts/ready/ (skips AI writing)"
         required: false
       style:
-        description: "Look: default (cozy animation), real (photoreal 3D-render images with labels) or footage (real video clips)"
+        description: "Look: default (bright animation), real (photoreal 3D-render images with labels) or footage (real video clips)"
         type: choice
         options: [default, real, footage]
         default: default

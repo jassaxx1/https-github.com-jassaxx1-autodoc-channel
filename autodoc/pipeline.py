@@ -131,6 +131,9 @@ def produce(cfg: dict, script: scripting.Script, res: research.Research, workdir
             if not specs[i]:
                 specs[i] = auto_visual(sc.narration, i, res.title)
                 sc.visual = specs[i]
+    host = host_info(cfg, res)
+    if host and host["hidden"]:   # a voice only: nobody presents on camera, whatever the script asked for
+        specs = [anim.without_host(sp) for sp in specs]
     footage = fmt.get("style") == "footage"
     real = fmt.get("style") == "real"
     finder = None
@@ -200,8 +203,7 @@ def produce(cfg: dict, script: scripting.Script, res: research.Research, workdir
         if real and sc.label:
             callout(dst, sc.label, i)
         items.append(dst)
-    host = host_info(cfg, res)
-    if host:   # the narrator appears in every animated scene
+    if host:   # the series tag, and the narrator himself unless he is a voice only
         items = [dict(it, _host=host) if isinstance(it, dict) else it for it in items]
     if fmt.get("style"):   # e.g. "bright": vivid colours, jump cuts
         items = [dict(it, _style=fmt["style"]) if isinstance(it, dict) else it for it in items]
@@ -249,13 +251,13 @@ def produce(cfg: dict, script: scripting.Script, res: research.Research, workdir
     if real:
         bg = real[0].path
     else:   # no photo: use a frame of the most visual animation
-        pick = next((sp for t in ("story", "person", "scene", "dock", "body", "particles", "flow", "chart")
+        pick = next((sp for t in ("closeup", "story", "person", "scene", "dock", "body", "particles", "flow", "chart")
                      for sp in specs if sp and sp["type"] == t), None)
         bg = work / "thumb_bg.png"
-        if host:   # series look: the narrator, big and surprised, on every thumbnail
+        if host and not host["hidden"]:   # series look: the narrator, big and surprised, on every thumbnail
             pick = anim.validate({"type": "host", "action": "shocked", "expression": "shocked"})
         if pick:
-            anim.still(dict(pick, _host=host) if host else pick, (1280, 720), 5.0, str(bg), seconds=6)
+            anim.still(dict(pick, _host=host, _style=fmt.get("style", "")) if host else pick, (1280, 720), 5.0, str(bg), seconds=6)
         else:
             bg = title_card("", work / "thumb_bg.jpg", (1280, 720), res.title).path
     thumbnail.make(bg, script.thumbnail_text or res.title, thumb)
@@ -590,7 +592,8 @@ def host_info(cfg: dict, res) -> dict | None:
     h = cfg.get("host") or {}
     if not h.get("enabled"):
         return None
-    return {"name": h.get("name", ""), "day": getattr(res, "day", 0), "total": getattr(res, "total", 0)}
+    hidden = h.get("on_screen") is False
+    return {"name": "" if hidden else h.get("name", ""), "hidden": hidden, "day": getattr(res, "day", 0), "total": getattr(res, "total", 0)}
 
 
 def _post_instagram(meta: dict, cfg: dict) -> bool:

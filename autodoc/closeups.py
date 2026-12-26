@@ -12,6 +12,11 @@ drawing area in pixels, t the scene time and p the 0..1 intro progress. Subjects
     heart           a big beating heart with an ECG trace (rate: slow | normal | fast)
     brain           a glowing brain with firing sparks
     stomach         a churning stomach with acid bubbles
+    blister, bruise, scab, splinter, skin   a slice through the skin, with that injury growing in it
+    toenail         a big toe whose nail edge digs into the skin (label "black" = blood under the nail)
+    mouth           an open mouth with a sore inside the lip
+    tonsils         an open mouth, throat in view, white lumps on the tonsils
+    calf            a lower leg whose muscle knots up in a cramp
 """
 from __future__ import annotations
 
@@ -21,12 +26,16 @@ import cairo
 
 from .narrator import OUT, SKIN, SKIN_HI, SKIN_LO, HAIR, HAIR_HI, HAIR_LO, EYE, _radial
 
-SUBJECTS = ("wrist", "eye", "blindspot_test", "sneeze", "ear", "cold_face", "heart", "brain", "stomach")
+SUBJECTS = ("wrist", "eye", "blindspot_test", "sneeze", "ear", "cold_face", "heart", "brain", "stomach",
+            "blister", "bruise", "scab", "splinter", "skin", "toenail", "mouth", "tonsils", "calf")
 ALIASES = {"hand": "wrist", "tendon": "wrist", "forearm": "wrist", "palmaris": "wrist", "eyes": "eye",
            "retina": "eye", "blind spot": "eye", "blind_spot": "eye", "nose": "sneeze", "sun": "sneeze",
            "ears": "ear", "vagus": "ear", "face": "cold_face", "water": "cold_face", "diving": "cold_face",
            "dive": "cold_face", "pulse": "heart", "heartbeat": "heart", "mind": "brain", "gut": "stomach",
-           "belly": "stomach", "test": "blindspot_test"}
+           "belly": "stomach", "test": "blindspot_test", "nail": "toenail", "toe": "toenail", "ulcer": "mouth",
+           "mouth ulcer": "mouth", "canker sore": "mouth", "tongue": "mouth", "throat": "tonsils", "tonsil": "tonsils",
+           "tonsil stones": "tonsils", "cramp": "calf", "leg": "calf", "muscle": "calf", "wound": "scab", "cut": "scab",
+           "ingrown toenail": "toenail", "black toenail": "toenail", "goosebumps": "skin"}
 
 YEL = (1.0, 0.82, 0.18)
 RED = (0.93, 0.25, 0.25)
@@ -146,16 +155,18 @@ def _seg(t, a, b):
     return max(0.0, min(1.0, (t - a) / (b - a))) if b > a else float(t >= a)
 
 
-STYLE = {"cozy": False}
+STYLE = {"cozy": False, "day": False}
 COZY_SKIN = ((1.0, 0.99, 0.93), (0.95, 0.93, 0.83), (0.80, 0.78, 0.68))
 
 
 def set_style(name: str) -> None:
     """'cozy' draws skin and faces like the cozy POV character (cream, bald, big eyes)."""
-    STYLE["cozy"] = name == "cozy"
+    STYLE["cozy"], STYLE["day"] = name in ("cozy", "daylight"), name == "daylight"
 
 
 def _skin(x, y, r):
+    if STYLE["day"]:   # warm real-skin tones: an injury has to look like it is on skin
+        return _radial(x, y, r, (1.0, 0.87, 0.74), (0.98, 0.76, 0.60), (0.86, 0.58, 0.44))
     if STYLE["cozy"]:
         return _radial(x, y, r, *COZY_SKIN)
     return _radial(x, y, r, SKIN_HI, SKIN, SKIN_LO)
@@ -631,14 +642,296 @@ def _stomach(ctx, cx, cy, S, t, p):
         ctx.fill()
 
 
+# ── everyday injuries ───────────────────────────────────────────
+def _curve(ctx, pts, close=False):
+    """A smooth line through points (Catmull-Rom)."""
+    n = len(pts)
+    ctx.new_path()
+    ctx.move_to(*pts[0])
+    for i in range(n if close else n - 1):
+        a, b, c, d = ((pts[(i + k) % n] if close else pts[max(0, min(n - 1, i + k))]) for k in (-1, 0, 1, 2))
+        ctx.curve_to(b[0] + (c[0] - a[0]) / 6, b[1] + (c[1] - a[1]) / 6,
+                     c[0] - (d[0] - b[0]) / 6, c[1] - (d[1] - b[1]) / 6, c[0], c[1])
+    if close:
+        ctx.close_path()
+
+
+def _cells(ctx, x, y, w, h, t, n, col, r, a=1.0):
+    """Round cells drifting inside a box."""
+    for i in range(n):
+        px = x + w * ((i * 0.618) % 1.0) + math.sin(t * 1.3 + i * 2.1) * r * 0.5
+        py = y + h * ((i * 0.755 + 0.13) % 1.0) + math.cos(t * 1.1 + i) * r * 0.5
+        ctx.arc(px, py, r * (0.8 + 0.3 * (i % 3) / 2), 0, 2 * math.pi)
+        _c(ctx, col, a)
+        ctx.fill_preserve()
+        _c(ctx, [v * 0.6 for v in col], a)
+        ctx.set_line_width(r * 0.22)
+        ctx.stroke()
+
+
+def _skin_slice(ctx, cx, cy, S, t, p, kind="skin"):
+    """A thick block of skin cut open: outer layer, deeper layer with blood vessels, fat."""
+    L, R_, top, bot = cx - S, cx + S, cy - S * 0.25, cy + S * 0.95
+    grow = _ease(_seg(t, 0.2, 1.8))
+    bump = {"blister": 0.62, "bruise": 0.05, "scab": 0.0, "splinter": 0.08}.get(kind, 0.0) * grow
+
+    def surf(x, k=1.0):
+        u = (x - cx) / (S * 0.62)
+        return top - S * k * bump * max(0.0, 1 - u * u) ** 0.8
+
+    ctx.save()
+    _rrect(ctx, L, top - S, 2 * S, bot - top + S, S * 0.12)
+    ctx.clip()
+    ctx.rectangle(L, top, 2 * S, bot - top)   # deeper layer
+    _c(ctx, (0.98, 0.52, 0.50))
+    ctx.fill()
+    ctx.rectangle(L, cy + S * 0.58, 2 * S, S)   # fat
+    _c(ctx, (1.0, 0.84, 0.42))
+    ctx.fill()
+    for i in range(14):
+        ctx.arc(L + S * 0.15 * i, cy + S * (0.68 + 0.17 * (i % 2)), S * 0.11, 0, 2 * math.pi)
+        _ink(ctx, (1.0, 0.90, 0.56), S * 0.012)
+    for col, dy, ph in (((0.88, 0.16, 0.20), 0.36, 0.0), ((0.30, 0.40, 0.85), 0.50, 1.4)):   # vessels
+        pts = [(L + 2 * S * i / 8, cy + S * dy + math.sin(i * 1.3 + ph) * S * 0.035) for i in range(9)]
+        _curve(ctx, pts)
+        _c(ctx, OUT)
+        ctx.set_line_width(S * 0.10)
+        ctx.stroke_preserve()
+        _c(ctx, col)
+        ctx.set_line_width(S * 0.07)
+        ctx.stroke()
+    for i in range(7):   # blood moving
+        x = L + ((t * 0.35 + i / 7) % 1.0) * 2 * S
+        ctx.arc(x, cy + S * 0.36, S * 0.02, 0, 2 * math.pi)
+        _c(ctx, (1, 0.75, 0.75))
+        ctx.fill()
+    if kind == "bruise":   # leaked blood, changing colour in rings as it is cleared
+        ctx.save()
+        ctx.rectangle(L, top, 2 * S, bot - top)
+        ctx.clip()
+        for r, c, d in ((0.80, (0.93, 0.80, 0.25), 1.6), (0.62, (0.35, 0.62, 0.36), 1.0),
+                        (0.46, (0.42, 0.22, 0.62), 0.5), (0.26, (0.55, 0.06, 0.20), 0.1)):
+            k = _ease(_seg(t, d, d + 0.9))
+            _glow(ctx, cx, top + S * 0.18, S * r * 1.5 * k + 1, c, 0.95)
+        ctx.restore()
+        _cells(ctx, cx - S * 0.45, top + S * 0.15, S * 0.9, S * 0.4, t, 14, (0.85, 0.12, 0.18), S * 0.045, grow)
+    xs = [L + 2 * S * i / 40 for i in range(41)]
+    if kind == "blister":   # fluid between the lifted roof and the raw floor
+        ctx.new_path()
+        ctx.move_to(L, top + S * 0.12)
+        for x in xs:
+            ctx.line_to(x, surf(x) + S * 0.10)
+        ctx.line_to(R_, top + S * 0.12)
+        ctx.close_path()
+        ctx.set_source(_radial(cx, top - S * 0.1, S * 0.8, (0.90, 0.98, 1.0), (0.62, 0.86, 1.0), (0.38, 0.68, 0.95)))
+        ctx.fill()
+        for i in range(9):
+            q = (t * 0.25 + i / 9) % 1.0
+            ctx.arc(cx + math.sin(i * 2.4) * S * 0.38, top + S * 0.05 - q * S * 0.45 * bump / 0.62,
+                    S * (0.015 + 0.01 * (i % 3)), 0, 2 * math.pi)
+            _c(ctx, WHITE, 0.8 * (1 - q))
+            ctx.fill()
+        for i in range(int(9 * _seg(t, 1.0, 3.0) + 0.5)):   # new skin cells laid along the floor
+            ctx.arc(cx + (i - 4) * S * 0.13, top + S * 0.09, S * 0.06, 0, 2 * math.pi)
+            _ink(ctx, (1.0, 0.80, 0.62), S * 0.014)
+    ctx.new_path()   # outer layer
+    for x in xs:
+        ctx.line_to(x, surf(x))
+    for x in reversed(xs):
+        ctx.line_to(x, surf(x) + S * (0.10 if kind == "blister" else 0.15))
+    ctx.close_path()
+    _ink(ctx, _skin(cx, top - S * bump, S * 1.6), S * 0.035)
+    if kind in ("scab", "splinter"):   # a wound through the outer layer
+        ctx.move_to(cx - S * 0.34, top - S * 0.02)
+        ctx.curve_to(cx - S * 0.15, top + S * 0.05, cx - S * 0.1, top + S * 0.42, cx, top + S * 0.44)
+        ctx.curve_to(cx + S * 0.1, top + S * 0.42, cx + S * 0.15, top + S * 0.05, cx + S * 0.34, top - S * 0.02)
+        ctx.close_path()
+        _ink(ctx, (0.72, 0.08, 0.12), S * 0.025)
+    if kind == "scab":
+        for i in range(8):   # sticky threads trapping blood cells
+            ctx.move_to(cx - S * 0.26 + i * S * 0.07, top + S * 0.02)
+            ctx.line_to(cx + S * 0.10 - i * S * 0.03, top + S * 0.36)
+            _c(ctx, (1.0, 0.88, 0.62), grow)
+            ctx.set_line_width(S * 0.014)
+            ctx.stroke()
+        _cells(ctx, cx - S * 0.13, top + S * 0.05, S * 0.26, S * 0.24, t, 9, (0.92, 0.20, 0.22), S * 0.04)
+        k = _ease(_seg(t, 0.8, 2.2))
+        pts = [(cx - S * 0.46 * k, top), (cx - S * 0.3 * k, top - S * 0.13 * k), (cx - S * 0.08, top - S * 0.10 * k),
+               (cx + S * 0.12, top - S * 0.16 * k), (cx + S * 0.32 * k, top - S * 0.10 * k), (cx + S * 0.46 * k, top),
+               (cx, top + S * 0.07 * k)]
+        _curve(ctx, pts, True)
+        _ink(ctx, (0.45, 0.14, 0.10), S * 0.03)
+    if kind == "splinter":
+        ctx.save()
+        ctx.translate(cx + S * 0.02, top + S * 0.34 - (1 - _ease(_seg(t, 0.1, 0.5))) * S)
+        ctx.rotate(0.45)
+        ctx.move_to(-S * 0.07, -S * 0.95)
+        ctx.line_to(S * 0.08, -S * 0.90)
+        ctx.line_to(0, S * 0.04)
+        ctx.close_path()
+        _ink(ctx, (0.72, 0.46, 0.22), S * 0.03)
+        ctx.restore()
+        for i in range(9):   # white blood cells close in
+            a = math.pi * (0.05 + 0.9 * i / 8)
+            d = S * (0.75 - 0.36 * _ease(_seg(t, 0.6, 2.4)))
+            ctx.arc(cx + math.cos(a) * d, top + S * 0.24 + math.sin(a) * d * 0.55, S * 0.06, 0, 2 * math.pi)
+            _ink(ctx, (0.97, 0.97, 1.0), S * 0.014)
+    if kind == "skin":   # hairs standing up
+        for i in range(6):
+            x = L + S * (0.2 + 0.32 * i)
+            ctx.move_to(x, top + S * 0.3)
+            ctx.line_to(x + S * 0.16 * (1 - grow), top - S * (0.2 + 0.2 * grow))
+            _c(ctx, OUT)
+            ctx.set_line_width(S * 0.025)
+            ctx.stroke()
+    ctx.restore()
+
+
+def _toenail(ctx, cx, cy, S, t, p, black=False):
+    k = 0.5 + 0.5 * math.sin(t * 5)
+    ctx.move_to(cx - S * 0.62, cy + S * 1.15)   # the big toe, seen from above
+    ctx.curve_to(cx - S * 0.72, cy + S * 0.2, cx - S * 0.86, cy - S * 0.95, cx, cy - S * 0.98)
+    ctx.curve_to(cx + S * 0.86, cy - S * 0.95, cx + S * 0.72, cy + S * 0.2, cx + S * 0.62, cy + S * 1.15)
+    ctx.close_path()
+    _ink(ctx, _skin(cx, cy, S * 1.3), S * 0.045)
+    if not black:
+        _glow(ctx, cx + S * 0.52, cy - S * 0.30, S * (0.42 + 0.06 * k), (0.95, 0.12, 0.15), 0.85)
+    ctx.move_to(cx - S * 0.44, cy + S * 0.18)   # nail
+    ctx.curve_to(cx - S * 0.52, cy - S * 0.35, cx - S * 0.48, cy - S * 0.80, cx, cy - S * 0.80)
+    ctx.curve_to(cx + S * 0.48, cy - S * 0.80, cx + S * 0.52, cy - S * 0.35, cx + S * 0.44, cy + S * 0.18)
+    ctx.curve_to(cx + S * 0.2, cy + S * 0.32, cx - S * 0.2, cy + S * 0.32, cx - S * 0.44, cy + S * 0.18)
+    ctx.close_path()
+    _ink(ctx, _radial(cx, cy - S * 0.3, S * 0.8, (1.0, 0.93, 0.90), (1.0, 0.80, 0.78), (0.93, 0.62, 0.62)), S * 0.04)
+    if black:   # blood trapped under the nail
+        _curve(ctx, [(cx - S * 0.3, cy - S * 0.1), (cx - S * 0.2, cy - S * 0.55), (cx + S * 0.12, cy - S * 0.62),
+                     (cx + S * 0.33, cy - S * 0.28), (cx + S * 0.18, cy + S * 0.08), (cx - S * 0.1, cy + S * 0.12)], True)
+        _c(ctx, (0.26, 0.04, 0.16), 0.92 * _ease(_seg(t, 0.2, 1.6)))
+        ctx.fill()
+    else:   # the corner that digs in, under a swollen fold
+        ctx.move_to(cx + S * 0.40, cy - S * 0.62)
+        ctx.line_to(cx + S * 0.62, cy - S * 0.40)
+        ctx.line_to(cx + S * 0.44, cy - S * 0.22)
+        ctx.close_path()
+        _ink(ctx, (1.0, 0.95, 0.90), S * 0.035)
+        _curve(ctx, [(cx + S * 0.52, cy - S * 0.66), (cx + S * (0.72 + 0.03 * k), cy - S * 0.38),
+                     (cx + S * 0.56, cy - S * 0.02), (cx + S * 0.50, cy - S * 0.32)], True)
+        _ink(ctx, (0.93, 0.25, 0.27), S * 0.035)
+    ctx.save()   # shine
+    ctx.translate(cx - S * 0.22, cy - S * 0.5)
+    ctx.rotate(0.35)
+    ctx.scale(0.35, 1)
+    ctx.arc(0, 0, S * 0.18, 0, 2 * math.pi)
+    ctx.restore()
+    _c(ctx, WHITE, 0.55)
+    ctx.fill()
+
+
+def _open_mouth(ctx, cx, cy, S, t, p, throat=False):
+    k = 1 + 0.03 * math.sin(t * 2.2)
+    grow = _ease(_seg(t, 0.4, 1.8))
+
+    def oval(rx, ry, dy=0.0):
+        ctx.save()
+        ctx.translate(cx, cy + dy)
+        ctx.scale(rx, ry * k)
+        ctx.new_sub_path()
+        ctx.arc(0, 0, 1, 0, 2 * math.pi)
+        ctx.restore()
+    oval(S, S * 0.98)
+    _ink(ctx, _radial(cx, cy, S, (1.0, 0.62, 0.60), (0.93, 0.36, 0.40), (0.78, 0.22, 0.30)), S * 0.045)   # lips
+    oval(S * 0.78, S * 0.74)
+    _ink(ctx, (0.55, 0.08, 0.14), S * 0.035)
+    ctx.save()
+    oval(S * 0.78, S * 0.74)
+    ctx.clip()
+    for i in range(-3, 4):   # upper teeth
+        _rrect(ctx, cx + i * S * 0.2 - S * 0.095, cy - S * (0.86 - 0.02 * i * i), S * 0.19, S * 0.32, S * 0.06)
+        _ink(ctx, (1.0, 0.99, 0.95), S * 0.018)
+    if throat:
+        for sx in (-1, 1):
+            _curve(ctx, [(cx + sx * S * 0.62, cy - S * 0.42), (cx + sx * S * 0.34, cy - S * 0.20),
+                         (cx + sx * S * 0.30, cy + S * 0.14), (cx + sx * S * 0.66, cy + S * 0.36)], True)
+            _ink(ctx, (0.96, 0.46, 0.48), S * 0.03)
+            for i in range(3):
+                ctx.arc(cx + sx * S * (0.44 + 0.05 * (i % 2)), cy + S * (-0.16 + 0.16 * i),
+                        S * (0.05 + 0.015 * (i % 2)) * grow + 0.1, 0, 2 * math.pi)
+                _ink(ctx, (1.0, 0.95, 0.68), S * 0.014)
+        ctx.move_to(cx - S * 0.10, cy - S * 0.52)   # uvula
+        sw = math.sin(t * 3) * S * 0.02
+        ctx.curve_to(cx - S * 0.08, cy - S * 0.2, cx - S * 0.1 + sw, cy - S * 0.08, cx + sw, cy - S * 0.08)
+        ctx.curve_to(cx + S * 0.1 + sw, cy - S * 0.08, cx + S * 0.08, cy - S * 0.2, cx + S * 0.10, cy - S * 0.52)
+        _ink(ctx, (0.98, 0.55, 0.56), S * 0.03)
+    ctx.save()
+    ctx.translate(cx, cy + S * (0.66 if throat else 0.44))
+    ctx.scale(1.25, 0.85)
+    ctx.arc(0, 0, S * 0.42, 0, 2 * math.pi)
+    ctx.restore()
+    _ink(ctx, _radial(cx, cy + S * 0.4, S * 0.5, (1.0, 0.68, 0.70), (0.96, 0.48, 0.54), (0.80, 0.32, 0.40)), S * 0.03)
+    ctx.restore()
+    if not throat:   # the sore on the lower lip: white crater, angry red ring
+        x, y = cx + S * 0.30, cy + S * 0.78
+        _glow(ctx, x, y, S * (0.34 + 0.04 * math.sin(t * 5)), (0.95, 0.05, 0.10), 0.9)
+        for r, c in ((0.17, (0.86, 0.08, 0.14)), (0.115, (1.0, 0.96, 0.80))):
+            ctx.save()
+            ctx.translate(x, y)
+            ctx.scale(1.25, 0.85)
+            ctx.arc(0, 0, S * r * grow + 0.1, 0, 2 * math.pi)
+            ctx.restore()
+            _ink(ctx, c, S * 0.018)
+
+
+def _calf(ctx, cx, cy, S, t, p):
+    knot = _ease(_seg(t, 0.5, 1.1)) * (1 + 0.05 * math.sin(t * 22))   # the cramp grips and trembles
+    b = S * (0.62 + 0.10 * knot)
+    ctx.move_to(cx - S * 0.36, cy - S * 1.1)
+    ctx.curve_to(cx - S * 0.40, cy - S * 0.3, cx - S * 0.34, cy + S * 0.5, cx - S * 0.28, cy + S * 1.1)
+    ctx.line_to(cx + S * 0.14, cy + S * 1.1)
+    ctx.curve_to(cx + S * 0.16, cy + S * 0.5, cx + b * 1.1, cy + S * 0.25, cx + b, cy - S * 0.25)
+    ctx.curve_to(cx + b * 0.95, cy - S * 0.7, cx + S * 0.40, cy - S * 0.8, cx + S * 0.38, cy - S * 1.1)
+    ctx.close_path()
+    _ink(ctx, _skin(cx, cy, S * 1.2), S * 0.045)
+    ctx.move_to(cx + S * 0.18, cy - S * 0.85)   # the muscle, seen through the skin
+    ctx.curve_to(cx + b * 1.0, cy - S * 0.65, cx + b * 1.0, cy + S * 0.1, cx + S * 0.10, cy + S * 0.55)
+    ctx.curve_to(cx - S * 0.18, cy + S * 0.1, cx - S * 0.16, cy - S * 0.5, cx + S * 0.18, cy - S * 0.85)
+    ctx.close_path()
+    _ink(ctx, _radial(cx + S * 0.2, cy - S * 0.2, S * 0.7, (1.0, 0.50, 0.46), (0.88, 0.22, 0.25), (0.62, 0.10, 0.16)), S * 0.035)
+    for i in range(5):   # fibres bunching up
+        x = cx + S * (0.0 + 0.10 * i)
+        ctx.move_to(cx + S * 0.17, cy - S * 0.75)
+        ctx.curve_to(x + S * 0.1 * knot, cy - S * 0.4, x + S * 0.1 * knot, cy, cx + S * 0.10, cy + S * 0.46)
+        _c(ctx, (1.0, 0.72, 0.68), 0.8)
+        ctx.set_line_width(S * 0.02)
+        ctx.stroke()
+    ctx.move_to(cx + S * 0.10, cy + S * 0.52)   # tendon
+    ctx.line_to(cx + S * 0.0, cy + S * 1.05)
+    _c(ctx, (1.0, 0.95, 0.85))
+    ctx.set_line_width(S * 0.07)
+    ctx.stroke()
+    for i in range(6):   # pain marks
+        a = -1.0 + i * 0.36
+        r0, r1 = S * 0.86, S * (0.98 + 0.06 * math.sin(t * 12 + i))
+        ctx.move_to(cx + math.cos(a) * r0, cy - S * 0.2 + math.sin(a) * r0)
+        ctx.line_to(cx + math.cos(a) * r1, cy - S * 0.2 + math.sin(a) * r1)
+        _c(ctx, (0.93, 0.15, 0.18), min(1.0, knot))
+        ctx.set_line_width(S * 0.045)
+        ctx.stroke()
+
+
 DRAW = {"wrist": _wrist, "eye": _eye, "sneeze": _sneeze, "ear": _ear, "cold_face": _cold_face,
-        "brain": _brain, "stomach": _stomach}
+        "brain": _brain, "stomach": _stomach, "calf": _calf}
+SLICES = ("blister", "bruise", "scab", "splinter", "skin")
 
 
-def draw(ctx, subject, cx, cy, S, t, p, w=None, rate="normal"):
+def draw(ctx, subject, cx, cy, S, t, p, w=None, rate="normal", label=""):
     if subject == "heart":
         _heart(ctx, cx, cy, S, t, p, rate)
     elif subject == "blindspot_test":
         _blindspot_test(ctx, cx, cy, S, t, p, w)
+    elif subject in SLICES:
+        _skin_slice(ctx, cx, cy, S, t, p, subject)
+    elif subject == "toenail":
+        _toenail(ctx, cx, cy, S, t, p, black="black" in label.lower())
+    elif subject in ("mouth", "tonsils"):
+        _open_mouth(ctx, cx, cy, S, t, p, throat=subject == "tonsils")
     else:
         DRAW.get(subject, _brain)(ctx, cx, cy, S, t, p)

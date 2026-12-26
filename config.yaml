@@ -23,7 +23,7 @@ channel:
        fictional character (give them a first name, e.g. "Maya is 300 metres from the summit...").
     2. The question that hangs over the whole film, then a promise of the surprising answer at the end.
     3. Follow the character through the story in time order (seconds, minutes, hours, days). At each
-       beat, Dr. Bean zooms inside their body and explains what the organs, hormones and cells are
+       beat, zoom inside their body and explain what the organs, hormones and cells are
        doing, simply and precisely. Every fact comes from the SOURCE; the character is illustrative.
     4. A turning point or twist that the SOURCE supports (the moment it could go either way).
     5. The outcome, then what this means for real people: general, evidence-based takeaways only.
@@ -65,14 +65,14 @@ channel:
   hashtags: "#health #science #humanbody"
   topic_discovery: llm          # when topics.txt runs out: llm (AI suggests new questions) | onthisday
 
-# The narrator: one cartoon character who presents and explains every video.
+# The narrator: a voice only (owner, 26 Dec 2026). on_screen: true would bring a cartoon presenter back.
 host:
   enabled: true
-  name: "Dr. Bean"
+  on_screen: false
+  name: ""
   persona: >
-    Dr. Bean is the channel's friendly cartoon doctor (round glasses, red bow tie, white coat).
-    He narrates every video in the first person, talks to the viewer as "you", and sounds
-    curious and a little playful, like a favourite teacher letting you in on a secret.
+    A curious, slightly playful voice, like a friend letting you in on a secret about your own body.
+    Not a doctor and never claims to be one.
 
 # A numbered series. While topics remain, the daily run makes the next day's episode.
 series:
@@ -123,7 +123,7 @@ formats:
     crossfade: 0.22            # snappy cuts
     tail: 0.25                 # end right after the last word, so the loop feels seamless
     fades: false               # frame 1 is the hook; the end loops straight back to the start
-    style: cozy                # moody relatable POV rooms (bright = vivid colours, rays, jump cuts)
+    style: daylight            # bright, big close-ups (cozy = dark moody rooms; bright = vivid rays, jump cuts)
     burn_captions: true
     caption_words: 2
 

@@ -59,6 +59,24 @@ BRIGHT_BG = [((0.98, 0.36, 0.33), (0.55, 0.08, 0.40)), ((0.20, 0.45, 0.98), (0.2
              ((0.62, 0.30, 0.98), (0.22, 0.08, 0.50))]
 
 
+# Fresh, light backdrops for the daylight style: the subject stays the most colourful thing on screen.
+DAY_BG = [((0.36, 0.80, 0.98), (0.72, 0.94, 1.00)), ((1.00, 0.78, 0.26), (1.00, 0.92, 0.62)),
+          ((0.42, 0.88, 0.70), (0.80, 0.98, 0.86)), ((0.72, 0.62, 1.00), (0.90, 0.86, 1.00)),
+          ((0.30, 0.86, 0.86), (0.76, 0.98, 0.94))]
+
+
+def without_host(spec):
+    """A narrator who is only heard: his on-camera scenes become the viewer's own moment."""
+    if not isinstance(spec, dict):
+        return spec
+    if spec.get("type") in ("talk", "host"):
+        pose = _cozy_pose(spec.get("action"))
+        return validate({"type": "pov", "setting": "kitchen", "pose": "think" if pose in ("talk", "wave", "stand") else pose,
+                         "expression": {"serious": "worried", "talk": "neutral"}.get(spec.get("expression"), spec.get("expression")),
+                         "text": spec.get("sign") or spec.get("text") or ""})
+    return dict(spec, who="you") if spec.get("who") == "doctor" else spec
+
+
 def _n_expr(v, default="talk"):
     v = str(v or "").strip().lower()
     v = NARRATOR_EXPR.get(v, v)
@@ -299,11 +317,12 @@ class Scene:
             self.area = (0.07 * w, 0.09 * h, 0.86 * w, 0.82 * h)
         # The narrator ("host") is in every scene when the channel has one: spec["_host"] = {name, day, total}.
         self.host = spec.get("_host") or None
-        self.host_side = self.host and spec.get("type") not in ("story", "host", "talk", "closeup")
+        self.host_side = self.host and not self.host.get("hidden") and spec.get("type") not in ("story", "host", "talk", "closeup")
         if self.host_side:   # make room for the presenter
             self.area = (0.07 * w, 0.20 * h, 0.86 * w, 0.43 * h) if self.vertical else (0.27 * w, 0.09 * h, 0.68 * w, 0.82 * h)
         self.bright = spec.get("_style") == "bright"
-        self.cozy = spec.get("_style") == "cozy"
+        self.day = spec.get("_style") == "daylight"   # the cozy drawings with the sun up, and bigger
+        self.cozy = spec.get("_style") == "cozy" or self.day
         self.rng = random.Random(seed)
         self.seed = seed
         self.blobs = [(self.rng.random(), self.rng.random(), 0.25 + self.rng.random() * 0.35,
@@ -321,7 +340,7 @@ class Scene:
         self.cz = self._cozy_plan(spec, seed) if (self.cozy and self.vertical) or spec.get("type") == "pov" else None
         if self.cz:
             self.story_bg = cairo.ImageSurface(cairo.FORMAT_RGB24, w, h)
-            self.cz_lights = Z.room(cairo.Context(self.story_bg), w, h, self.cz["setting"], seed, self.cz["clock"])
+            self.cz_lights = Z.room(cairo.Context(self.story_bg), w, h, self.cz["setting"], seed, self.cz["clock"], day=self.day)
         elif spec.get("type") == "story":
             self.floor_y = h * (0.66 if self.vertical else 0.80)
             self.story_bg = cairo.ImageSurface(cairo.FORMAT_RGB24, w, h)
@@ -332,7 +351,7 @@ class Scene:
         surf = cairo.ImageSurface(cairo.FORMAT_RGB24, self.w, self.h)
         ctx = cairo.Context(surf)
         g = cairo.LinearGradient(0, 0, self.w * 0.3, self.h)
-        top, bottom = (BRIGHT_BG[self.seed % len(BRIGHT_BG)] if self.bright else
+        top, bottom = (DAY_BG[self.seed % len(DAY_BG)] if self.day else BRIGHT_BG[self.seed % len(BRIGHT_BG)] if self.bright else
                        ((0.16, 0.20, 0.32), (0.07, 0.08, 0.14)) if self.cozy else (BG_TOP, BG_BOTTOM))
         g.add_color_stop_rgb(0, *top)
         g.add_color_stop_rgb(1, *bottom)
@@ -386,7 +405,7 @@ class Scene:
         cz, w, h = self.cz, self.w, self.h
         ctx.set_source_surface(self.story_bg, 0, 0)
         ctx.paint()
-        x, y, R = Z.anchor(cz["setting"], cz["pose"], w, h)
+        x, y, R = Z.anchor(cz["setting"], cz["pose"], w, h, day=self.day)
         if cz["close"]:   # close-up: big head, body out of frame at the bottom
             x, y, R = w * 0.5, h * 0.44, w * 0.27
         # gentle camera: a slow push-in plus one soft cut to a closer framing halfway
@@ -407,7 +426,7 @@ class Scene:
         ctx.restore()
         Z.lighting(ctx, w, h, self.cz_lights, t, face=(x, y, R), phone=cz["pose"] in ("phone", "bed_phone"))
         Z.grain(ctx, w, h, t)
-        Z.top_text(ctx, w, h, cz["text"], ease_out(seg(t, 0.0, 0.25)))
+        Z.top_text(ctx, w, h, cz["text"], ease_out(seg(t, 0.0, 0.25)), 1.25 if self.day else 1.0)
         if self.host and self.host.get("day"):
             u = min(w, h) / 1080.0
             self._pill(ctx, f"DAY {self.host['day']}/{self.host.get('total', 30)}", 26 * u, 0.04 * h, 34 * u,
@@ -479,14 +498,14 @@ class Scene:
         ctx.translate(cx + dx, cy + dy)
         ctx.scale(k, k)
         ctx.translate(-cx, -cy)
-        if self.bright and self.spec["type"] not in ("story", "host", "talk", "closeup", "title"):
+        if (self.bright or self.day) and self.spec["type"] not in ("story", "host", "talk", "closeup", "title"):
             self._card(ctx)
         getattr(self, "_" + self.spec["type"])(ctx, t, self.intro(t))
         ctx.restore()
         ctx.pop_group_to_source()
         ctx.paint_with_alpha(fade)
         N.vignette(ctx, self.w, self.h, (0.18 if self.bright else 0.5) if self.spec["type"] in ("talk", "host")
-                   else (0.12 if self.bright else 0.32))
+                   else (0.08 if self.day else 0.12 if self.bright else 0.32))
         if self.cozy:
             Z.grain(ctx, self.w, self.h, t)
         if self.host:
@@ -570,14 +589,19 @@ class Scene:
         cx, cy = x0 + aw / 2, (top + y0 + ah) / 2
         S = min(aw / 2, (y0 + ah - top) / 2) * 0.92
         if self.cozy and self.vertical:   # fill the frame: the cozy look has no tag bar
-            cx, cy, S = self.w / 2, self.h * 0.43, self.w * 0.40
-        CU.set_style("cozy" if self.cozy else "")
+            cx, cy, S = self.w / 2, self.h * (0.45 if self.day else 0.43), self.w * (0.44 if self.day else 0.40)
+            if self.day and sp["subject"] == "calf":
+                S *= 0.88
+            if self.day and sp["subject"] in ("heart", "brain"):
+                S *= 1.3
+        CU.set_style("daylight" if self.day else "cozy" if self.cozy else "")
         pop = back_out(seg(t, 0.0, 0.35))
         ctx.save()
         ctx.translate(cx, cy)
         ctx.scale(0.6 + 0.4 * pop, 0.6 + 0.4 * pop)
         ctx.translate(-cx, -cy)
-        CU.draw(ctx, sp["subject"], cx, cy, S, t, p, w=aw, rate=sp.get("rate", "normal"))
+        CU.draw(ctx, sp["subject"], cx, cy, S, t, p, w=aw, rate=sp.get("rate", "normal"),
+                label=sp.get("label", "") + " " + sp.get("sign", ""))
         ctx.restore()
         if sp.get("label"):
             k = back_out(seg(t, 0.4, 0.75))
@@ -593,7 +617,7 @@ class Scene:
         if not label:
             return
         if self.cozy:   # the cozy look puts its words at the top, like a phone caption
-            Z.top_text(ctx, self.w, self.h, label, ease_out(seg(p, 0.0, 0.3)))
+            Z.top_text(ctx, self.w, self.h, label, ease_out(seg(p, 0.0, 0.3)), 1.25 if self.day else 1.0)
             return
         w, h, u = self.w, self.h, min(self.w, self.h) / 1080.0
         sp_ = back_out(seg(p, 0.05, 0.4))

@@ -213,10 +213,21 @@ that SHOW the body part being described. Mix about 45% "pov", 35% "closeup", 20%
 - For "talk" and "closeup", "sign" is that top line: lowercase, conversational, max 6 words.
 - Scene 1 should be a pov or closeup that makes people stop scrolling."""
 
+DAYLIGHT_GUIDE = """
+LOOK: bright daylight cartoon. Big, colourful, slightly gross close-ups of the exact body part, plus relatable "POV"
+moments. The narrator is only a VOICE: never show a doctor, presenter or anyone talking to camera.
+Use about 60% "closeup" and 40% "pov"; never the same closeup subject twice in a row.
+- {{"type":"closeup","subject":"{subjects}","sign":"short lowercase line at the top, max 6 words","rate":"slow|normal|fast (heart only)"}}
+    (blister, bruise, scab, splinter, skin = a slice through the skin; mouth = a sore in the lip; tonsils = white lumps
+     in the throat; toenail = a nail edge digging in, or blood under the nail if the sign says "black"; calf = a cramp.
+     Only use a subject that matches what the sentence says; otherwise use "pov".)
+- {{"type":"pov","setting":"{settings}","pose":"{poses}","expression":"{exprs}","text":"one relatable line shown at the top, lowercase, max 8 words","clock":"optional HH:MM"}}
+    (prefer daytime rooms; bedroom_night only if the sentence is about night)
+- Scene 1 is a closeup of the thing itself, already happening."""
+
 SERIES_GUIDE = """
 SERIES: this is day {day} of {total} of "{series}" (a DAY {day}/{total} tag is always on screen; don't say it).
-- Scene 1 is the hook, no greeting. Scene 1 visual: Dr. Bean close-up reacting, with the stakes as the sign:
-  {{"type":"talk","expression":"shocked|serious","action":"talk|shrug","sign":"e.g. 11 DAYS AWAKE","shot":"close"}}
+- Scene 1 is the hook, no greeting. {scene1}
 - {last_line}
 - Title: the curiosity question itself, max 55 chars, then " (Day {day}/{total})" (a Short then ends with #Shorts).
   thumbnail_text: 2-4 punchy words of the stakes.
@@ -230,14 +241,19 @@ def _persona(cfg: dict, research: Research) -> str:
     out = ""
     h = cfg.get("host") or {}
     if h.get("enabled") and h.get("on_screen") is False:
-        out += (f"\nTHE NARRATOR: {h.get('name', 'the host')}, heard but not seen. "
-                + " ".join(str(h.get("persona", "")).split()) + ' Speak as "I" to "you". No "visual" objects.')
+        silent = cfg["visuals"].get("animation_share", 1.0) <= 0
+        out += ("\nTHE NARRATOR is a voice, heard but never seen. "
+                + " ".join(str(h.get("persona", "")).split()) + ' Speak to "you"; never give the narrator a name or a job.' + (' No "visual" objects.' if silent else ""))
     elif h.get("enabled"):
         out += HOST_GUIDE.format(name=h.get("name", "the host"), persona=" ".join(str(h.get("persona", "")).split()))
     if research.day:
         nxt = ("The LAST scene loops back into the hook (no goodbye, no 'follow for more'). "
                + (f"Mention tomorrow's topic ({research.next_title}) only in the description." if research.next_title else ""))
-        out += SERIES_GUIDE.format(day=research.day, total=research.total, series=(cfg.get("series") or {}).get("name", ""),
+        seen = h.get("enabled") and h.get("on_screen") is not False
+        scene1 = ('Scene 1 visual: the narrator close-up reacting, with the stakes as the sign:\n  {"type":"talk",'
+                  '"expression":"shocked|serious","action":"talk|shrug","sign":"e.g. 11 DAYS AWAKE","shot":"close"}'
+                  if seen else "Scene 1 visual: a closeup or pov with the stakes as the sign (e.g. 11 DAYS AWAKE).")
+        out += SERIES_GUIDE.format(scene1=scene1, day=research.day, total=research.total, series=(cfg.get("series") or {}).get("name", ""),
                                    last_line=nxt)
     return out
 
@@ -294,6 +310,11 @@ def write(llm: LLM, cfg: dict, research: Research, kind: str, teaser: bool = Fal
         from . import closeups as CU, cozy as Z
         persona += COZY_GUIDE.format(settings="|".join(Z.SETTINGS), poses="|".join(Z.POSES), exprs="|".join(Z.EXPRS),
                                      subjects="|".join(CU.SUBJECTS))
+    if kind == "short" and fmt.get("style") == "daylight":
+        from . import closeups as CU, cozy as Z
+        persona += DAYLIGHT_GUIDE.format(settings="|".join(Z.SETTINGS), exprs="|".join(e for e in Z.EXPRS if e != "talk"),
+                                         poses="|".join(x for x in Z.POSES if x not in ("talk", "wave")),
+                                         subjects="|".join(CU.SUBJECTS))
     if persona:
         prompt = prompt.replace("\n\nJSON shape:", persona + "\n\nJSON shape:", 1)
     script = _to_script(kind, llm.json(_system(cfg), prompt))

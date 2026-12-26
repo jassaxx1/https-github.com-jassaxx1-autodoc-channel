@@ -328,10 +328,10 @@ def test_pov_and_closeup_scenes_render(tmp_path):
     assert pov["setting"] == "bedroom_night" and pov["expression"] == "annoyed" and pov["clock"] == "03:00"
     cu = anim.validate({"type": "closeup", "subject": "blind spot"})
     assert cu["subject"] == "eye"
-    assert anim.validate({"type": "closeup", "subject": "toenail"}) is None
+    assert anim.validate({"type": "closeup", "subject": "spaceship"}) is None
     story = anim.validate({"type": "story", "setting": "bedroom_night", "characters": [{"who": "you", "action": "phone"}]})
     for i, sp in enumerate((pov, cu, story, anim.validate({"type": "talk"}))):
-        for style in ("cozy", "bright", ""):
+        for style in ("cozy", "bright", "daylight", ""):
             anim.still(dict(sp, _style=style, _host={"name": "Dr. Bean", "day": 2, "total": 30}), (216, 384), 1.5,
                        str(tmp_path / f"{i}{style}.png"), seed=i)
 
@@ -759,3 +759,38 @@ def test_instagram_stats_without_insights_permission(monkeypatch):
     text = instagram.stats({})
     assert "12 followers" in text and "Hi / there" in text and "no permission" in text
     assert sum(u.endswith("/insights") for u in calls) == 1
+
+
+def test_voice_only_narrator_is_never_drawn():
+    from autodoc import anim, pipeline, script as S
+    from autodoc.research import Research
+    from autodoc.util import load_config
+    cfg = load_config()
+    res = Research("Blister", "Blister", "u", "src")
+    res.day, res.total = 4, 30
+    host = pipeline.host_info(cfg, res)
+    assert host == {"name": "", "hidden": True, "day": 4, "total": 30}
+    for spec in ({"type": "talk", "sign": "11 days awake"}, {"type": "host", "text": "Hi"},
+                 {"type": "pov", "who": "doctor", "pose": "point"}):
+        out = anim.without_host(anim.validate(spec))
+        assert out["type"] == "pov" and out["who"] == "you"
+    seen = []
+
+    class FakeLLM:
+        offline = False
+
+        def json(self, system, user, max_tokens=3500):
+            seen.append(system + user)
+            return {"title": "T", "scenes": [{"narration": "A blister forms.", "visual": {"type": "closeup", "subject": "blister"}}]}
+    out = S.write(FakeLLM(), cfg, res, "short")
+    assert out.scenes[0].visual["subject"] == "blister"
+    assert "Bean" not in seen[0] and '"type":"talk"' not in seen[0] and "blister" in seen[0]
+
+
+def test_daylight_closeups_are_bright(tmp_path):
+    from autodoc import anim, closeups
+    from PIL import Image, ImageStat
+    for i, sub in enumerate(closeups.SUBJECTS):
+        f = tmp_path / f"{sub}.png"
+        anim.still(dict(anim.validate({"type": "closeup", "subject": sub, "sign": "x"}), _style="daylight"), (216, 384), 2.0, str(f), seed=i)
+        assert ImageStat.Stat(Image.open(f).convert("L")).mean[0] > 110, sub
