@@ -6,6 +6,7 @@ Needs one secret, IG_ACCESS_TOKEN, from the Meta app dashboard. Two kinds work:
 
 Flow: create a resumable REELS container -> send the mp4 bytes -> wait until FINISHED -> media_publish.
 `python -m autodoc.instagram --check` prints the connected account and how long the token lasts.
+`python -m autodoc.instagram --stats` prints followers and how the newest posts did.
 """
 from __future__ import annotations
 
@@ -177,8 +178,48 @@ def check(cfg: dict | None = None) -> int:
     return 0
 
 
+def stats(cfg: dict | None = None, limit: int = 30) -> str:
+    """Followers and the newest posts, best first. Views and saves need the token's insights permission."""
+    token = _token()
+    me = account(token, cfg)
+    base, auth = f"{_graph(token)}/{_version(cfg, token)}", {"access_token": token}
+    uid = me.get("user_id") or me.get("id")
+    who = _call("GET", f"{base}/{uid}", {"fields": "username,followers_count,media_count", **auth})
+    media = _call("GET", f"{base}/{uid}/media", {
+        "fields": "id,caption,permalink,timestamp,like_count,comments_count", "limit": str(limit), **auth}).get("data", [])
+    rows, error = [], ""
+    for m in media:
+        got = {}
+        if not error:   # one refusal means the permission is missing for every post
+            try:
+                got = {d["name"]: d["values"][0]["value"] for d in _call("GET", f"{base}/{m['id']}/insights", {
+                    "metric": "views,reach,saved,shares,ig_reels_avg_watch_time", **auth}).get("data", [])}
+            except RuntimeError as e:
+                error = str(e)
+        rows.append((m, got))
+    rows.sort(key=lambda r: (r[1].get("views", 0), r[0].get("like_count", 0)), reverse=True)
+    out = [f"# Instagram @{who.get('username')}: {who.get('followers_count', '?')} followers, {who.get('media_count', '?')} posts",
+           "", "| Date | Post | Views | Likes | Comments | Saves | Shares | Avg watched |", "|---|---|---|---|---|---|---|---|"]
+    for m, g in rows:
+        first = " ".join((m.get("caption") or "").split("\n")[0].replace("|", "/").split())[:60]
+        watched = f"{g['ig_reels_avg_watch_time'] / 1000:.0f} s" if g.get("ig_reels_avg_watch_time") else "?"
+        out.append(f"| {m.get('timestamp', '')[:10]} | [{first}]({m.get('permalink', '')}) | {g.get('views', '?')} | "
+                   f"{m.get('like_count', '?')} | {m.get('comments_count', '?')} | {g.get('saved', '?')} | {g.get('shares', '?')} | {watched} |")
+    if error:
+        out += ["", f"Views and saves could not be read: {error}"]
+    return "\n".join(out) + "\n"
+
+
 if __name__ == "__main__":
     if "--check" in sys.argv:
         from .util import load_config
         sys.exit(check(load_config()))
+    if "--stats" in sys.argv:
+        from .util import load_config
+        try:
+            print(stats(load_config()))
+        except (KeyError, RuntimeError) as e:
+            print(f"Instagram numbers could not be read: {e}")
+            sys.exit(1)
+        sys.exit(0)
     print(__doc__)
