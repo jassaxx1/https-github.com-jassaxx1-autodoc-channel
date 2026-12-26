@@ -888,6 +888,8 @@ def test_optimizer_scores_and_improves(tmp_path):
     assert O.best_title(weak, [strong, "short", 7]) == strong and O.best_title(strong, [weak]) == strong
     foods = "Which Foods Does Your Brain Love Most?"
     assert O.best_title(foods, ["What Happens To Your Brain When You Eat Olive Oil?"]) == foods
+    organ = "Which Food Helps Which Organ the Most?"
+    assert O.best_title(organ, ["What Food Helps Your Heart The Most?"]) == organ
     assert O.best_title("What One Night as Santa Would Do", ["What Happens to Your Brain After 31 Hours Awake?"]) == "What One Night as Santa Would Do"
     dark = tmp_path / "d.png"
     Image.new("RGB", (320, 180), (12, 12, 14)).save(dark)
