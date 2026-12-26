@@ -911,3 +911,17 @@ def test_optimizer_saves_only_the_approved_title():
     out = O.save_titles(YT(), "abcdefghijk=What Happens If You Never Sleep? ;; broken")
     assert sent == [{"id": "abcdefghijk", "snippet": {"title": "What Happens If You Never Sleep?", "description": "D", "tags": ["a"], "categoryId": "27"}}]
     assert "skipped" in out
+
+
+def test_broken_json_goes_to_the_next_model_without_waiting(monkeypatch):
+    from autodoc import llm as L
+    cfg = {"llm": {"providers": ["gemini"], "models": {"gemini": ["a", "b"]}, "busy_retry_waits": [999]}}
+    monkeypatch.setenv("GEMINI_API_KEY", "test")
+    monkeypatch.setattr(L.time, "sleep", lambda s: (_ for _ in ()).throw(AssertionError("waited")))
+    asked = []
+
+    def reply(self, provider, url, model, *a):
+        asked.append(model)
+        return '{"options": [="broken' if model == "a" else '{"ok": 1}'
+    monkeypatch.setattr(L.LLM, "_call_url", reply)
+    assert L.LLM(cfg).json("s", "u") == {"ok": 1} and asked == ["a", "b"]

@@ -2,8 +2,8 @@
 // drawn in any order and a scene always looks the same. Body meshes: BodyParts3D (CC BY 4.0), see autodoc/body3d.py.
 import * as THREE from 'three';
 import {RoomEnvironment} from '/three/examples/jsm/environments/RoomEnvironment.js';
-const Q=new URLSearchParams(location.search),W=+(Q.get('w')||1080),H=+(Q.get('h')||1920),U=Math.min(W,H)/1080,TALL=H>W;
-const cv=document.getElementById('c');cv.width=W;cv.height=H;const c2=cv.getContext('2d');
+const Q=new URLSearchParams(location.search),W=+(Q.get('w')||1080),H=+(Q.get('h')||1920),GS=+(Q.get('s')||1),U=Math.min(W,H)/1080,TALL=H>W;
+const cv=document.getElementById('c');cv.width=W;cv.height=H;const c2=cv.getContext('2d');c2.imageSmoothingQuality='high';
 const V3=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),lerp=(a,b,k)=>a+(b-a)*k;
 const ease=x=>{x=clamp(x);return x*x*(3-2*x)},seg=(t,a,b)=>ease((t-a)/(b-a)),out=x=>1-Math.pow(1-clamp(x),3);
 const rnd=i=>{const s=Math.sin(i*127.1+311.7)*43758.5453;return s-Math.floor(s)};
@@ -11,7 +11,7 @@ const pop=(t,a,d=.32)=>{const x=clamp((t-a)/d);return x<=0?0:1+2.2*Math.pow(x-1,
 
 // ── stage ──
 const gl=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
-gl.setSize(W,H,false);gl.setClearColor(0,0);gl.autoClear=false;gl.toneMapping=THREE.ACESFilmicToneMapping;gl.toneMappingExposure=1.0;
+gl.setSize(Math.round(W*GS),Math.round(H*GS),false);gl.setClearColor(0,0);gl.autoClear=false;gl.toneMapping=THREE.ACESFilmicToneMapping;gl.toneMappingExposure=1.0;
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(28,W/H,.005,60);
 scene.environment=new THREE.PMREMGenerator(gl).fromScene(new RoomEnvironment(),.03).texture;scene.environmentIntensity=.38;
 const key=new THREE.DirectionalLight(0xfff1e0,3.0);key.position.set(-2.4,3.2,3);const rimL=new THREE.DirectionalLight(0xbfe4ff,1.7);rimL.position.set(3,1.2,-2.2);
@@ -251,7 +251,7 @@ window.frame=(S,t,d,q=.93)=>{const pain=build(S,t,d);backdrop(S.bg??S.seed,t);
   gl.clear();for(const l of[1,2,3,4]){gl.clearDepth();cam.layers.set(l);gl.render(scene,cam)}
   // soft shadow of the subject on the backdrop, so it stands off the page
   sx.globalCompositeOperation='copy';sx.filter='blur(10px)';sx.drawImage(gl.domElement,0,0,W/4,H/4);sx.filter='none';sx.globalCompositeOperation='source-in';sx.fillStyle='#16305c';sx.fillRect(0,0,W/4,H/4);
-  if(S.subject!=='blood'){c2.globalAlpha=.30;c2.drawImage(small,14*U,34*U,W,H);c2.globalAlpha=1}c2.drawImage(gl.domElement,0,0);
+  if(S.subject!=='blood'){c2.globalAlpha=.30;c2.drawImage(small,14*U,34*U,W,H);c2.globalAlpha=1}c2.drawImage(gl.domElement,0,0,W,H);
   const g=c2.createLinearGradient(0,H*.70,0,H);g.addColorStop(0,'rgba(10,22,48,0)');g.addColorStop(1,'rgba(10,22,48,.42)');c2.fillStyle=g;c2.fillRect(0,H*.70,W,H*.3);
   if(!S.plain)overlay(S,t,pain);else if(pain)overlay({},t,pain);return cv.toDataURL('image/jpeg',q)};
 await document.fonts.load(`900 90px "Inter Display"`).catch(()=>{});window.ready=true;

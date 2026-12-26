@@ -20,6 +20,8 @@ jobs:
       - name: Unit tests
         run: pytest -q
       - name: Offline end-to-end render (a Short, no network services)
+        env:
+          BODY3D_SCALE: "0.4"   # a smaller 3D picture is enough to prove it works, and keeps the check quick
         run: python -m autodoc --offline --format short --tts piper --out out
       - name: The Short must really be 3D, not the cartoon backup
         run: grep -h '"look"' out/*/short_meta.json | grep '"3d"'

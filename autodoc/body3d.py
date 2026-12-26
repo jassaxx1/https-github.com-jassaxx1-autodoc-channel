@@ -80,6 +80,10 @@ ALIASES = {"kidney": "kidneys", "lung": "lungs", "gut": "intestines", "intestine
            "mosquito bite": "bite", "acne": "pimple", "neck": "spine", "tonsil": "tonsils", "artery": "vessels"}
 
 
+# There is no graphics card on the free machines: 3/4 size takes about half the time and looks the same on a phone.
+VIDEO_SCALE = float(os.environ.get("BODY3D_SCALE", "0.75"))
+
+
 class Unavailable(RuntimeError):
     """3D can't be drawn on this machine right now; use the cartoon look."""
 
@@ -263,19 +267,20 @@ def _browser():
     raise RuntimeError("no browser for 3D: " + "; ".join(errors))
 
 
-def _open(size: tuple[int, int]):
-    if _page.get("size") != size:
+def _open(size: tuple[int, int], scale: float = 1.0):
+    """scale: size of the 3D picture inside the frame; the words on top are always drawn at full size."""
+    if _page.get("size") != (size, scale):
         if "browser" not in _page:
             _page["browser"], _page["port"] = _browser(), _serve(assets())
         page = _page["browser"].new_page(viewport={"width": size[0], "height": size[1]})
         problems: list[str] = []
         page.on("pageerror", lambda e: problems.append(str(e)))
-        page.goto(f"http://127.0.0.1:{_page['port']}/page.html?w={size[0]}&h={size[1]}")
+        page.goto(f"http://127.0.0.1:{_page['port']}/page.html?w={size[0]}&h={size[1]}&s={scale}")
         try:
             page.wait_for_function("window.ready", timeout=120_000)
         except Exception as e:
             raise RuntimeError(f"the 3D page did not start: {problems or e}") from e
-        _page.update(page=page, size=size)
+        _page.update(page=page, size=(size, scale))
     return _page["page"]
 
 
@@ -314,7 +319,7 @@ def thumbnail(sp: dict, path: str) -> None:
 
 def _render(job) -> str:
     sp, out, seconds, size, fps, seed = job
-    page, scene = _open(tuple(size)), _scene(sp, seed)
+    page, scene = _open(tuple(size), VIDEO_SCALE), _scene(sp, seed)
     proc = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "image2pipe", "-c:v", "mjpeg", "-framerate", str(fps), "-i", "-",
                              "-vf", "scale=in_range=pc:out_range=tv,format=yuv420p", "-c:v", "libx264", "-preset", "veryfast",
                              "-crf", "17", "-threads", "2", str(out)], stdin=subprocess.PIPE, stderr=subprocess.PIPE)
