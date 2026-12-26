@@ -883,9 +883,10 @@ def test_optimizer_scores_and_improves(tmp_path):
     from PIL import Image
     from autodoc.crew import optimizer as O
     from autodoc.research import Research
-    weak, strong = "The Science of Nails: An Overview", "What Happens If You Never Cut Your Toenails?"
+    weak, strong = "The Science of Toenails: An Overview", "What Happens If You Never Cut Your Toenails?"
     assert O.title_score(strong)[0] >= 90 > O.title_score(weak)[0] + 30
     assert O.best_title(weak, [strong, "short", 7]) == strong and O.best_title(strong, [weak]) == strong
+    assert O.best_title("What One Night as Santa Would Do", ["What Happens to Your Brain After 31 Hours Awake?"]) == "What One Night as Santa Would Do"
     dark = tmp_path / "d.png"
     Image.new("RGB", (320, 180), (12, 12, 14)).save(dark)
     s, tips = O.thumbnail_score(dark, "TOO MANY WORDS ON THIS PICTURE")

@@ -25,6 +25,15 @@ def core(title: str) -> str:
     return " ".join(re.sub(r"#\w+|\(Day[^)]*\)", " ", title).split())
 
 
+COMMON = set("what your when does happens happen really that with from this have body shorts will would could should after before "
+             "into over they them than then every much many makes make goes doing right wrong inside".split())
+
+
+def subject(text: str) -> set[str]:
+    """The stems of the words that say what a video is about."""
+    return {w[:5] for w in re.findall(r"[a-z]{3,}", core(text).lower()) if len(w) > 3 and w not in COMMON}
+
+
 def _score(checks: list[tuple[int, bool, str]]) -> tuple[int, list[str]]:
     """checks: (points, passed, what to do about it)"""
     total = sum(p for p, _, _ in checks)
@@ -66,12 +75,10 @@ def thumbnail_score(path, text: str = "") -> tuple[int, list[str]]:
 
 def details_score(title: str, description: str, tags: list[str]) -> tuple[int, list[str]]:
     first = description.strip().split("\n")[0]
-    stop = {"what", "your", "when", "does", "happens", "really", "that", "with", "from", "this", "have", "body", "shorts"}
-    keys = {w for w in re.findall(r"[a-z]{4,}", core(title).lower()) if w not in stop}
-    in_first = {w[:5] for w in re.findall(r"[a-z]{4,}", first[:160].lower())}
+    keys, in_first = subject(title), subject(first[:160])
     hashtags = re.findall(r"#\w+", description)
     return _score([
-        (30, not keys or bool({k[:5] for k in keys} & in_first), "say what the video is about in the first line"),
+        (30, not keys or bool(keys & in_first), "say what the video is about in the first line"),
         (15, 40 <= len(first) <= 320, "first line: one or two full sentences"),
         (25, 8 <= len(tags) <= 15, "use 8 to 15 tags"),
         (10, sum(len(t) + 1 for t in tags) <= 480, "tags are over YouTube's 500 characters"),
@@ -96,7 +103,7 @@ def _ask(llm, title: str, topic: str, text: str, description: str) -> dict:
         "You optimize the packaging of health-science Shorts so the right people click. Truthful, never clickbait. JSON only.",
         "Write:\n"
         "- titles: 6 different titles, 25-55 characters each, no hashtags or emojis. Speak to the viewer (you, your). Name the exact "
-        "body part or thing. Most should be a question or 'What happens if/when...'. Real stakes, a number or a surprise, but "
+        "body part or thing and keep the current title's subject. Natural spoken English, Title Case. Most should be a question or 'What happens if/when...'. Real stakes, a number or a surprise, but "
         "ONLY what the TEXT really delivers.\n"
         "- first_line: the first description line, 80-200 characters, with the words people would search for\n"
         "- tags: 12 search phrases of 1-4 words that people type for this topic, most specific first\n"
@@ -107,7 +114,8 @@ def _ask(llm, title: str, topic: str, text: str, description: str) -> dict:
 def best_title(current: str, options) -> str:
     """The best-scoring option, only when it clearly beats the current one."""
     good = [core(str(o)).strip('"') for o in options or [] if isinstance(o, str)]
-    good = [o for o in good if 15 <= len(o) <= 70]
+    about = subject(current)   # a better title still names the same thing
+    good = [o[0].upper() + o[1:] for o in good if 15 <= len(o) <= 70 and (not about or len(about & subject(o)) * 2 >= min(2, len(about)))]
     top = max(good, key=lambda o: title_score(o)[0], default="")
     return top if top and title_score(top)[0] >= title_score(core(current))[0] + 5 else core(current)
 
