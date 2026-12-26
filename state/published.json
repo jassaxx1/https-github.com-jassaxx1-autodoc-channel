@@ -82,7 +82,12 @@
       "title": "What Happens If You Don't Sleep for 11 Days? (Day 1/30) #Shorts",
       "youtube_id": null,
       "output": "out/2026-12-21-what-happens-if-you-don-t-sleep-for-11-days",
-      "day": 1
+      "day": 1,
+      "views": 148,
+      "likes": 5,
+      "comments": 0,
+      "privacy": "public",
+      "stats_at": "2026-12-23"
     },
     {
       "date": "2026-12-21",
@@ -228,7 +233,12 @@
       "kind": "long",
       "title": "Lost in a Snowstorm: What 24 Hours of Cold Does to You",
       "youtube_id": "j11iVqwxoJs",
-      "output": "out/2026-12-22-lost-in-a-snowstorm-what-24-hours-of-cold-does-to-your-body"
+      "output": "out/2026-12-22-lost-in-a-snowstorm-what-24-hours-of-cold-does-to-your-body",
+      "views": 7,
+      "likes": 2,
+      "comments": 0,
+      "privacy": "public",
+      "stats_at": "2026-12-25"
     },
     {
       "date": "2026-12-22",
@@ -331,7 +341,12 @@
       "kind": "short",
       "title": "Why Ginger Settles Your Stomach #Shorts",
       "youtube_id": "KThth_6BJ4o",
-      "output": "out/2026-12-23-why-ginger-settles-an-upset-stomach-in-minutes"
+      "output": "out/2026-12-23-why-ginger-settles-an-upset-stomach-in-minutes",
+      "views": 1005,
+      "likes": 10,
+      "comments": 0,
+      "privacy": "public",
+      "stats_at": "2026-12-25"
     },
     {
       "date": "2026-12-23",
@@ -354,7 +369,12 @@
       "kind": "short",
       "title": "Why You Should Wear Socks to Bed #Shorts",
       "output": "ready/socks-to-bed",
-      "youtube_id": "voxeri2gW7c"
+      "youtube_id": "voxeri2gW7c",
+      "views": 1045,
+      "likes": 10,
+      "comments": 2,
+      "privacy": "public",
+      "stats_at": "2026-12-25"
     },
     {
       "date": "2026-12-23",
@@ -392,7 +412,12 @@
       "title": "What Happens to Your Body When You Stop Eating? (Day 2/30) #Shorts",
       "youtube_id": "yz2IkK-BSUQ",
       "output": "out/2026-12-23-what-happens-to-your-body-when-you-stop-eating",
-      "day": 2
+      "day": 2,
+      "views": 1072,
+      "likes": 24,
+      "comments": 0,
+      "privacy": "public",
+      "stats_at": "2026-12-25"
     },
     {
       "date": "2026-12-23",
@@ -488,7 +513,12 @@
       "title": "What Happens To Your Body Falling Through Ice",
       "youtube_id": "esTNf6mIONk",
       "output": "out/2026-12-24-falling-through-ice-the-first-10-minutes",
-      "quality": "pass"
+      "quality": "pass",
+      "views": 0,
+      "likes": 0,
+      "comments": 0,
+      "privacy": "public",
+      "stats_at": "2026-12-25"
     },
     {
       "date": "2026-12-27",
@@ -516,7 +546,9 @@
       "topic": "Why Heart Attacks Peak at 10 PM on Christmas Eve | Heart attack; Christmas Eve",
       "kind": "short",
       "title": "Why Heart Attacks Peak at 10 PM on Christmas Eve #Shorts",
-      "output": "ready/christmas-eve-heart"
+      "output": "ready/christmas-eve-heart",
+      "youtube_id": "igI4OUgewX0",
+      "instagram_url": "https://www.instagram.com/reel/DhWH_NkKPVX/"
     },
     {
       "date": "2026-12-24",
@@ -529,7 +561,8 @@
       "likes": 34,
       "comments": 0,
       "privacy": "public",
-      "stats_at": "2026-12-26"
+      "stats_at": "2026-12-26",
+      "instagram_url": "https://www.instagram.com/reel/DhVlHdvhZvt/"
     },
     {
       "date": "2026-12-24",
@@ -549,21 +582,26 @@
       "topic": "Why There's Always Room for Dessert | Dessert; Christmas dinner; Sensory-specific satiety",
       "kind": "short",
       "title": "Why There's Always Room for Dessert #Shorts",
-      "output": "ready/dessert-stomach"
+      "output": "ready/dessert-stomach",
+      "youtube_id": "a-HwSxIqF2A",
+      "instagram_url": "https://www.instagram.com/reel/DhYKo9bx6Rg/"
     },
     {
       "date": "2026-12-25",
       "topic": "Why Christmas Smells Take You Back | Christmas tree; Smell; Memory",
       "kind": "short",
       "title": "Why Christmas Smells Take You Back #Shorts",
-      "output": "ready/christmas-smell"
+      "output": "ready/christmas-smell",
+      "youtube_id": "xariaNSttR4",
+      "instagram_url": "https://www.instagram.com/reel/DhYselrgCF7/"
     },
     {
       "date": "2026-12-25",
       "topic": "Where Your Christmas Dinner Goes: 48 Hours Inside Your Body | Christmas dinner; Digestion",
       "kind": "long",
       "title": "Where Your Christmas Dinner Goes: 48 Hours Inside Your Body",
-      "output": "ready/christmas-dinner-journey"
+      "output": "ready/christmas-dinner-journey",
+      "youtube_id": "5apcV5Xlyfs"
     },
     {
       "date": "2026-12-26",
@@ -681,7 +719,12 @@
       "youtube_id": "yxhk8JoH8IY",
       "output": "out/2026-12-24-what-happens-if-you-hold-your-pee-too-long",
       "day": 3,
-      "quality": "pass"
+      "quality": "pass",
+      "views": 363,
+      "likes": 5,
+      "comments": 0,
+      "privacy": "public",
+      "stats_at": "2026-12-25"
     },
     {
       "date": "2026-12-24",
@@ -756,6 +799,34 @@
       "origin": "trend",
       "instagram_url": "https://www.instagram.com/reel/DhZD-azz2xU/",
       "quality": "pass"
+    },
+    {
+      "date": "2026-12-24",
+      "topic": "What the Winter Vomiting Bug Does to Your Body | Norovirus; Vomiting; Dehydration",
+      "kind": "short",
+      "title": "What the Winter Vomiting Bug Does Inside You #Shorts",
+      "output": "ready/norovirus"
+    },
+    {
+      "date": "2026-12-24",
+      "topic": "What the Flu Does to Your Body, Day by Day | Influenza; Fever; Myalgia",
+      "kind": "short",
+      "title": "The Flu, Day by Day, Inside Your Body #Shorts",
+      "output": "ready/flu-day-by-day"
+    },
+    {
+      "date": "2026-12-24",
+      "topic": "What Happens When You Swallow a Hair | Keratin; Rapunzel syndrome; Hairball",
+      "kind": "short",
+      "title": "What Happens If You Swallow a Hair? #Shorts",
+      "output": "ready/swallowed-hair"
+    },
+    {
+      "date": "2026-12-24",
+      "topic": "Why Do You Have Eyebrows? | Eyebrow; Facial expression",
+      "kind": "short",
+      "title": "Why Do You Even Have Eyebrows? #Shorts",
+      "output": "ready/eyebrows"
     }
   ],
   "lessons": {

@@ -30,6 +30,7 @@ jobs:
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}     # temporary public address when Instagram refuses an upload
           FOLDER: ${{ inputs.folder }}
         run: |
           case "$FOLDER" in *..*|*/*|"") echo "bad folder name"; exit 1;; esac
