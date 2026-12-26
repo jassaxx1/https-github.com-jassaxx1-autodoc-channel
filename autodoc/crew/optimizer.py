@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import re
 
-from .. import script as scripting
 from . import Report
 
 TEAM = "Optimizer"
@@ -113,8 +112,9 @@ def best_title(current: str, options) -> str:
     return top if top and title_score(top)[0] >= title_score(core(current))[0] + 5 else core(current)
 
 
-def words(llm, s: scripting.Script, res) -> str:
+def words(llm, s, res) -> str:
     """Title, first line and tags of a new video. Runs before the safety editor, who then checks the result."""
+    from .. import script as scripting   # needs the drawing library, which the report on published videos does without
     before, d0 = title_score(s.title)[0], details_score(s.title, s.description, s.tags)[0]
     text = "\n".join(sc.narration for sc in s.scenes)
     data = _ask(llm, s.title, res.title, text, s.description)
