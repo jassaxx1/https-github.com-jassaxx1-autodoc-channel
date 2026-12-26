@@ -794,3 +794,19 @@ def test_daylight_closeups_are_bright(tmp_path):
         f = tmp_path / f"{sub}.png"
         anim.still(dict(anim.validate({"type": "closeup", "subject": sub, "sign": "x"}), _style="daylight"), (216, 384), 2.0, str(f), seed=i)
         assert ImageStat.Stat(Image.open(f).convert("L")).mean[0] > 110, sub
+
+
+def test_draft_tool_prints_the_planned_pictures(monkeypatch):
+    from autodoc import anim, channel, research, script as S
+    from autodoc.crew import inspectors, writers
+    res = research.Research("Blister", "Blister", "u", "src")
+    sc = S.Script("short", "T", "d", [], "", [S.Scene("A blister forms.", "", visual=anim.validate({"type": "closeup", "subject": "blister"}))])
+    monkeypatch.setattr(channel, "_llm", lambda cfg: None)
+    monkeypatch.setattr(channel.topics, "pick", lambda *a, **k: res)
+    monkeypatch.setattr(S, "write", lambda *a, **k: sc)
+    monkeypatch.setattr(S, "fact_check", lambda llm, s, r: s)
+    monkeypatch.setattr(writers, "before_factcheck", lambda *a: None)
+    monkeypatch.setattr(writers, "after_factcheck", lambda *a: None)
+    monkeypatch.setattr(inspectors, "content", lambda *a: ([], [], []))
+    from autodoc.util import load_config
+    assert 'SCENE {"type": "closeup", "subject": "blister"' in channel.draft(load_config())
