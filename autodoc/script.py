@@ -226,13 +226,15 @@ Use about 60% "closeup" and 40% "pov"; never the same closeup subject twice in a
 - Scene 1 is a closeup of the thing itself, already happening."""
 
 MODEL_GUIDE = """
-LOOK: clean, bright, professional 3D medical animation: real 3D models of the body, one camera shot per scene.
-The narrator is only a VOICE: no cartoon people, no presenter, no rooms. EVERY scene's "visual" is this one type:
+LOOK: bold, funny 3D cartoon: solid, colourful organs that are little characters with big eyes and a mouth, on bright
+sunburst colours, one camera shot per scene. Never an x-ray or see-through look. Organs react to what happens to them
+(pain = a hurt face, fight = angry, glow = wide eyes), so give the main organ of the story the most scenes.
+The narrator is only a VOICE: no people, no presenter, no rooms. EVERY scene's "visual" is this one type:
 - {{"type":"3d","subject":"{subjects}","action":"{actions}","item":"optional: {items}","sign":"2-5 words shown on a card at the top","rate":"slow|normal|fast"}}
 Choose what the sentence is ABOUT, so the picture always shows the thing being said:
 - Subjects: skin, blister, bruise, scab, splinter, pimple, goosebumps, wrinkle, bite, sunburn = a block cut through the skin;
   blood = flying through a vessel; nerve = a nerve cell firing; fibres = muscle fibres close up; tonsils = the back of an open mouth;
-  toenail = the big toe; vessels = heart and blood vessels; body = the whole see-through person (use it at most twice).
+  toenail = the big toe; vessels = heart and blood vessels; body = the whole crew of organs together (use it at most twice).
 - Actions: pain = throbbing red; swell / shrink = grows or squeezes; flow = particles move through it (food, drops, air, smoke, take
   the colour of the item); fill = stomach or bladder fills up; glow = switched on; shake = spasm; heal = repair; fight = white cells
   against germs (blood); bleed = blood under a toenail; change = a bruise changing colour; still = just look at it.

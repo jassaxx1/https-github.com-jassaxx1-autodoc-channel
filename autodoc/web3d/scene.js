@@ -17,7 +17,8 @@ scene.environment=new THREE.PMREMGenerator(gl).fromScene(new RoomEnvironment(),.
 const key=new THREE.DirectionalLight(0xfff1e0,3.0);key.position.set(-2.4,3.2,3);const rimL=new THREE.DirectionalLight(0xbfe4ff,1.7);rimL.position.set(3,1.2,-2.2);
 const fillL=new THREE.DirectionalLight(0xffffff,.5);fillL.position.set(2,-.5,3);scene.add(key,rimL,fillL);
 for(const l of[key,rimL,fillL])l.layers.enableAll();
-// layers: 1 = bones (behind), 2 = organs, 3 = see-through skin, 4 = things in front. Depth is cleared between them.
+// Nothing is see-through skin over bones (that x-ray look is out): organs are solid toy-like characters with faces.
+// layers: 1 = solid skin and bones (behind), 2 = organs, 3 = glassy organ being filled, 4 = things in front, faces. Depth is cleared between them.
 const std=(col,o={})=>new THREE.MeshPhysicalMaterial({color:col,roughness:o.r??.42,metalness:0,clearcoat:o.cc??.45,clearcoatRoughness:.35,side:o.side??THREE.FrontSide,
   transparent:o.op!=null,opacity:o.op??1,vertexColors:!!o.vc,emissive:o.em??0,emissiveIntensity:o.ei??1,flatShading:!!o.flat,depthWrite:o.dw??true});
 const glass=(col,o={})=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:o.side??THREE.FrontSide,uniforms:{col:{value:new THREE.Color(col)},rim:{value:new THREE.Color(o.rim??0xffffff)},base:{value:o.base??.10},op:{value:o.op??.85},pw:{value:o.pw??2.1}},
@@ -34,16 +35,16 @@ for(const[k,m]of Object.entries(meta)){const g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(blob,m.pos,m.v*3),3));g.setAttribute('normal',new THREE.BufferAttribute(new Int16Array(blob,m.nor,m.v*4),4,true));
   g.setIndex(new THREE.BufferAttribute(new Uint32Array(blob,m.idx,m.i),1));g.computeBoundingBox();geo[k]=g}
 const LOOK={bone:[0xf3e6cd,1],jaw:[0xf3e6cd,1],eyes:[0xfdfdfd,1],brain:[0xf09aa6,2],stem:[0xe9b7a4,2],stomach:[0xee8279,2],esophagus:[0xe58a78,2],liver:[0xa33b32,2],gall:[0x5fae48,2],
-  pancreas:[0xf2b45c,2],kidney:[0xb0413e,2],adrenal:[0xf2c14e,2],bladder:[0xf0b46a,2],ureter:[0xf0c27a,2],duod:[0xf0a08c,2],sbowel:[0xf2a597,2],colon:[0xd9805f,2],ventricle:[0xc62f36,2],atria:[0xd5525a,2],
+  pancreas:[0xf2b45c,2],kidney:[0xb0413e,2],adrenal:[0xf2c14e,2],bladder:[0xffc23d,2],ureter:[0xf0c27a,2],duod:[0xf0a08c,2],sbowel:[0xf2a597,2],colon:[0xd9805f,2],ventricle:[0xc62f36,2],atria:[0xd5525a,2],
   coronary:[0xf5b13d,2],artery:[0xdc2b35,2],vein:[0x3f63d6,2],handv:[0xdc2b35,2],airway:[0x9ad4e6,2],larynx:[0xbfe3ea,2],epiglottis:[0xf6c945,2],tongue:[0xe7657a,2],lip:[0xd9606f,2],muscle:[0xc2463f,2],calf:[0xc2463f,2],tendon:[0xf4ead8,2]};
 const G={},M={},C={};
 for(const k in geo){const l=LOOK[k];if(!l&&k!=='skin')continue;const big=['skin','bone','muscle','artery','vein','handv'].includes(k),c=big?V3():geo[k].boundingBox.getCenter(V3());C[k]=c;
-  const m=new THREE.Mesh(geo[k],k==='skin'?glass(0x4aa3e8,{rim:0x1f6fd0,base:.035,op:.62,pw:2.3}):std(l[0],{side:['esophagus','ventricle'].includes(k)?THREE.DoubleSide:THREE.FrontSide}));m.position.copy(c).negate();
-  const g=new THREE.Group();g.add(m);g.position.copy(c);layer(g,k==='skin'?3:l[1]);scene.add(g);G[k]=g;M[k]=m}
+  const m=new THREE.Mesh(geo[k],k==='skin'?std(0xffb98f,{r:.55,cc:.2}):std(l[0],{r:.3,cc:.9,side:['esophagus','ventricle'].includes(k)?THREE.DoubleSide:THREE.FrontSide}));m.position.copy(c).negate();
+  const g=new THREE.Group();g.add(m);g.position.copy(c);layer(g,k==='skin'?1:l[1]);scene.add(g);G[k]=g;M[k]=m}
 // Lungs are not in the model as one piece: two soft shells around the real airways.
 {const g=new THREE.Group();for(const s of[-1,1]){const b=new THREE.SphereGeometry(1,64,48),p=b.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);const top=clamp((y+1)/2);
    x*=lerp(1,.62,top*top);z*=lerp(1.05,.66,top*top);if(x*s<0)x*=.45;if(y<-.4)y=lerp(y,-.4-.2*(1-x*x),.6);if(s>0&&x<0&&y<.1&&y>-.7)x+=.22*Math.exp(-Math.pow((y+.3)/.25,2));p.setXYZ(i,x*.062+s*.066,y*.135+1.325,z*.075-.008)}b.computeVertexNormals();
-   g.add(new THREE.Mesh(b,glass(0xf07f8c,{rim:0xc93a55,base:.34,op:.6,pw:1.5})))}layer(g,2);g.traverse(m=>m.renderOrder=3);scene.add(g);G.lungs=g;C.lungs=V3(0,1.32,0)}
+   g.add(new THREE.Mesh(b,std(0xff8fa6,{r:.3,cc:.9})))}layer(g,2);scene.add(g);G.lungs=g;C.lungs=V3(0,1.32,0)}
 const curve=p=>new THREE.CatmullRomCurve3(p.map(q=>V3(...q)));
 const EAT=curve([[0,1.537,.135],[0,1.538,.095],[0,1.549,.062],[0,1.549,.035],[0,1.538,.012],[0,1.516,-.002],[0,1.490,-.007],[0,1.462,-.006],[0,1.424,-.0095],[0,1.40,-.0145],[0,1.363,-.0215],[0,1.34,-.0235],[0,1.311,-.0215],[.0015,1.283,-.017],[.004,1.248,-.007],[.011,1.217,.006],[.022,1.198,.022]]);
 const GUT=curve([[.05,1.19,.03],[.055,1.15,.05],[.02,1.135,.055],[-.02,1.145,.045],[-.055,1.135,.03],[-.058,1.09,.025],[-.02,1.068,.025],[.025,1.08,.03],[.085,1.088,.045],[.07,1.06,.05],[.02,1.055,.06],[-.06,1.075,.05],[-.065,1.03,.055],[0,1.035,.065],[.085,1.03,.045],[.08,1.0,.05],[.02,1.005,.065],[-.05,1.0,.05],[-.05,.975,.055],[.01,.985,.065],[.085,.975,.045],[.06,.945,.05],[0,.955,.06],[-.05,.95,.05]]);
@@ -172,20 +173,35 @@ const liquid=k=>{const m=mesh(geo[k],new THREE.ShaderMaterial({side:THREE.Double
 const LQ={stomach:liquid('stomach'),bladder:liquid('bladder')},veil={};for(const k of['stomach','bladder']){const m=mesh(geo[k],glass(LOOK[k][0],{rim:0xb8433a,base:.26,op:.7,pw:1.6}));m.position.copy(C[k]).negate();const g=new THREE.Group();g.add(m);g.position.copy(C[k]);add(g,3);veil[k]=g}
 
 // ── views: what is shown, where the camera looks, how close ──
-const TR='skin bone jaw eyes';
-const VIEW={body:[TR+' brain ventricle atria lungs airway liver stomach sbowel colon kidney bladder',[0,.98,0],3.9],
- head:['skin bone jaw eyes brain',[0,1.60,0],.95],brain:['skin brain stem eyes',[0,1.62,0],.66],eye:['skin eyes brain',[.031,1.596,.055],.24],mouth:['skin jaw tongue lip bone',[0,1.535,.05],.44],tonsils:['skin jaw tongue epiglottis larynx',[0,1.530,.03],.40],
- throat:['skin bone jaw tongue esophagus airway larynx epiglottis',[0,1.49,.01],.66],nose:['skin bone jaw eyes brain airway larynx',[0,1.57,.05],.62],
- heart:['skin bone ventricle atria coronary artery vein',[.025,1.30,.02],.62],lungs:['skin bone airway lungs larynx',[0,1.33,0],.86],stomach:['skin bone esophagus stomach duod liver',[.02,1.20,.03],.72],
- liver:['skin bone liver gall stomach pancreas',[-.02,1.18,.02],.66],kidneys:['skin bone kidney adrenal ureter bladder',[0,1.05,0],.80],bladder:['skin bone kidney ureter bladder',[0,.925,0],.50],
- pancreas:['skin bone pancreas duod kidney',[.01,1.13,.02],.52],intestines:['skin bone stomach duod sbowel colon',[0,1.03,.04],.80],muscles:['skin bone jaw eyes muscle calf tendon',[0,1.15,0],2.4],calf:['skin bone calf tendon',[.07,.33,-.03],.95],
- foot:['skin bone',[.10,.06,.03],.62],hand:['skin bone handv',[.27,.82,.02],.62],bones:['skin bone jaw eyes',[0,1.25,0],1.7],spine:['skin bone',[0,1.30,-.03],1.15],vessels:[TR+' ventricle atria artery vein',[0,1.36,0],1.0],arm:['skin bone muscle handv',[.21,1.18,0],.95]};
+const VIEW={body:['brain stem ventricle atria lungs airway larynx esophagus liver stomach sbowel colon kidney',[0,1.41,0],1.95],
+ head:['skin brain',[0,1.60,0],.80],brain:['brain stem',[0,1.63,0],.50],eye:['eyes',[.031,1.596,.055],.24],mouth:['tongue',[0,1.535,.05],.44],tonsils:['tongue',[0,1.530,.03],.40],
+ throat:['skin tongue esophagus airway larynx epiglottis',[0,1.52,.01],.60],nose:['skin',[0,1.57,.05],.70],
+ heart:['ventricle atria coronary artery vein',[.012,1.30,.02],.44],lungs:['airway lungs larynx',[0,1.34,0],.78],stomach:['esophagus stomach duod',[.03,1.20,.03],.52],
+ liver:['liver gall',[-.03,1.19,.02],.62],kidneys:['kidney adrenal ureter bladder',[0,1.05,0],.72],bladder:['ureter bladder',[0,.925,0],.36],
+ pancreas:['pancreas duod',[.01,1.13,.02],.40],intestines:['stomach duod sbowel colon',[0,1.05,.04],.80],muscles:['skin muscle calf tendon',[0,1.30,0],1.75],calf:['skin calf tendon',[.07,.33,-.03],.95],
+ foot:['skin',[.10,.06,.03],.62],hand:['skin',[.27,.82,.02],.62],bones:['bone jaw',[0,1.42,0],1.45],spine:['bone',[0,1.30,-.03],1.15],vessels:['ventricle atria artery vein',[0,1.36,0],.9],arm:['skin muscle',[.21,1.18,0],.95]};
 const BACK=['spine','calf'],SKIN=['skin','blister','bruise','scab','splinter','pimple','goosebumps','wrinkle','bite','sunburn'],OWN={toenail:toe,ear,eye:ball,tonsils:maw,mouth:maw,blood:vessel,nerve:neuron,fibres:fibre,...Object.fromEntries(SKIN.map(k=>[k,block]))};
 const FOCUS={brain:'brain stem',eye:'eyes',mouth:'lip tongue',tonsils:'tongue',throat:'esophagus',heart:'ventricle atria',lungs:'lungs airway',stomach:'stomach',liver:'liver',kidneys:'kidney',bladder:'bladder',pancreas:'pancreas',intestines:'sbowel colon',calf:'calf',muscles:'muscle',head:'brain',hand:'handv',bones:'bone',spine:'bone',vessels:'artery',nose:'airway',arm:'muscle',foot:'bone',body:''};
+// ── faces: every organ is a character. A face always turns to the camera and its mood follows the action. ──
+const half=(k,sx)=>{const a=geo[k].attributes.position,b=new THREE.Box3(),v=V3();for(let i=0;i<a.count;i+=3){v.fromBufferAttribute(a,i);if(v.x*sx>0)b.expandByPoint(v)}return b.getCenter(V3())};
+const FACES={body:[[C.brain,.045],[C.ventricle,.024],[C.stomach.clone().add(V3(.02,0,0)),.024],[C.liver.clone().add(V3(-.045,.01,0)),.024],[V3(0,1.03,.05),.042]],bones:[[V3(0,1.585,.03),.052]],head:[[C.brain,.062]],brain:[[C.brain,.062]],heart:[[C.ventricle,.036]],lungs:[[V3(-.072,1.31,0),.036],[V3(.072,1.31,0),.036]],stomach:[[C.stomach,.044]],liver:[[C.liver.clone().add(V3(-.030,.022,0)),.046]],
+ kidneys:[[half('kidney',-1),.026],[half('kidney',1),.026]],bladder:[[C.bladder,.022]],pancreas:[[C.pancreas,.022]],intestines:[[V3(0,1.03,.05),.062]],vessels:[[C.ventricle,.034]],nerve:[[V3(0,0,0),.27]]};
+const face=()=>{const g=new THREE.Group(),w=std(0xffffff,{r:.12,cc:1}),k=std(0x1b1420,{r:.15,cc:1}),e=[];for(const s of[-1,1]){const q=new THREE.Group(),b=mesh(new THREE.SphereGeometry(.36,32,24),w),p=mesh(new THREE.SphereGeometry(.20,24,16),k),h=mesh(new THREE.SphereGeometry(.065,12,8),new THREE.MeshBasicMaterial({color:0xffffff}));
+   b.scale.set(1,1.15,.45);p.scale.set(1,1.1,.35);p.position.z=.14;h.position.set(-.07,.09,.21);const pu=new THREE.Group();pu.add(p,h);q.add(b,pu);q.position.set(s*.42,.18,0);q.pu=pu;const br=mesh(new THREE.CapsuleGeometry(.05,.36,6,12),k);br.rotation.z=Math.PI/2;br.position.set(s*.44,.74,.1);g.add(q,br);e.push([q,br,s])}
+  const mo=mesh(new THREE.SphereGeometry(.24,32,20),std(0x5a1020,{r:.5})),to=mesh(new THREE.SphereGeometry(.14,24,16),std(0xff6f86,{r:.3}));to.scale.z=.3;mo.add(to);to.position.set(0,-.12,.2);const arc=u=>mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(V3(-.24,u*.09,0),V3(0,-u*.15,0),V3(.24,u*.09,0)),20,.045,10),k),sm=arc(1),sd=arc(-1);
+  for(const m of[mo,sm,sd]){m.position.set(0,-.42,.1);g.add(m)}g.e=e;g.mo=mo;g.sm=sm;g.sd=sd;return add(g)};
+const faces=Array.from({length:5},face);
+function drawFaces(S,t,d){const L=FACES[S.subject]??[],act=S.action||'still',hurt=['pain','shake','shrink'].includes(act),cross=act==='fight',u=clamp(t/d);L.forEach(([c,s],i)=>{const g=faces[i],own=OWN[S.subject],dir=cam.position.clone().sub(c).normalize();g.visible=true;
+   const k=act==='swell'?lerp(.95,1.2,ease(clamp(t/(d*.75)))):1;g.position.copy(c).addScaledVector(dir,own?.55:s*1.1);g.quaternion.copy(cam.quaternion);g.rotateZ((hurt?.05*Math.sin(t*22):.05*Math.sin(t*2.1+i)));g.scale.setScalar(s*k);
+   const q=(t+i*.7+S.seed*.37)%2.7,bl=q<.14?Math.abs(q/.07-1):1,lx=.10*Math.sin(t*.9+S.seed+i),ly=S.item?-.05:.04*Math.sin(t*1.3);
+   for(const[e,b,sd]of g.e){e.scale.set(1,hurt?bl*.85:cross?bl*.75:bl,1);e.pu.position.set(lx,ly,0);const ps=hurt?.72:act==='glow'?1.25:1;e.pu.scale.set(ps,ps,1);b.rotation.z=Math.PI/2+sd*(hurt?-.38:cross?.42:.12);b.position.y=(hurt?.78:cross?.56:.76)+.03*Math.sin(t*3)}
+   // the mouth chatters while the narrator speaks, with short rests
+   const talk=Math.max(0,Math.sin(t*13+i)*.6+Math.sin(t*7.3)*.5)*(Math.sin(t*1.9+i)>-.75?1:0);const open=act==='pain'?.55+.25*Math.sin(t*9):act==='swell'?.5+.4*u:talk;g.mo.visible=open>.12;g.mo.scale.set(act==='swell'?.7:1.05,.25+.8*open,.4);g.sm.visible=!g.mo.visible&&!hurt&&!cross;g.sd.visible=!g.mo.visible&&(hurt||cross)})}
 window.VIEWS=[...new Set([...Object.keys(VIEW),...Object.keys(OWN)])];window.ITEMS=Object.keys(ITEM);
-const BG=[['#dff3ff','#8fcdf5','#4d9fe0'],['#fff3da','#ffd98a','#f3ab4a'],['#e2fbf0','#9fe6c8','#4fbf9a'],['#efe8ff','#c8b5f7','#9379df'],['#ffe9e6','#ffb9ac','#ee7f73'],['#e3fbfb','#92e2e2','#43b1ba']];
-function backdrop(i,t){const q=BG[i%BG.length],cy=TALL?H*.44:H*.5,g=c2.createRadialGradient(W/2,cy,30*U,W/2,cy,(TALL?1150:1150)*U);g.addColorStop(0,q[0]);g.addColorStop(.5,q[1]);g.addColorStop(1,q[2]);c2.fillStyle=g;c2.fillRect(0,0,W,H);
-  c2.save();for(let k=0;k<14;k++){const x=((rnd(k+i*9)+t*.008*(k%2?1:-1))%1+1)%1*W,y=((rnd(k+50+i*7)-t*.012*(1+rnd(k)))%1+1)%1*H,r=(18+70*rnd(k+90))*U;c2.fillStyle=`rgba(255,255,255,${.10+.12*rnd(k+20)})`;c2.beginPath();c2.arc(x,y,r,0,7);c2.fill()}c2.restore()}
+const BG=[['#ffe66b','#ffc21f','#ff9d0a'],['#7ff0e0','#25cdb8','#0a9e98'],['#ffb3d1','#ff74a8','#ee3f86'],['#a9d8ff','#4fa8ff','#2b74ee'],['#d4b8ff','#a577fb','#7746e0'],['#d6f77c','#9ada35','#5cae1b']];
+function backdrop(i,t){const q=BG[i%BG.length],cx=W/2,cy=TALL?H*.52:H*.5,R=Math.hypot(W,H),g=c2.createRadialGradient(cx,cy,30*U,cx,cy,1150*U);g.addColorStop(0,q[0]);g.addColorStop(.5,q[1]);g.addColorStop(1,q[2]);c2.fillStyle=g;c2.fillRect(0,0,W,H);
+  c2.fillStyle='rgba(255,255,255,.13)';for(let k=0;k<12;k++){const a=k*Math.PI/6+t*.05;c2.beginPath();c2.moveTo(cx,cy);c2.arc(cx,cy,R,a,a+Math.PI/12);c2.fill()}
+  c2.save();for(let k=0;k<10;k++){const x=((rnd(k+i*9)+t*.008*(k%2?1:-1))%1+1)%1*W,y=((rnd(k+50+i*7)-t*.012*(1+rnd(k)))%1+1)%1*H,r=(8+22*rnd(k+90))*U;c2.fillStyle=`rgba(255,255,255,${.25+.25*rnd(k+20)})`;c2.beginPath();c2.arc(x,y,r,0,7);c2.fill()}c2.restore()}
 const project=p=>{const v=p.clone().project(cam);return[(v.x+1)/2*W,(1-v.y)/2*H]};
 const beatAt=(t,bpm)=>{const u=(t*bpm/60)%1;return Math.exp(-u*7)*Math.sin(Math.min(1,u*8)*Math.PI/2)*1.3};
 const flow=(m,c,t,n,o={})=>{m.visible=true;for(let i=0;i<m.count;i++){if(i>=n){m.put(i,0,-99,0,0);continue}const u=(t*(o.sp??.35)+i/n)%1,p=c.getPointAt(lerp(o.a??0,o.b??1,u)),r=o.r??.006;m.put(i,p.x+(rnd(i)-.5)*r*2,p.y+(rnd(i+3)-.5)*r*2,p.z+(rnd(i+6)-.5)*r*2,(o.s??1)*(.7+.6*rnd(i+9)),t*2+i,i)}};
@@ -205,7 +221,7 @@ function build(S,t,d){const sub=S.subject,act=S.action||'still',own=OWN[sub];for
   if(sub==='fibres'){const k=act==='swell'?lerp(.8,1.25,ease(u)):act==='shrink'?lerp(1.15,.7,ease(u)):act==='pain'||act==='shake'?1+.10*Math.sin(t*14):1+.12*Math.sin(t*2.4);fibre.scale.set(k,1/Math.sqrt(k),k);fibre.f.forEach((m,i)=>{m.material.emissive.set(0xff2a1a);m.material.emissiveIntensity=act==='pain'?.25*rnd(i)+.25*Math.max(0,Math.sin(t*9+i)):0})}
   let pain=null;
   if(!own){const v=VIEW[sub]??VIEW.body;for(const k of v[0].split(' '))if(G[k])G[k].visible=true;tgt=V3(...v[1]);dist=v[2];const f=(FOCUS[sub]??'').split(' ').filter(k=>G[k]);
-   yaw=(BACK.includes(sub)?Math.PI:0)+.42*dir;if(['throat','nose','tonsils'].includes(sub))yaw=(sub==='tonsils'?.55:1.05)*dir;if(sub==='brain')yaw=.95*dir;if(sub==='foot')pitch=.45;if(sub==='hand')yaw=.35;if(sub==='eye')yaw=.25;
+   yaw=(BACK.includes(sub)?Math.PI:0)+.42*dir;if(['throat','nose'].includes(sub))yaw=1.05*dir;if(sub==='foot')pitch=.45;if(sub==='hand')yaw=.35;if(sub==='eye')yaw=.25;
    const bt=beatAt(t,bpm),br=Math.sin(t*(S.rate==='fast'?5:S.rate==='slow'?1:2));
    if(G.ventricle.visible){G.ventricle.scale.setScalar(1-.09*bt);G.coronary.scale.setScalar(1-.09*bt);G.atria.scale.setScalar(1-.07*beatAt(t+.13,bpm))}
    if(G.lungs.visible){const k=act==='shrink'?lerp(1,.72,ease(u)):1+.045*br;G.lungs.scale.set(k,1+(k-1)*.6,k);G.lungs.position.set(0,1.32*(1-G.lungs.scale.y),0)}
@@ -233,7 +249,9 @@ function build(S,t,d){const sub=S.subject,act=S.action||'still',own=OWN[sub];for
   const mv=S.seed%3,orbit=(mv===0?.34:.18)*dir*(u-.5),push=mv===1?lerp(1.12,.92,ease(u)):mv===2?lerp(.94,1.06,ease(u)):lerp(1.06,.96,u),dive=S.role==='question'?lerp(own?1.6:3.2,1,out(t/.75)):lerp(1.10,1,out(t/.35));
   const D=dist*push*dive*(TALL?1:.86),Y=yaw+orbit+(S.role==='question'?.7*dir*(1-out(t/.8)):0),aim=tgt.clone();if(S.role==='question'&&!own)aim.y=lerp(1.05,tgt.y,out(t/.7));
   cam.position.set(aim.x+D*Math.cos(pitch)*Math.sin(Y),aim.y+D*Math.sin(pitch),aim.z+D*Math.cos(pitch)*Math.cos(Y));if(sub==='blood'){cam.position.set(.10*Math.sin(t*.7),.08*Math.cos(t*.6),1.2);aim.set(0,0,-4)}cam.lookAt(aim);
-  if(sub==='blood')cam.setViewOffset(W,H,0,0,W,H);else cam.setViewOffset(W,H,S.plain&&!TALL?-W*.19:0,H*(!TALL?.02:S.role==='question'?-.07:S.role==='answer'?-.02:.035),W,H);cam.updateProjectionMatrix();cam.updateMatrixWorld();return pain}
+  if(sub==='blood')cam.setViewOffset(W,H,0,0,W,H);else cam.setViewOffset(W,H,S.plain&&!TALL?-W*.19:0,H*(!TALL?.02:S.role==='question'?-.07:S.role==='answer'?-.02:.035),W,H);cam.updateProjectionMatrix();cam.updateMatrixWorld();drawFaces(S,t,d);
+  if(pain&&FACES[sub]){const[c,s]=FACES[sub][0];pain=c.clone().add(V3(s*1.5,s*1.25,0).applyQuaternion(cam.quaternion))}   // the ache sits beside the face, not on it
+  return pain}
 
 // ── words on screen ──
 const F='"Inter Display","Inter","DejaVu Sans"';
