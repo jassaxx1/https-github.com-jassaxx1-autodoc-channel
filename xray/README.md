@@ -30,3 +30,9 @@ titles and sources in `meta_trend.py`. Same steps as the Christmas set.
 The body's 2026 Wrapped, champagne, the polar plunge and belly fat. Scripts are in `ny.py`, props in `ny.js`, one `ep_n*.js` per video,
 titles and sources in `meta_ny.py`. Same steps. Brighter backgrounds (`aqua`, `sky`, `hot`, `sun`, `violet`, `lime`) and closer framing than the earlier sets.
 A shot with `wet:1` draws its water before the headline, so the words stay readable.
+
+## Gym and diet set (29 Dec 2026)
+
+Creatine, where protein goes, walking after you eat, and why a first workout hurts later. Scripts are in `gym.py`, props in `gym.js`
+(dumbbells, muscle fibres, ATP, sugar, amino acids), one `ep_g*.js` per video, titles and sources in `meta_gym.py`. Same steps.
+`walking(t)` makes the whole body walk: the swing is in the vertex shader (`walk` in `engine.js`).

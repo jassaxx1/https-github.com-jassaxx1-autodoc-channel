@@ -10,7 +10,7 @@ for(const [k,m] of Object.entries(meta)){const g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(blob,m.pos,m.v*3),3));
   g.setAttribute('normal',new THREE.BufferAttribute(new Int16Array(blob,m.nor,m.v*4),4,true));
   g.setIndex(new THREE.BufferAttribute(new Uint32Array(blob,m.idx,m.i),1));geos[k]=g}
-const VS=`uniform float jit,time;uniform vec4 bulge[6];varying vec3 n,v,lp;varying vec3 wp;
+const VS=`uniform float jit,time,walk;uniform vec4 bulge[6];varying vec3 n,v,lp;varying vec3 wp;
 void main(){vec3 p=position;lp=position;
  if(jit>0.){p+=normal.xyz*jit*(sin(p.y*420.+time*47.)*.5+sin(p.x*510.-time*61.)*.5+sin(p.z*380.+time*39.)*.4);}
  for(int i=0;i<6;i++){vec4 b=bulge[i];if(b.w>0.){float d=(p.y-b.y)/.012;p+=normalize(vec3(normal.x,0.,normal.z)+1e-5)*b.w*exp(-d*d);}}
@@ -18,7 +18,12 @@ void main(){vec3 p=position;lp=position;
 #ifdef USE_INSTANCING
  p=(instanceMatrix*vec4(p,1.)).xyz;
 #endif
- vec4 w=modelMatrix*vec4(p,1.);wp=w.xyz;vec4 q=viewMatrix*w;vec3 nn=normal.xyz;
+ vec4 w=modelMatrix*vec4(p,1.);
+ if(walk!=0.){float sg=w.x>0.?1.:-1.;float ed=mix(.192,.156,smoothstep(.92,1.12,w.y));float arm=smoothstep(ed-.008,ed+.008,abs(w.x))*smoothstep(1.40,1.28,w.y);
+  float leg=(1.-arm)*smoothstep(.96,.80,w.y)*smoothstep(0.,.03,abs(w.x));float a=walk*sg;float h=max(0.,.93-w.y);
+  w.z+=leg*h*a*.42;w.y+=leg*h*(1.-cos(a*.5));float kn=smoothstep(.55,.40,w.y);float bk=max(0.,-a);w.z-=leg*kn*(.50-min(.5,w.y))*bk*.6;w.y+=leg*kn*bk*.05;
+  w.z-=arm*max(0.,1.36-w.y)*a*.45;}
+ wp=w.xyz;vec4 q=viewMatrix*w;vec3 nn=normal.xyz;
 #ifdef USE_INSTANCING
  nn=mat3(instanceMatrix)*nn;
 #endif
@@ -32,7 +37,7 @@ void main(){if(lp.x>cutX)discard;float f=pow(1.-abs(dot(normalize(n),normalize(v
  MODE }`;
 const mats=[];
 export function mat(kind,col,o={}){const veil=kind==='veil',add=kind==='glass'||veil;
-  const m=new THREE.ShaderMaterial({uniforms:{col:{value:new THREE.Color(col)},rim:{value:new THREE.Color(o.rim??col)},base:{value:o.base??.05},power:{value:o.power??2.2},op:{value:o.op??1},jit:{value:0},time:{value:0},cutY:{value:o.cutY??-9},cutX:{value:9},bulge:{value:Array.from({length:6},()=>new THREE.Vector4(0,0,0,0))}},
+  const m=new THREE.ShaderMaterial({uniforms:{col:{value:new THREE.Color(col)},rim:{value:new THREE.Color(o.rim??col)},base:{value:o.base??.05},power:{value:o.power??2.2},op:{value:o.op??1},jit:{value:0},time:{value:0},walk:{value:0},cutY:{value:o.cutY??-9},cutX:{value:9},bulge:{value:Array.from({length:6},()=>new THREE.Vector4(0,0,0,0))}},
    vertexShader:VS,fragmentShader:FS.replace('MODE',veil?'float al=clamp((base+(1.-base)*f)*op,0.,1.)*fade;gl_FragColor=vec4((col*(.35+.6*l)+rim*f*.5+vec3(s*.3))*al,al);':add?'vec3 gq=(lp-vec3(0.,.808,.08))/vec3(.056,.075,.062);float gm=smoothstep(.8,1.15,length(gq));gl_FragColor=vec4((col*base+rim*f)*op*fade*gm,1.);':
      'vec3 c=col*(.16+.75*l+.18*l2)+rim*f*.75+vec3(1.)*s*.35*base;gl_FragColor=vec4(c*op*fade,fade);'),
    side:THREE.DoubleSide,transparent:add,depthWrite:!add,blending:add?THREE.CustomBlending:THREE.NoBlending,blendSrc:THREE.OneFactor,blendDst:veil?THREE.OneMinusSrcAlphaFactor:THREE.OneFactor,blendSrcAlpha:veil?THREE.OneFactor:THREE.ZeroFactor,blendDstAlpha:veil?THREE.OneMinusSrcAlphaFactor:THREE.OneFactor});mats.push(m);return m}
