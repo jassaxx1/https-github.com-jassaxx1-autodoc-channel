@@ -3,7 +3,7 @@ import sys,json,re,wave,numpy as np
 from pathlib import Path
 sys.path.insert(0,'/home/user/https-github.com-jassaxx1-autodoc-channel')
 from autodoc import tts,audio,util
-import xmas,trend
+import xmas,trend,ny
 name=sys.argv[1]; E=xmas.EPS[name]; long=E['kind']=='long'
 cfg=util.load_config(); cfg['tts']['kokoro_speed']=1.05 if long else 1.16
 N=tts.Narrator(cfg); d=Path(f'/tmp/x/a_{name}'); d.mkdir(exist_ok=True); R=44100

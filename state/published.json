@@ -803,6 +803,34 @@
       "day": 8,
       "instagram_url": "https://www.instagram.com/reel/DhiUi3NBMoX/",
       "quality": "pass"
+    },
+    {
+      "date": "2026-12-29",
+      "topic": "Your Body's 2026 Wrapped: Heartbeats, Breaths, Blinks and Blood Cells in a Year | Red blood cell; Blinking; Heart rate",
+      "kind": "short",
+      "title": "Your Body's 2026 Wrapped (Number 1 Is Wild) #Shorts",
+      "output": "ready/body-2026-wrapped"
+    },
+    {
+      "date": "2026-12-29",
+      "topic": "Why Champagne Hits You Faster | Champagne; Blood alcohol content; Gastric emptying",
+      "kind": "short",
+      "title": "Why Does Champagne Hit You Faster? #Shorts",
+      "output": "ready/champagne-hits-faster"
+    },
+    {
+      "date": "2026-12-29",
+      "topic": "What a Polar Plunge Does to Your Body | Cold shock response; Polar bear plunge; Afterdrop",
+      "kind": "short",
+      "title": "What a Polar Plunge Does to Your Body #Shorts",
+      "output": "ready/polar-plunge"
+    },
+    {
+      "date": "2026-12-29",
+      "topic": "Why Is Belly Fat So Hard to Lose | Abdominal obesity; Spot reduction; Visceral fat",
+      "kind": "short",
+      "title": "Why Is Belly Fat So Hard to Lose? #Shorts",
+      "output": "ready/belly-fat"
     }
   ],
   "lessons": {

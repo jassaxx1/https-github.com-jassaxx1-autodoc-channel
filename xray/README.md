@@ -24,3 +24,9 @@ For each: `say2.py <ep>`, `asr2.py <ep>`, `look.sh <ep>` (contact sheet), `queue
 
 Norovirus, the flu day by day, a swallowed hair and eyebrows. Scripts are in `trend.py`, props in `trend.js`, one `ep_t*.js` per video,
 titles and sources in `meta_trend.py`. Same steps as the Christmas set.
+
+## New Year trends set (29 Dec 2026)
+
+The body's 2026 Wrapped, champagne, the polar plunge and belly fat. Scripts are in `ny.py`, props in `ny.js`, one `ep_n*.js` per video,
+titles and sources in `meta_ny.py`. Same steps. Brighter backgrounds (`aqua`, `sky`, `hot`, `sun`, `violet`, `lime`) and closer framing than the earlier sets.
+A shot with `wet:1` draws its water before the headline, so the words stay readable.
