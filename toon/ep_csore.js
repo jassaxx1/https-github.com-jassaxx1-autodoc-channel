@@ -1,0 +1,18 @@
+import {who,A,cam,Y,PK,GR,R,B,WH,lerp,seg,pop,rnd,prop} from '/cast.js';
+import * as P from '/props.js';
+const MU=who('muscle'),BR=who('brain'),K=who('kidney'),st=prop(P.stairs(6)),d1=prop(P.dumb()),toi=prop(P.toilet()),clk=prop(P.clock());P.wear(BR,P.specs(),0,.12,BR.fr(.2,.12)+.09);
+const ow=t=>.05*Math.sin(t*38)*Math.pow(Math.abs(Math.sin(t*4)),3);
+const dmg=(n,t,y=1.6,k=0)=>{for(let i=0;i<n;i++){const j=Math.floor(rnd(i)*7)-3;P.blobs.put(i,(rnd(i+2)-.5)*3.2*(1+k),y+j*.46+(rnd(i+5)-.5)*.2,-.6+.2+.1*rnd(i+3),(.07+.07*rnd(i+9))*(1+.15*Math.sin(t*6+i)))}};
+export const shots=[
+ {set:'coral',cam:cam(1.55,6.8,5.7),head:[['OW! OW!',215,Y],['2 DAYS LATER',150,WH,1.5]],f:(t,d,p,T,k)=>{MU.pose(t,{x:ow(t),mood:t<1.2?'wow':'sad',talk:k,...(t<1.2?A.up(t):A.hold()),lean:.08*Math.sin(t*5)});P.rain(P.sparks,18,t,{s:.09,sp:.7,up:1,w:4})}},
+ {set:'sun',cam:cam(1.6,8.0,7.0),head:[['YOU LIFTED',160,WH],['YOU FELT FINE',146,GR,1.0]],f:(t,d,p,T,k)=>{const u=.5+.5*Math.sin(t*5);MU.pose(t,{x:.95,z:-.6,s:.8,mood:'happy',L:[-.42,.95+1.3*u,.95],R:[.42,.95+1.3*u,.95]});P.put(d1,.95,(.95+1.3*u)*.8,.32,1.05);BR.pose(t,{x:-.8,z:.2,s:.78,ry:.2,mood:'happy',talk:k,...A.one(t)})}},
+ {set:'tummy',cam:[[0,1.6,0,7.2,-.1,.03],[0,1.6,0,6.2,.05,.03]],head:[['MUSCLE FIBERS',140,WH,.3],['TINY DAMAGE',160,Y,1.5]],f:(t,d,p,T,k)=>{P.fibres(t,.05*Math.sin(t*3));dmg(Math.round(40*seg(t,.8,2.2)),t);MU.pose(t,{x:.3,z:1.1,s:.8,mood:t>1.2?'worry':'happy',talk:k,...A.shrug(t),ry:-.2})}},
+ {set:'sky',cam:cam(1.6,7.4,6.3),head:[['LOWERING IT',160,WH,.4],['STRETCH + PULL',142,Y,2.0]],f:(t,d,p,T,k)=>{const q=seg(t,.3,2.6),y=lerp(2.45,.75,q);MU.pose(t,{mood:'worry',talk:k,L:[-.45,y,.95],R:[.45,y,.95],sq:lerp(-.06,.14,q)+.01*Math.sin(t*40)});P.put(d1,0,y,1.1,1.35,0,.02*Math.sin(t*37))}},
+ {set:'lilac',cam:cam(1.6,7.8,6.8,.08,.1),head:[['LACTIC ACID?',150,WH,.4],['NOPE',200,GR,1.2],['NORMAL IN ~1 HOUR',108,Y,2.6]],f:(t,d,p,T,k)=>{BR.pose(t,{x:-.55,s:.86,mood:'smug',talk:k,...A.shrug(t)});P.put(clk,1.12,1.35,.3,.8*pop(t,1.9));clk.m.rotation.z=-6.28*seg(t,1.9,d);clk.h.rotation.z=-.52*seg(t,1.9,d);P.rain(P.pee,Math.round(40*(1-seg(t,1.6,3.6))),t,{w:5,h:5,s:.12,sp:.3,z:-1})}},
+ {set:'coral',cam:cam(1.6,5.8,5.2),head:[['WHY THE DELAY?',138,Y]],f:(t,d,p,T,k)=>{MU.pose(t,{mood:'worry',talk:k,...A.shrug(t)})}},
+ {set:'night',cam:cam(1.55,7.2,6.0),head:[['NOBODY’S FULLY SURE',104,WH],['INFLAMMATION?',138,R,2.6]],f:(t,d,p,T,k)=>{BR.pose(t,{mood:t<1.4?'worry':'happy',talk:k,...(t<1.4?A.shrug(t):A.one(t))});P.rain(P.reds,Math.round(60*seg(t,2.2,5)),t,{w:5.2,h:5.2,s:.16,sp:.3,up:1,z:-1.4,rot:1})}},
+ {set:'lemon',cam:[[0,2.0,0,8.4,.55,.10],[0,2.0,0,7.6,.45,.10]],head:[['PEAKS 1–3 DAYS LATER',108,WH,.4],['HELLO, STAIRS',150,R,2.0]],f:(t,d,p,T,k)=>{P.put(st,0,0,0,1);const i=1;MU.pose(t,{x:ow(t),y:.96,z:-1.05,s:.72,mood:t>2?'sad':'worry',talk:k,...A.hold(),step:t*2.2,lean:.07*Math.sin(t*4)})}},
+ {set:'mint',cam:cam(1.55,7.8,6.8),head:[['MUSCLES ADAPT',140,GR,1.2],['HURTS LESS NEXT TIME',104,WH,3.0]],f:(t,d,p,T,k)=>{BR.pose(t,{x:-.85,z:.1,s:.78,ry:.2,mood:'happy',talk:k,...A.one(t)});MU.pose(t,{x:1.0,z:-.4,s:.84,mood:t<1.3?'sad':'happy',L:t<1.3?[-.6,1,1]:[-1.25,1.75,.35],R:t<1.3?[.6,1,1]:[1.25,1.75,.35],fat:.1*seg(t,1.3,2.4)})}},
+ {set:'sky',cam:cam(1.55,7.4,6.4),head:[['EASY MOVEMENT',140,WH,.1],['LIGHT, NOT ZERO',134,GR,1.9]],f:(t,d,p,T,k)=>{MU.pose(t,{ry:.5,mood:'happy',talk:k,step:t*6,L:[-.95,1.05,.35+.5*Math.sin(t*6)],R:[.95,1.05,.35-.5*Math.sin(t*6)]})}},
+ {set:'coral',cam:cam(1.5,7.4,6.4),head:[['SEVERE PAIN?',146,WH,.3],['DARK BROWN PEE?',126,Y,1.4],['GET MEDICAL HELP',124,R,4.0]],f:(t,d,p,T,k)=>{K.pose(t,{x:-.1,mood:t>3.6?'angry':'worry',talk:k,...(t>3.6?A.up(t):A.one(t)),x:.02*Math.sin(t*30)})}},
+];
