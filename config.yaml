@@ -135,7 +135,7 @@ formats:
     crossfade: 0.22            # snappy cuts
     tail: 0.6                  # a beat to read the answer card, then straight back to the question
     fades: false               # frame 1 is the question; the end is the answer
-    style: 3d                  # solid 3D organ characters with faces, bright colours, never an x-ray look (daylight = bright cartoon, also the backup if 3D fails; cozy = dark rooms)
+    style: 3d                  # realistic 3D body parts, soft studio light, no x-ray look and no cartoon faces (daylight = bright cartoon, also the backup if 3D fails; cozy = dark rooms)
     burn_captions: true
     caption_words: 2
 

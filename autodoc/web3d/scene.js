@@ -13,12 +13,13 @@ const pop=(t,a,d=.32)=>{const x=clamp((t-a)/d);return x<=0?0:1+2.2*Math.pow(x-1,
 const gl=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
 gl.setSize(Math.round(W*GS),Math.round(H*GS),false);gl.setClearColor(0,0);gl.autoClear=false;gl.toneMapping=THREE.ACESFilmicToneMapping;gl.toneMappingExposure=1.0;
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(28,W/H,.005,60);
-scene.environment=new THREE.PMREMGenerator(gl).fromScene(new RoomEnvironment(),.03).texture;scene.environmentIntensity=.38;
-const key=new THREE.DirectionalLight(0xfff1e0,3.0);key.position.set(-2.4,3.2,3);const rimL=new THREE.DirectionalLight(0xbfe4ff,1.7);rimL.position.set(3,1.2,-2.2);
+scene.environment=new THREE.PMREMGenerator(gl).fromScene(new RoomEnvironment(),.03).texture;scene.environmentIntensity=.42;
+const key=new THREE.DirectionalLight(0xfff0e2,2.9);key.position.set(-2.4,3.2,3);const rimL=new THREE.DirectionalLight(0xbfe4ff,1.7);rimL.position.set(3,1.2,-2.2);
 const fillL=new THREE.DirectionalLight(0xffffff,.5);fillL.position.set(2,-.5,3);scene.add(key,rimL,fillL);
 for(const l of[key,rimL,fillL])l.layers.enableAll();
-// Nothing is see-through skin over bones (that x-ray look is out): organs are solid toy-like characters with faces.
-// layers: 1 = solid skin and bones (behind), 2 = organs, 3 = glassy organ being filled, 4 = things in front, faces. Depth is cleared between them.
+// The look: lifelike body parts in soft studio light. No see-through skin over bones (x-ray look) and no cartoon faces.
+// To show the inside, skin and hollow organs are cut open like an anatomical model.
+// layers: 1 = solid skin and bones (behind), 2 = organs, 4 = things in front. Depth is cleared between them.
 const std=(col,o={})=>new THREE.MeshPhysicalMaterial({color:col,roughness:o.r??.42,metalness:0,clearcoat:o.cc??.45,clearcoatRoughness:.35,side:o.side??THREE.FrontSide,
   transparent:o.op!=null,opacity:o.op??1,vertexColors:!!o.vc,emissive:o.em??0,emissiveIntensity:o.ei??1,flatShading:!!o.flat,depthWrite:o.dw??true});
 const glass=(col,o={})=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:o.side??THREE.FrontSide,uniforms:{col:{value:new THREE.Color(col)},rim:{value:new THREE.Color(o.rim??0xffffff)},base:{value:o.base??.10},op:{value:o.op??.85},pw:{value:o.pw??2.1}},
@@ -27,6 +28,39 @@ const glass=(col,o={})=>new THREE.ShaderMaterial({transparent:true,depthWrite:fa
    float s=pow(max(0.,dot(reflect(-normalize(vec3(-.5,.7,.6)),N),normalize(v))),24.);gl_FragColor=vec4(mix(col,rim,f*.35)+s*.5,clamp(base+f*op+s*.35,0.,1.));
    #include <colorspace_fragment>
   }`});
+// Living tissue: colour that varies like the real thing, fine bumps, thin surface vessels and a wet shine, all from 3D noise
+// at the mesh's own position (so nothing slides or needs a picture file). k = size of the mesh's units in metres.
+// o: puff closes the gaps between a model's pieces, b second colour, m how much of it, s pattern size (per metre), h bump depth (m), v vessels 0-1, w wetness 0-1.
+const NOISE=`varying vec3 vP;uniform vec3 uB,uV,uCut;uniform vec2 uRad;uniform vec4 uT;uniform float uW,uK,uMode;
+ float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+ float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+ float f3(vec3 p){return .55*n3(p)+.28*n3(p*2.1+3.)+.17*n3(p*4.3+7.);}
+ float tH;
+`;
+const tissue=(mat,o={})=>{const U={uB:{value:new THREE.Color(o.b??0x7a1f1c)},uV:{value:new THREE.Color(o.vc??0x7d1220)},uCut:{value:V3()},uRad:{value:new THREE.Vector2(1,1)},uT:{value:new THREE.Vector4(o.m??.45,o.s??60,o.h??.0006,o.v??0)},uW:{value:o.w??.6},uK:{value:o.k??1},uMode:{value:0},uPuff:{value:o.puff??0}};mat.userData.U=U;
+  mat.clearcoat=o.w??.6;mat.clearcoatRoughness=.22;mat.roughness=o.r??.5;mat.envMapIntensity=1.2;
+  mat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader='uniform float uPuff;varying vec3 vP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;if(uPuff>0.)transformed+=normalize(objectNormal)*uPuff;');
+   sh.fragmentShader=NOISE+sh.fragmentShader
+    .replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
+     if(uMode>.5&&uMode<1.5&&vP.x*uCut.x>0.)discard;                                     // 1: half a head, cut down the middle
+     if(uMode>1.5&&uMode<2.5){vec2 q=(vP.xy-vec2(0.,1.20))/vec2(.135,.25);if(vP.z>-.03&&pow(abs(q.x),3.5)+pow(abs(q.y),3.5)<1.)discard;}   // 2: an opened chest and belly
+     if(uMode>2.5&&vP.z>uCut.z&&length((vP.xy-uCut.xy)/uRad)<1.)discard;                                                   // 3: a window in a hollow organ`)
+    .replace('#include <color_fragment>',`#include <color_fragment>
+     vec3 tp=vP*uK*uT.y;float na=f3(tp),nb=f3(tp*3.7+11.);tH=na+.45*nb;
+     diffuseColor.rgb=mix(diffuseColor.rgb,uB,uT.x*smoothstep(.36,.68,na));diffuseColor.rgb*=.80+.40*nb;
+     if(uT.w>0.){vec3 w=tp*.9+1.5*vec3(n3(tp*.8),n3(tp*.8+9.),n3(tp*.8+17.));float a=abs(n3(w)-.5),b=abs(n3(w*2.3+5.)-.5);
+       float ve=max(1.-smoothstep(.008,.030,a),.6*(1.-smoothstep(.008,.035,b)))*smoothstep(.35,.6,n3(tp*.5+30.));diffuseColor.rgb=mix(diffuseColor.rgb,uV,ve*uT.w);}`)
+    .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+.35*(nb-.5),.08,1.);')
+    .replace('#include <clearcoat_normal_fragment_maps>',`{vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);float hh=tH*uT.z/uK;vec3 R1=cross(sy,normal),R2=cross(normal,sx);float D=dot(sx,R1);
+       vec3 gr=sign(D)*(dFdx(hh)*R1+dFdy(hh)*R2);normal=normalize(abs(D)*normal-gr);}
+     #ifdef USE_CLEARCOAT
+      clearcoatNormal=normalize(mix(clearcoatNormal,normal,.75));
+     #endif`)
+    .replace('#include <opaque_fragment>',`float fr=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);outgoingLight+=diffuseColor.rgb*vec3(.34,.10,.07)*fr*1.4;   // light soaking through the edge
+     if(uMode>.5&&!gl_FrontFacing){float g=f3(vP*uK*260.);vec3 c=uMode>2.5?mix(vec3(.62,.20,.17),vec3(.80,.38,.31),g):mix(vec3(.42,.09,.07),vec3(.66,.24,.17),g);
+       outgoingLight=c*(uMode>2.5?.45+.75*clamp(dot(normal,normalize(vec3(-.4,.6,.7))),0.,1.):.62);}
+     #include <opaque_fragment>`)};
+  mat.customProgramCacheKey=()=>'tissue';return mat};
 const layer=(o,l)=>{o.traverse(m=>{m.layers.set(l);m.frustumCulled=false});return o};
 
 // ── the body ──
@@ -34,17 +68,22 @@ const meta=await(await fetch('/body.json')).json(),blob=await(await fetch('/body
 for(const[k,m]of Object.entries(meta)){const g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(blob,m.pos,m.v*3),3));g.setAttribute('normal',new THREE.BufferAttribute(new Int16Array(blob,m.nor,m.v*4),4,true));
   g.setIndex(new THREE.BufferAttribute(new Uint32Array(blob,m.idx,m.i),1));g.computeBoundingBox();geo[k]=g}
-const LOOK={bone:[0xf3e6cd,1],jaw:[0xf3e6cd,1],eyes:[0xfdfdfd,1],brain:[0xf09aa6,2],stem:[0xe9b7a4,2],stomach:[0xee8279,2],esophagus:[0xe58a78,2],liver:[0xa33b32,2],gall:[0x5fae48,2],
-  pancreas:[0xf2b45c,2],kidney:[0xb0413e,2],adrenal:[0xf2c14e,2],bladder:[0xffc23d,2],ureter:[0xf0c27a,2],duod:[0xf0a08c,2],sbowel:[0xf2a597,2],colon:[0xd9805f,2],ventricle:[0xc62f36,2],atria:[0xd5525a,2],
-  coronary:[0xf5b13d,2],artery:[0xdc2b35,2],vein:[0x3f63d6,2],handv:[0xdc2b35,2],airway:[0x9ad4e6,2],larynx:[0xbfe3ea,2],epiglottis:[0xf6c945,2],tongue:[0xe7657a,2],lip:[0xd9606f,2],muscle:[0xc2463f,2],calf:[0xc2463f,2],tendon:[0xf4ead8,2]};
+// base colour, layer, tissue
+const LOOK={bone:[0xe2c9a0,1,{b:0xb08a58,m:.5,s:55,h:.0005,w:.12,r:.68}],jaw:[0xe2c9a0,1,{b:0xb08a58,m:.45,s:55,h:.0005,w:.12,r:.68}],eyes:[0xf1ebe4,1,{b:0xe2c9c0,m:.4,w:1,r:.2}],
+  brain:[0xd3a090,2,{b:0xb9726a,m:.55,s:45,h:.0004,v:.75,vc:0x8c1f2a,w:.75}],stem:[0xd9b39a,2,{b:0xb98572,v:.4,h:.0004}],stomach:[0xc67c6c,2,{b:0xa3483f,m:.6,s:38,h:.0007,v:.8,w:.85,r:.4}],esophagus:[0xbb6a5e,2,{b:0x8f3c36,s:70,v:.4,w:.7}],
+  liver:[0x74291f,2,{b:0x4a1511,m:.6,s:42,h:.0004,w:.95,r:.35,puff:.0014}],gall:[0x5f7336,2,{b:0x3a4a1c,s:70,v:.4,w:1,r:.3}],pancreas:[0xd0a070,2,{b:0xb06f4c,m:.6,s:120,h:.0016,v:.35,w:.6}],kidney:[0x7c2a23,2,{b:0x551512,m:.6,s:60,h:.0004,v:.35,w:.95,r:.35}],
+  adrenal:[0xc99a55,2,{b:0xa06d36,s:120,h:.0010}],bladder:[0xc98a72,2,{b:0xa4584a,m:.55,s:60,h:.0006,v:.85,w:.85,r:.4}],ureter:[0xcf9f84,1,{b:0xa9604f,s:90}],duod:[0xc5806d,2,{b:0x9e4b41,m:.55,s:55,h:.0007,v:.6,w:.85}],
+  sbowel:[0xcb8a78,2,{b:0xa85449,m:.6,s:50,h:.0006,v:.75,w:.9,r:.38}],colon:[0xb77560,2,{b:0x8d4438,m:.6,s:45,h:.0008,v:.65,w:.8}],ventricle:[0x8e2f28,2,{b:0xc78f52,m:.42,s:52,h:.0007,v:.5,w:.95,r:.36}],atria:[0x96423a,2,{b:0x64201c,m:.55,s:60,h:.0008,v:.4,w:.9}],
+  coronary:[0xa3322c,2,{b:0xc99a55,m:.4,s:90}],artery:[0xa8453b,2,{b:0xc98a6e,m:.55,s:70,h:.0004,v:.35,w:.8}],vein:[0x5c4a63,2,{b:0x7d4a55,m:.5,s:70,h:.0004,w:.8}],handv:[0xa8453b,2,{}],airway:[0xcdb7a6,2,{b:0xb0776a,m:.5,s:70,h:.0005,w:.7}],larynx:[0xd6c4ae,2,{b:0xb58a78,s:80,h:.0004}],
+  epiglottis:[0xd9b48c,2,{b:0xc07a6a}],tongue:[0xb9606a,2,{b:0x8f3a48,m:.4,s:260,h:.0012,w:.7}],lip:[0xb0605a,2,{b:0x8a3a3a}],muscle:[0x8c2f28,2,{b:0x5c1714,m:.5,s:95,h:.0006,v:.2,w:.6}],calf:[0x8c2f28,2,{b:0x5c1714,m:.5,s:95,h:.0006,v:.2,w:.6}],tendon:[0xdccdb4,2,{b:0xbfa98a,s:120,w:.6}]};
 const G={},M={},C={};
 for(const k in geo){const l=LOOK[k];if(!l&&k!=='skin')continue;const big=['skin','bone','muscle','artery','vein','handv'].includes(k),c=big?V3():geo[k].boundingBox.getCenter(V3());C[k]=c;
-  const m=new THREE.Mesh(geo[k],k==='skin'?std(0xffb98f,{r:.55,cc:.2}):std(l[0],{r:.3,cc:.9,side:['esophagus','ventricle'].includes(k)?THREE.DoubleSide:THREE.FrontSide}));m.position.copy(c).negate();
+  const m=new THREE.Mesh(geo[k],k==='skin'?tissue(std(0xc98f72,{side:THREE.DoubleSide}),{b:0xb06a55,m:.40,s:34,h:.00035,w:.16,r:.58}):tissue(std(l[0],{side:['esophagus','ventricle','stomach','bladder','bone','jaw'].includes(k)?THREE.DoubleSide:THREE.FrontSide}),l[2]));m.position.copy(c).negate();
   const g=new THREE.Group();g.add(m);g.position.copy(c);layer(g,k==='skin'?1:l[1]);scene.add(g);G[k]=g;M[k]=m}
 // Lungs are not in the model as one piece: two soft shells around the real airways.
 {const g=new THREE.Group();for(const s of[-1,1]){const b=new THREE.SphereGeometry(1,64,48),p=b.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);const top=clamp((y+1)/2);
    x*=lerp(1,.62,top*top);z*=lerp(1.05,.66,top*top);if(x*s<0)x*=.45;if(y<-.4)y=lerp(y,-.4-.2*(1-x*x),.6);if(s>0&&x<0&&y<.1&&y>-.7)x+=.22*Math.exp(-Math.pow((y+.3)/.25,2));p.setXYZ(i,x*.062+s*.066,y*.135+1.325,z*.075-.008)}b.computeVertexNormals();
-   g.add(new THREE.Mesh(b,std(0xff8fa6,{r:.3,cc:.9})))}layer(g,2);scene.add(g);G.lungs=g;C.lungs=V3(0,1.32,0)}
+   g.add(new THREE.Mesh(b,tissue(std(0xbf7f78),{b:0x8a4a4c,m:.6,s:75,h:.0009,v:.35,vc:0x5a1f2a,w:.85,r:.42})))}layer(g,2);scene.add(g);G.lungs=g;C.lungs=V3(0,1.32,0)}
 const curve=p=>new THREE.CatmullRomCurve3(p.map(q=>V3(...q)));
 const EAT=curve([[0,1.537,.135],[0,1.538,.095],[0,1.549,.062],[0,1.549,.035],[0,1.538,.012],[0,1.516,-.002],[0,1.490,-.007],[0,1.462,-.006],[0,1.424,-.0095],[0,1.40,-.0145],[0,1.363,-.0215],[0,1.34,-.0235],[0,1.311,-.0215],[.0015,1.283,-.017],[.004,1.248,-.007],[.011,1.217,.006],[.022,1.198,.022]]);
 const GUT=curve([[.05,1.19,.03],[.055,1.15,.05],[.02,1.135,.055],[-.02,1.145,.045],[-.055,1.135,.03],[-.058,1.09,.025],[-.02,1.068,.025],[.025,1.08,.03],[.085,1.088,.045],[.07,1.06,.05],[.02,1.055,.06],[-.06,1.075,.05],[-.065,1.03,.055],[0,1.035,.065],[.085,1.03,.045],[.08,1.0,.05],[.02,1.005,.065],[-.05,1.0,.05],[-.05,.975,.055],[.01,.985,.065],[.085,.975,.045],[.06,.945,.05],[0,.955,.06],[-.05,.95,.05]]);
@@ -104,7 +143,7 @@ function slab(col,o={}){const nv=(NX+1)*(NZ+1),g=new THREE.BufferGeometry(),F=(N
    for(const s of[0,1])for(let j=0;j<=NZ;j++){const x=s?BX:-BX;w(x,top(x,Z(j)),Z(j),.92);w(x,Math.min(bot(x,Z(j)),top(x,Z(j))),Z(j),.92)}
    g.attributes.position.needsUpdate=g.attributes.color.needsUpdate=true;g.computeVertexNormals()};return m}
 const block=new THREE.Group(),epi=slab(0xf0b18e,{r:.55}),derm=slab(0xf08d8a,{r:.5}),fat=slab(0xf8cf62,{r:.45}),pool=slab(0xffffff,{r:.06,op:.72,cc:1}),crust=slab(0x7a2a1c,{r:.85,cc:.05});
-block.add(epi,derm,fat,pool,crust);
+pool.material.polygonOffset=true;pool.material.polygonOffsetFactor=pool.material.polygonOffsetUnits=-3;block.add(epi,derm,fat,pool,crust);
 const fatB=many(110,new THREE.SphereGeometry(.075,20,14),0xfbd873,{r:.4});for(let i=0;i<110;i++)fatB.put(i,(rnd(i)*2-1)*.93,-.62-.2*rnd(i+7),-.02+.03*rnd(i+3),.65+.6*rnd(i+5));block.add(fatB);
 const ves=(y,z,col,ph)=>{const c=curve([-1,-.6,-.2,.2,.6,1].map((x,i)=>[x,y+.035*Math.sin(i*2+ph),z])),m=mesh(new THREE.TubeGeometry(c,80,.03,20),std(col,{r:.25}));m.path=c;block.add(m);return m};
 const vA=ves(-.40,.012,0xd9252f,0),vV=ves(-.51,.012,0x3a5fd0,1.4),nerve=ves(-.30,.006,0xffd84a,2.6);nerve.scale.set(1,1,.6);
@@ -148,13 +187,13 @@ const ball=new THREE.Group();{const cut=(r,m,a=0,l=6.2832)=>{const q=mesh(new TH
   for(let i=0;i<18;i++){const a=i/18*6.283+rnd(i)*.2,P=[];for(let k=0;k<26;k++){const th=2.75-k*.068,w=a+.16*Math.sin(k*.5+i)*(k/25),R=.7215;P.push([Math.sin(th)*Math.cos(w)*R,Math.sin(th)*Math.sin(w)*R,Math.cos(th)*R])}const v=mesh(new THREE.TubeGeometry(curve(P),40,.006,6),std(0xd8323a));ball.add(v);(ball.v??=[]).push(v)}
   for(let i=0;i<4;i++){const a=i*Math.PI/2+.5,x=Math.cos(a),y=Math.sin(a),m=mesh(new THREE.TubeGeometry(curve([[x*.68,y*.68,.18],[x*.80,y*.80,-.25],[x*.62,y*.62,-.85],[x*.30,y*.30,-1.4]]),40,.10,16),std(0xc9474a));ball.add(m)}}add(ball,2);
 const maw=new THREE.Group();{const fl=std(0xb3303c,{side:THREE.BackSide,r:.4}),cav=mesh(new THREE.SphereGeometry(1,64,48),fl);cav.scale.set(.98,.86,1.5);cav.position.z=-1.0;maw.add(cav);
-  const lip=mesh(new THREE.TorusGeometry(.92,.17,28,90),std(0xdf6a78,{r:.3,cc:.8}));lip.scale.set(1.02,.86,.8);maw.add(lip);const face=mesh(new THREE.RingGeometry(.98,3.4,90),std(0xf0b08c,{r:.6}));face.scale.set(1.02,.86,1);face.position.z=-.05;maw.add(face);
+  const lip=mesh(new THREE.TorusGeometry(.92,.17,28,90),std(0xdf6a78,{r:.3,cc:.8}));lip.scale.set(1.02,.86,.8);maw.add(lip);const face=mesh(new THREE.RingGeometry(.98,3.4,90),std(0xf0b08c,{r:.6}));face.scale.set(1.02,.86,1);face.position.z=-.05;tissue(face.material,{b:0xb06a55,m:.35,s:60,h:.0004,w:.15,r:.6,k:.1});maw.add(face);
   const tg=mesh(new THREE.SphereGeometry(1,64,40),std(0xe8697c,{r:.45})),p=tg.geometry.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);p.setXYZ(i,x*.60,y*.24-.09*Math.max(0,y)*Math.exp(-x*x*60),z*.95)}tg.geometry.computeVertexNormals();tg.position.set(0,-.55,-.62);tg.rotation.x=.16;maw.add(tg);maw.tg=tg;
   for(const up of[1,-1])for(let i=0;i<12;i++){const a=(i-5.5)*.225,w=Math.abs(i-5.5)<1?.115:.092,b=mesh(new THREE.CapsuleGeometry(w,.10,10,20),std(0xfffdf4,{r:.12,cc:1}));b.scale.z=.62;b.position.set(Math.sin(a)*.80,up*(Math.cos(a)*.17+.50),-.30-.42*(1-Math.cos(a))-.05);b.rotation.y=a*.8;maw.add(b)}
   const uv=mesh(new THREE.CapsuleGeometry(.075,.26,12,24),std(0xe25a68,{r:.25}));uv.position.set(0,.28,-1.75);maw.add(uv);maw.uv=uv;for(const s of[-1,1]){const ar=mesh(new THREE.TorusGeometry(.62,.10,20,50,1.58),std(0xd44a58));ar.position.set(0,-.18,-1.7);ar.rotation.z=s>0?0:Math.PI-1.58;maw.add(ar);const to=mesh(new THREE.IcosahedronGeometry(.23,10),std(0xe0505f,{r:.3}));to.scale.set(.75,1.15,.8);to.position.set(s*.52,-.03,-1.42);maw.add(to);(maw.to??=[]).push(to)}
   maw.st=many(16,new THREE.IcosahedronGeometry(.05,3),0xfff3bf,{r:.7});maw.add(maw.st);maw.ul=mesh(new THREE.SphereGeometry(.10,32,20),std(0xfff6dc,{r:.5}));maw.ul.scale.set(1.25,.75,.35);maw.ul.position.set(.30,-.80,.135);maw.ur=mesh(new THREE.SphereGeometry(.15,32,20),std(0xe02a2a,{r:.4}));maw.ur.scale.set(1.25,.75,.30);maw.ur.position.set(.30,-.80,.122);maw.add(maw.ul,maw.ur)}add(maw,2);
-const ear=new THREE.Group();{const P=[];for(let i=0;i<=120;i++){const u=i/120,a=u*2.6*6.283,r=lerp(.30,.045,u);P.push(V3(-.36+Math.cos(a)*r,-.16+Math.sin(a)*r,.18*u))}ear.coch=mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P),260,.066,24),std(0xb58be8,{r:.25}));ear.add(ear.coch);
-  for(let i=0;i<3;i++){const m=mesh(new THREE.TorusGeometry(.2,.036,20,60),std(0x8f6fe0,{r:.25}));m.position.set(-.16+.05*i,.30,-.02*i);m.rotation.set(i===1?1.3:0,i===2?1.2:.2,i*.7);ear.add(m)}
+const ear=new THREE.Group();{const P=[];for(let i=0;i<=120;i++){const u=i/120,a=u*2.6*6.283,r=lerp(.30,.045,u);P.push(V3(-.36+Math.cos(a)*r,-.16+Math.sin(a)*r,.18*u))}ear.coch=mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P),260,.066,24),std(0xe0bda0,{r:.25}));ear.add(ear.coch);
+  for(let i=0;i<3;i++){const m=mesh(new THREE.TorusGeometry(.2,.036,20,60),std(0xd8ab90,{r:.25}));m.position.set(-.16+.05*i,.30,-.02*i);m.rotation.set(i===1?1.3:0,i===2?1.2:.2,i*.7);ear.add(m)}
   ear.drum=mesh(new THREE.SphereGeometry(.25,48,24,0,6.3,0,.95),std(0xffd9c2,{op:.85,side:THREE.DoubleSide}));ear.drum.rotation.z=Math.PI/2-.25;ear.drum.position.set(.50,-.12,0);ear.add(ear.drum);
   const cn=mesh(new THREE.CylinderGeometry(.27,.36,.62,48,1,true),std(0xf0b18e,{side:THREE.DoubleSide,r:.6}));cn.rotation.z=Math.PI/2;cn.position.set(.72,-.12,-.0);cn.material.clippingPlanes=null;ear.add(cn);cn.scale.set(1,1,1);cn.visible=false;
   const bn=(p,r)=>{const m=mesh(new THREE.TubeGeometry(curve(p),30,r,14),std(0xfff3dc,{r:.4}));ear.add(m)};bn([[.32,-.14,0],[.27,.04,.02],[.24,.14,.02]],.03);bn([[.24,.13,.02],[.14,.10,.03],[.08,.0,.03]],.03);bn([[.08,.0,.03],[-.02,-.04,.04],[-.10,-.06,.05]],.026);
@@ -167,47 +206,33 @@ const neuron=new THREE.Group();{const m=std(0xf7b955,{r:.35}),tb=(p,r)=>{const o
   neuron.sp=many(26,new THREE.IcosahedronGeometry(.055,3),0x38b6ff,{em:0x1590ff,ei:1});neuron.add(neuron.sp)}add(neuron,2);
 const fibre=new THREE.Group();{fibre.f=[];for(let i=0;i<19;i++){const ring=i===0?0:i<7?1:2,a=(i<7?i:(i-7)/12*6)*Math.PI/3,r=ring*.225,g=new THREE.CylinderGeometry(.115,.115,2.6,28,70),p=g.attributes.position;for(let k=0;k<p.count;k++){const y=p.getY(k),q=1+.055*Math.sin(y*34);p.setX(k,p.getX(k)*q);p.setZ(k,p.getZ(k)*q)}g.computeVertexNormals();const m=mesh(g,std(i%3?0xd4544c:0xc23f3b,{r:.35}));m.position.set(Math.cos(a)*r,0,Math.sin(a)*r);fibre.f.push(m);fibre.add(m)}fibre.rotation.set(0,0,.5)}add(fibre,2);
 // liquid inside a hollow organ: the organ's own mesh, a little smaller, cut at a level
-const liquid=k=>{const m=mesh(geo[k],new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{y:{value:0},t:{value:0},col:{value:new THREE.Color(0xf6c62e)}},vertexShader:'varying vec3 q,n;void main(){q=position;n=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-   fragmentShader:'uniform float y,t;uniform vec3 col;varying vec3 q,n;void main(){if(q.y>y+.0012*sin(q.x*190.+t*5.))discard;float l=.62+.4*max(0.,dot(normalize(n),normalize(vec3(-.5,.7,.6))));gl_FragColor=vec4(gl_FrontFacing?col*l:min(col*1.25,vec3(1.)),1.);\n#include <colorspace_fragment>\n}'}));
+const CUT={stomach:[.018,.012,.036,.050],bladder:[0,.002,.036,.020]};   // the window: centre from the organ's own, then its size
+const liquid=k=>{const m=mesh(geo[k],new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{xm:{value:k==='stomach'?C[k].x-.022:-9},y:{value:0},t:{value:0},col:{value:new THREE.Color(0xf6c62e)}},vertexShader:'varying vec3 q,n;void main(){q=position;n=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+   fragmentShader:'uniform float y,t,xm;uniform vec3 col;varying vec3 q,n;void main(){if(q.x<xm)discard;if(q.y>y+.0012*sin(q.x*190.+t*5.))discard;float l=.62+.4*max(0.,dot(normalize(n),normalize(vec3(-.5,.7,.6))));float e=y-q.y;vec3 c=col*l;if(!gl_FrontFacing){c=col*mix(1.0,.42,clamp(e/.07,0.,1.))+.05*sin(q.x*120.+t*1.5+3.*sin(q.y*90.-t))*col;c=mix(vec3(1.)*.92,c,smoothstep(.0,.0022,e)*.75+.25);}gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n}'}));
   m.position.copy(C[k]).negate();const g=new THREE.Group();g.add(m);g.mat=m.material;add(g,2);g.k=k;const b=geo[k].boundingBox;g.level=(f,t,s,col)=>{g.visible=true;g.position.copy(C[k]);g.scale.setScalar(s*.95);g.mat.uniforms.y.value=lerp(b.min.y,b.max.y,f);g.mat.uniforms.t.value=t;if(col!=null)g.mat.uniforms.col.value.set(col)};return g};
-const LQ={stomach:liquid('stomach'),bladder:liquid('bladder')},veil={};for(const k of['stomach','bladder']){const m=mesh(geo[k],glass(LOOK[k][0],{rim:0xb8433a,base:.26,op:.7,pw:1.6}));m.position.copy(C[k]).negate();const g=new THREE.Group();g.add(m);g.position.copy(C[k]);add(g,3);veil[k]=g}
+const LQ={stomach:liquid('stomach'),bladder:liquid('bladder')};
 
 // ── views: what is shown, where the camera looks, how close ──
-const VIEW={body:['brain stem ventricle atria lungs airway larynx esophagus liver stomach sbowel colon kidney',[0,1.41,0],1.95],
- head:['skin brain',[0,1.60,0],.80],brain:['brain stem',[0,1.63,0],.50],eye:['eyes',[.031,1.596,.055],.24],mouth:['tongue',[0,1.535,.05],.44],tonsils:['tongue',[0,1.530,.03],.40],
- throat:['skin tongue esophagus airway larynx epiglottis',[0,1.52,.01],.60],nose:['skin',[0,1.57,.05],.70],
+const VIEW={body:['skin ventricle atria lungs airway liver stomach sbowel colon',[0,1.33,0],1.72],
+ head:['skin bone jaw brain stem',[0,1.60,0],.80],brain:['brain stem',[0,1.63,0],.50],eye:['eyes',[.031,1.596,.055],.24],mouth:['tongue',[0,1.535,.05],.44],tonsils:['tongue',[0,1.530,.03],.40],
+ throat:['skin bone jaw tongue esophagus airway larynx epiglottis',[0,1.52,.01],.60],nose:['skin bone jaw tongue',[0,1.57,.05],.70],
  heart:['ventricle atria coronary artery vein',[.012,1.30,.02],.44],lungs:['airway lungs larynx',[0,1.34,0],.78],stomach:['esophagus stomach duod',[.03,1.20,.03],.52],
  liver:['liver gall',[-.03,1.19,.02],.62],kidneys:['kidney adrenal ureter bladder',[0,1.05,0],.72],bladder:['ureter bladder',[0,.925,0],.36],
  pancreas:['pancreas duod',[.01,1.13,.02],.40],intestines:['stomach duod sbowel colon',[0,1.05,.04],.80],muscles:['skin muscle calf tendon',[0,1.30,0],1.75],calf:['skin calf tendon',[.07,.33,-.03],.95],
  foot:['skin',[.10,.06,.03],.62],hand:['skin',[.27,.82,.02],.62],bones:['bone jaw',[0,1.42,0],1.45],spine:['bone',[0,1.30,-.03],1.15],vessels:['ventricle atria artery vein',[0,1.36,0],.9],arm:['skin muscle',[.21,1.18,0],.95]};
 const BACK=['spine','calf'],SKIN=['skin','blister','bruise','scab','splinter','pimple','goosebumps','wrinkle','bite','sunburn'],OWN={toenail:toe,ear,eye:ball,tonsils:maw,mouth:maw,blood:vessel,nerve:neuron,fibres:fibre,...Object.fromEntries(SKIN.map(k=>[k,block]))};
 const FOCUS={brain:'brain stem',eye:'eyes',mouth:'lip tongue',tonsils:'tongue',throat:'esophagus',heart:'ventricle atria',lungs:'lungs airway',stomach:'stomach',liver:'liver',kidneys:'kidney',bladder:'bladder',pancreas:'pancreas',intestines:'sbowel colon',calf:'calf',muscles:'muscle',head:'brain',hand:'handv',bones:'bone',spine:'bone',vessels:'artery',nose:'airway',arm:'muscle',foot:'bone',body:''};
-// ── faces: every organ is a character. A face always turns to the camera and its mood follows the action. ──
-const half=(k,sx)=>{const a=geo[k].attributes.position,b=new THREE.Box3(),v=V3();for(let i=0;i<a.count;i+=3){v.fromBufferAttribute(a,i);if(v.x*sx>0)b.expandByPoint(v)}return b.getCenter(V3())};
-const FACES={body:[[C.brain,.045],[C.ventricle,.024],[C.stomach.clone().add(V3(.02,0,0)),.024],[C.liver.clone().add(V3(-.045,.01,0)),.024],[V3(0,1.03,.05),.042]],bones:[[V3(0,1.585,.03),.052]],head:[[C.brain,.062]],brain:[[C.brain,.062]],heart:[[C.ventricle,.036]],lungs:[[V3(-.072,1.31,0),.036],[V3(.072,1.31,0),.036]],stomach:[[C.stomach,.044]],liver:[[C.liver.clone().add(V3(-.030,.022,0)),.046]],
- kidneys:[[half('kidney',-1),.026],[half('kidney',1),.026]],bladder:[[C.bladder,.022]],pancreas:[[C.pancreas,.022]],intestines:[[V3(0,1.03,.05),.062]],vessels:[[C.ventricle,.034]],nerve:[[V3(0,0,0),.27]]};
-const face=()=>{const g=new THREE.Group(),w=std(0xffffff,{r:.12,cc:1}),k=std(0x1b1420,{r:.15,cc:1}),e=[];for(const s of[-1,1]){const q=new THREE.Group(),b=mesh(new THREE.SphereGeometry(.36,32,24),w),p=mesh(new THREE.SphereGeometry(.20,24,16),k),h=mesh(new THREE.SphereGeometry(.065,12,8),new THREE.MeshBasicMaterial({color:0xffffff}));
-   b.scale.set(1,1.15,.45);p.scale.set(1,1.1,.35);p.position.z=.14;h.position.set(-.07,.09,.21);const pu=new THREE.Group();pu.add(p,h);q.add(b,pu);q.position.set(s*.42,.18,0);q.pu=pu;const br=mesh(new THREE.CapsuleGeometry(.05,.36,6,12),k);br.rotation.z=Math.PI/2;br.position.set(s*.44,.74,.1);g.add(q,br);e.push([q,br,s])}
-  const mo=mesh(new THREE.SphereGeometry(.24,32,20),std(0x5a1020,{r:.5})),to=mesh(new THREE.SphereGeometry(.14,24,16),std(0xff6f86,{r:.3}));to.scale.z=.3;mo.add(to);to.position.set(0,-.12,.2);const arc=u=>mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(V3(-.24,u*.09,0),V3(0,-u*.15,0),V3(.24,u*.09,0)),20,.045,10),k),sm=arc(1),sd=arc(-1);
-  for(const m of[mo,sm,sd]){m.position.set(0,-.42,.1);g.add(m)}g.e=e;g.mo=mo;g.sm=sm;g.sd=sd;return add(g)};
-const faces=Array.from({length:5},face);
-function drawFaces(S,t,d){const L=FACES[S.subject]??[],act=S.action||'still',hurt=['pain','shake','shrink'].includes(act),cross=act==='fight',u=clamp(t/d);L.forEach(([c,s],i)=>{const g=faces[i],own=OWN[S.subject],dir=cam.position.clone().sub(c).normalize();g.visible=true;
-   const k=act==='swell'?lerp(.95,1.2,ease(clamp(t/(d*.75)))):1;g.position.copy(c).addScaledVector(dir,own?.55:s*1.1);g.quaternion.copy(cam.quaternion);g.rotateZ((hurt?.05*Math.sin(t*22):.05*Math.sin(t*2.1+i)));g.scale.setScalar(s*k);
-   const q=(t+i*.7+S.seed*.37)%2.7,bl=q<.14?Math.abs(q/.07-1):1,lx=.10*Math.sin(t*.9+S.seed+i),ly=S.item?-.05:.04*Math.sin(t*1.3);
-   for(const[e,b,sd]of g.e){e.scale.set(1,hurt?bl*.85:cross?bl*.75:bl,1);e.pu.position.set(lx,ly,0);const ps=hurt?.72:act==='glow'?1.25:1;e.pu.scale.set(ps,ps,1);b.rotation.z=Math.PI/2+sd*(hurt?-.38:cross?.42:.12);b.position.y=(hurt?.78:cross?.56:.76)+.03*Math.sin(t*3)}
-   // the mouth chatters while the narrator speaks, with short rests
-   const talk=Math.max(0,Math.sin(t*13+i)*.6+Math.sin(t*7.3)*.5)*(Math.sin(t*1.9+i)>-.75?1:0);const open=act==='pain'?.55+.25*Math.sin(t*9):act==='swell'?.5+.4*u:talk;g.mo.visible=open>.12;g.mo.scale.set(act==='swell'?.7:1.05,.25+.8*open,.4);g.sm.visible=!g.mo.visible&&!hurt&&!cross;g.sd.visible=!g.mo.visible&&(hurt||cross)})}
+for(const[g,o]of[[toe,{b:0xc07a62,m:.35,s:40,h:.0004,w:.15,r:.6}],[ball,{m:.12,b:0xd98a80,s:60,h:.0001,w:1,r:.25}],[maw,{b:0x8a2a34,m:.35,s:70,h:.0006,v:.35,w:.95,r:.35}],[ear,{b:0xa86a5c,m:.4,s:55,h:.0005,v:.35,w:.7}],[vessel,{b:0x7a1418,m:.35,s:50,h:.0005,w:.8,r:.4}],[neuron,{b:0xa8683c,m:.5,s:60,h:.0006,w:.6}],[fibre,{b:0x5c1714,m:.5,s:60,h:.0004,v:.25,w:.7}],[block,{b:0x9c4a3c,m:.18,s:70,h:.0005,v:.10,w:.3,r:.55}]])
+  g.traverse(m=>{const q=m.material;if(!q?.isMeshPhysicalMaterial||q.userData.U)return;q.color.lerp(new THREE.Color(q.color).multiply(T(0xd8b09a)),q.vertexColors?.35:.55);tissue(q,{k:.1,...o})});
 window.VIEWS=[...new Set([...Object.keys(VIEW),...Object.keys(OWN)])];window.ITEMS=Object.keys(ITEM);
-const BG=[['#ffe66b','#ffc21f','#ff9d0a'],['#7ff0e0','#25cdb8','#0a9e98'],['#ffb3d1','#ff74a8','#ee3f86'],['#a9d8ff','#4fa8ff','#2b74ee'],['#d4b8ff','#a577fb','#7746e0'],['#d6f77c','#9ada35','#5cae1b']];
-function backdrop(i,t){const q=BG[i%BG.length],cx=W/2,cy=TALL?H*.52:H*.5,R=Math.hypot(W,H),g=c2.createRadialGradient(cx,cy,30*U,cx,cy,1150*U);g.addColorStop(0,q[0]);g.addColorStop(.5,q[1]);g.addColorStop(1,q[2]);c2.fillStyle=g;c2.fillRect(0,0,W,H);
-  c2.fillStyle='rgba(255,255,255,.13)';for(let k=0;k<12;k++){const a=k*Math.PI/6+t*.05;c2.beginPath();c2.moveTo(cx,cy);c2.arc(cx,cy,R,a,a+Math.PI/12);c2.fill()}
-  c2.save();for(let k=0;k<10;k++){const x=((rnd(k+i*9)+t*.008*(k%2?1:-1))%1+1)%1*W,y=((rnd(k+50+i*7)-t*.012*(1+rnd(k)))%1+1)%1*H,r=(8+22*rnd(k+90))*U;c2.fillStyle=`rgba(255,255,255,${.25+.25*rnd(k+20)})`;c2.beginPath();c2.arc(x,y,r,0,7);c2.fill()}c2.restore()}
+const BG=[['#c9d3d8','#74868f','#26323a'],['#dccfc0','#93806e','#352a23'],['#c3d4d0','#66837e','#1f302e'],['#d6c8cc','#8a727a','#30232a'],['#ccd0dc','#747d95','#252a3b'],['#d8d5c8','#8b8873','#302f25']];
+function backdrop(i,t){const q=BG[i%BG.length],cx=W*(.47+.02*Math.sin(t*.3)),cy=TALL?H*.42:H*.45,g=c2.createRadialGradient(cx,cy,20*U,W/2,H*.5,Math.hypot(W,H)*.60);g.addColorStop(0,q[0]);g.addColorStop(.42,q[1]);g.addColorStop(1,q[2]);c2.fillStyle=g;c2.fillRect(0,0,W,H)}
 const project=p=>{const v=p.clone().project(cam);return[(v.x+1)/2*W,(1-v.y)/2*H]};
 const beatAt=(t,bpm)=>{const u=(t*bpm/60)%1;return Math.exp(-u*7)*Math.sin(Math.min(1,u*8)*Math.PI/2)*1.3};
 const flow=(m,c,t,n,o={})=>{m.visible=true;for(let i=0;i<m.count;i++){if(i>=n){m.put(i,0,-99,0,0);continue}const u=(t*(o.sp??.35)+i/n)%1,p=c.getPointAt(lerp(o.a??0,o.b??1,u)),r=o.r??.006;m.put(i,p.x+(rnd(i)-.5)*r*2,p.y+(rnd(i+3)-.5)*r*2,p.z+(rnd(i+6)-.5)*r*2,(o.s??1)*(.7+.6*rnd(i+9)),t*2+i,i)}};
 const inBox=(m,k,t,n,o={})=>{m.visible=true;const a=geo[k].attributes.position,c=C[k];for(let i=0;i<m.count;i++){if(i>=n){m.put(i,0,-99,0,0);continue}const j=Math.floor(rnd(i*3.7+(o.seed??0))*a.count),f=o.f??.7;m.put(i,lerp(c.x,a.getX(j),f)+.003*Math.sin(t*1.7+i),lerp(c.y,a.getY(j),f)+.003*Math.sin(t*2+i*2),lerp(c.z,a.getZ(j),f)+.003*Math.cos(t+i*3),(o.s??1)*(.6+.7*rnd(i+9))*seg(t,rnd(i)*.8,rnd(i)*.8+.4))}};
 
-function build(S,t,d){const sub=S.subject,act=S.action||'still',own=OWN[sub];for(const k in G){G[k].visible=false;G[k].scale.setScalar(1);G[k].position.copy(k==='lungs'?V3():C[k]);const m=M[k]?.material;if(m?.emissive){m.emissive.set(0xff2a1a);m.emissiveIntensity=0}}for(const p of props)p.visible=false;bits.material.color.set(itemTint[S.item]??0xf5a623);bits.material.emissiveIntensity=0;
+function build(S,t,d){const sub=S.subject,act=S.action||'still',own=OWN[sub];for(const k in G){G[k].visible=false;G[k].scale.setScalar(1);G[k].position.copy(k==='lungs'?V3():C[k]);const m=M[k]?.material;if(m?.userData.U)m.userData.U.uMode.value=0;if(m?.emissive){m.emissive.set(0xff2a1a);m.emissiveIntensity=0}}for(const p of props)p.visible=false;bits.material.color.set(itemTint[S.item]??0xf5a623);bits.material.emissiveIntensity=0;
   let tgt,dist,yaw=0,pitch=.05;const u=clamp(t/d),dir=S.seed%2?1:-1,bpm=S.rate==='fast'?150:S.rate==='slow'?48:80;
   if(own){const z={toenail:[[.06,.05,.0],4.4],ear:[[.02,-.20,0],5.0],blood:[[0,0,-1],3.4],nerve:[[0,-.42,0],5.8],fibres:[[0,0,0],5.0],eye:[[0,0,-.1],5.0],tonsils:[[0,-.10,-.9],4.9],mouth:[[0,-.08,-.3],5.4]}[sub]??[[0,-.22,-.30],5.3];tgt=V3(...z[0]);dist=z[1];pitch={blood:0,toenail:.80,nerve:.05,ear:.08,fibres:.1,eye:.06,tonsils:.02,mouth:.02}[sub]??.36;yaw=sub==='blood'?0:sub==='toenail'?.42:sub==='tonsils'?.06*dir:sub==='mouth'?.2*dir:sub==='eye'?.30*dir:.30*dir;own.visible=true}
   if(SKIN.includes(sub))drawBlock(sub,t,d,act);
@@ -221,7 +246,8 @@ function build(S,t,d){const sub=S.subject,act=S.action||'still',own=OWN[sub];for
   if(sub==='fibres'){const k=act==='swell'?lerp(.8,1.25,ease(u)):act==='shrink'?lerp(1.15,.7,ease(u)):act==='pain'||act==='shake'?1+.10*Math.sin(t*14):1+.12*Math.sin(t*2.4);fibre.scale.set(k,1/Math.sqrt(k),k);fibre.f.forEach((m,i)=>{m.material.emissive.set(0xff2a1a);m.material.emissiveIntensity=act==='pain'?.25*rnd(i)+.25*Math.max(0,Math.sin(t*9+i)):0})}
   let pain=null;
   if(!own){const v=VIEW[sub]??VIEW.body;for(const k of v[0].split(' '))if(G[k])G[k].visible=true;tgt=V3(...v[1]);dist=v[2];const f=(FOCUS[sub]??'').split(' ').filter(k=>G[k]);
-   yaw=(BACK.includes(sub)?Math.PI:0)+.42*dir;if(['throat','nose'].includes(sub))yaw=1.05*dir;if(sub==='foot')pitch=.45;if(sub==='hand')yaw=.35;if(sub==='eye')yaw=.25;
+   yaw=(BACK.includes(sub)?Math.PI:0)+.42*dir;if(['throat','nose','head'].includes(sub))yaw=1.22*dir;if(sub==='foot')pitch=.45;if(sub==='hand')yaw=.35;if(sub==='eye')yaw=.25;
+   if(['head','throat','nose'].includes(sub))for(const k of['skin','bone','jaw']){const q=M[k].material.userData.U;q.uMode.value=1;q.uCut.value.x=Math.sign(yaw)}if(sub==='body')M.skin.material.userData.U.uMode.value=2;
    const bt=beatAt(t,bpm),br=Math.sin(t*(S.rate==='fast'?5:S.rate==='slow'?1:2));
    if(G.ventricle.visible){G.ventricle.scale.setScalar(1-.09*bt);G.coronary.scale.setScalar(1-.09*bt);G.atria.scale.setScalar(1-.07*beatAt(t+.13,bpm))}
    if(G.lungs.visible){const k=act==='shrink'?lerp(1,.72,ease(u)):1+.045*br;G.lungs.scale.set(k,1+(k-1)*.6,k);G.lungs.position.set(0,1.32*(1-G.lungs.scale.y),0)}
@@ -232,7 +258,7 @@ function build(S,t,d){const sub=S.subject,act=S.action||'still',own=OWN[sub];for
    if(act==='shake')each(k=>{G[k].position.x+=.0025*Math.sin(t*46);G[k].position.y+=.0018*Math.sin(t*39)});
    if(act==='pain'){hot(.28+.30*Math.max(0,Math.sin(t*7)));pain=1}
    if(act==='glow'){each(q=>M[q]?.material.emissive?.set(0xffa21a));hot(.22+.22*Math.sin(t*4))}
-   if(act==='fill'&&LQ[sub]){const lv=lerp(.12,.93,ease(clamp(t/(d*.85)))),s=lerp(.92,sub==='bladder'?1.45:1.22,lv);G[sub].visible=false;veil[sub].visible=true;veil[sub].scale.setScalar(s);LQ[sub].level(lv,t,s,sub==='bladder'?0xf6c62e:itemTint[S.item]??0xe8a24a)}
+   if(act==='fill'&&LQ[sub]){const lv=lerp(.12,.93,ease(clamp(t/(d*.85)))),s=lerp(.92,sub==='bladder'?1.45:1.22,lv);G[sub].scale.setScalar(s);const cu=M[sub].material.userData.U;cu.uMode.value=3;const w=CUT[sub];cu.uCut.value.set(C[sub].x+w[0],C[sub].y+w[1],C[sub].z);cu.uRad.value.set(w[2],w[3]);LQ[sub].level(lv,t,s,sub==='bladder'?0xf6c62e:itemTint[S.item]??0xe8a24a)}
    const it=items[S.item];
    if(act==='flow'||act==='fill'||(S.item&&['throat','stomach','mouth','intestines'].includes(sub))){const m=['water','ice'].includes(S.item)?drops:bits;if(['lungs','nose'].includes(sub))flow(S.item==='smoke'?puffs:drops,AIR,t,S.item==='smoke'?36:30,{sp:.4,r:.008,s:.8});else if(sub==='intestines')flow(m,GUT,t,60,{sp:.10,r:.006});else if(['brain','head','heart','liver','kidneys','pancreas','muscles','bladder'].includes(sub)&&act==='flow')inBox(m,f[0],t,90,{f:.85,s:sub==='muscles'?2:.9});else if(['throat','stomach','mouth'].includes(sub))flow(m,EAT,t,sub==='mouth'?16:46,{sp:.45,b:sub==='mouth'?.25:1,r:.006,s:.9});else if(sub==='vessels'||sub==='body')flow(m,EAT,t,40)}
    if(it){it.visible=true;const s=dist*.80,dx=(BIG.has(S.item)?.070:.082)*dist*-dir,k=out(clamp(t/.55));const right=V3(Math.cos(yaw),0,-Math.sin(yaw)),fw=V3(Math.sin(yaw),0,Math.cos(yaw));
@@ -249,9 +275,7 @@ function build(S,t,d){const sub=S.subject,act=S.action||'still',own=OWN[sub];for
   const mv=S.seed%3,orbit=(mv===0?.34:.18)*dir*(u-.5),push=mv===1?lerp(1.12,.92,ease(u)):mv===2?lerp(.94,1.06,ease(u)):lerp(1.06,.96,u),dive=S.role==='question'?lerp(own?1.6:3.2,1,out(t/.75)):lerp(1.10,1,out(t/.35));
   const D=dist*push*dive*(TALL?1:.86),Y=yaw+orbit+(S.role==='question'?.7*dir*(1-out(t/.8)):0),aim=tgt.clone();if(S.role==='question'&&!own)aim.y=lerp(1.05,tgt.y,out(t/.7));
   cam.position.set(aim.x+D*Math.cos(pitch)*Math.sin(Y),aim.y+D*Math.sin(pitch),aim.z+D*Math.cos(pitch)*Math.cos(Y));if(sub==='blood'){cam.position.set(.10*Math.sin(t*.7),.08*Math.cos(t*.6),1.2);aim.set(0,0,-4)}cam.lookAt(aim);
-  if(sub==='blood')cam.setViewOffset(W,H,0,0,W,H);else cam.setViewOffset(W,H,S.plain&&!TALL?-W*.19:0,H*(!TALL?.02:S.role==='question'?-.07:S.role==='answer'?-.02:.035),W,H);cam.updateProjectionMatrix();cam.updateMatrixWorld();drawFaces(S,t,d);
-  if(pain&&FACES[sub]){const[c,s]=FACES[sub][0];pain=c.clone().add(V3(s*1.5,s*1.25,0).applyQuaternion(cam.quaternion))}   // the ache sits beside the face, not on it
-  return pain}
+  if(sub==='blood')cam.setViewOffset(W,H,0,0,W,H);else cam.setViewOffset(W,H,S.plain&&!TALL?-W*.19:0,H*(!TALL?.02:S.role==='question'?-.07:S.role==='answer'?-.02:.035),W,H);cam.updateProjectionMatrix();cam.updateMatrixWorld();return pain}
 
 // ── words on screen ──
 const F='"Inter Display","Inter","DejaVu Sans"';
