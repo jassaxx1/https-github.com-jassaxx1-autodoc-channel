@@ -16,9 +16,9 @@ jobs:
     timeout-minutes: 350
     strategy:
       fail-fast: false
-      max-parallel: 18
+      max-parallel: 16
       matrix:
-        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -37,7 +37,7 @@ jobs:
       - name: Render
         run: |
           cd real && read EP NAME < render.txt
-          for try in 1 2; do python run.py "$EP" ${{ matrix.part }} 18 | grep -E "FRAME|Error" || true; done
+          for try in 1 2; do python run.py "$EP" ${{ matrix.part }} 16 | grep -E "FRAME|Error" || true; done
           ls f | wc -l
       - uses: actions/upload-artifact@v4
         if: always()

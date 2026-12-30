@@ -13,6 +13,6 @@ Wrapped and polar plunge also use heart, vessel and airway shapes from `open-ana
   best take of each line, sets the timing and adds music and sounds. The timing in `sound/<name>.json` drives the picture.
 - `python run.py <name> look [shots]` renders one check frame per shot; `python run.py <name> <part> <parts>` renders a share of the film.
 - A full Short takes over a day on one 4-core machine. Writing `<name> <folder in ready/>` in `render.txt` on a `claude/` branch
-  and pushing it renders on 18 free GitHub machines, joins picture and sound with `over.py`, and saves the video in `ready/`.
+  and pushing it renders on 16 free GitHub machines, joins picture and sound with `over.py`, and saves the video in `ready/`.
 - `xray/prep.py` and `anatomy2.mjs` build the model files, which are not kept in the repo.
 - Change the script or voice only before the render: a new voice means new timing, so every frame has to be made again.
