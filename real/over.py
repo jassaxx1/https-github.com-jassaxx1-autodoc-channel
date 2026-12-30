@@ -26,7 +26,7 @@ def text(ep,T):
     if ep not in _tx:
         import importlib; m=importlib.import_module('ep_'+ep); S=T['scenes']
         def at(i,w): return S[i]['start']+w if not isinstance(w,str) else next(q for g in S[i]['words'] for q,x in zip(g['t'],g['words']) if w in x)
-        _tx[ep]=([(at(i,w),S[i]['end'],ls) for i,w,ls in m.HEAD],[(at(i,w),S[i]['end'],*r) for i,w,*r in m.TAG])
+        _tx[ep]=([(at(i,w),S[i]['end'],ls) for i,w,ls in m.HEAD],[(at(i,w),at(i,r[4]) if len(r)>4 else S[i]['end'],*r[:4]) for i,w,*r in m.TAG])
     return _tx[ep]
 def pop(t): return 1 if t>.16 else .82+.18*(1-(1-t/.16)**2)
 def frame(im,t,ep,T):
@@ -46,17 +46,32 @@ def frame(im,t,ep,T):
             if w['a']<=t<w['b']:
                 on=max([i for i,q in enumerate(w['t']) if t>=q-.02] or [0]); put(im,label(tuple((x,Y if i==on else WH) for i,x in enumerate(w['words'])),84,960),540,1330,.9+.1*min(1,(t-w['a'])/.08))
     return im
-def one(a,ep,T): return frame(Image.open(a[1]).convert('RGB'),a[0]/30,ep,T).tobytes()
+def one(a,ep,T):
+    n,(p,z,x,y)=a; im=Image.open(p).convert('RGB')
+    if z!=1: w,h=im.width/z,im.height/z; l,t=min(max(0,x*im.width-w/2),im.width-w),min(max(0,y*im.height-h/2),im.height-h); im=im.crop((round(l),round(t),round(l+w),round(t+h)))
+    return frame(im,n/30,ep,T).tobytes()
+def plan(ep,T):
+    """which picture each frame of the film shows. CUTS in the episode file add extra cuts inside a line:
+    {line: [(word or seconds, shot, first frame or None to carry on, speed, zoom, x, y), ...]}"""
+    import importlib; m=importlib.import_module('ep_'+ep); C=getattr(m,'CUTS',{}); S=T['scenes']; N=names(T); L={}
+    for i,k in N: L[i]=max(L.get(i,0),k)
+    at=lambda i,w: S[i]['start']+w if not isinstance(w,str) else next(q for g in S[i]['words'] for q,x in zip(g['t'],g['words']) if w in x)
+    out=[]
+    for n,(i,k) in enumerate(N):
+        z=(1,.5,.5); a=[(round(at(i,c[0])*30),)+tuple(c[1:]) for c in C.get(i,[])]; a=[c for c in a if c[0]<=n]
+        if a: f0,sh,first,sp,*z=a[-1]; i,k=(sh,k) if first is None else (sh,int(first+(n-f0)*sp)); k=min(k,L[i])
+        out.append((i,k,*z))
+    return out
 def names(T):
     out=[]; S=T['scenes']; k=0; p=-1
     for m in range(round(T['dur']*30)):
         i=max(j for j,s in enumerate(S) if s['start']<=m/30+1e-6); k=k+1 if i==p else 0; p=i; out.append((i,k))
     return out
 if __name__=='__main__':
-    ep,tj,wav,fd,out=sys.argv[1:6]; T=json.load(open(tj)); P=[f'{fd}/{i:02d}_{k:04d}.jpg' for i,k in names(T)]; N=len(P)
-    if len(sys.argv)>7: n=int(sys.argv[7]); frame(Image.open(P[n]).convert('RGB'),n/30,ep,T).save(out,quality=93); sys.exit()
-    miss=[n for n in range(N) if not os.path.exists(P[n])]; assert not miss,(len(miss),miss[:9])
-    p=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s','1080x1920','-r','30','-i','-','-i',wav,'-af','loudnorm=I=-14:TP=-1.5:LRA=11,volume=1.2dB,aresample=48000','-vf','scale=out_color_matrix=bt709:out_range=tv,format=yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-c:v','libx264','-preset','medium','-crf','20','-c:a','aac','-b:a','192k','-ac','2','-shortest','-movflags','+faststart',out],stdin=subprocess.PIPE)
+    ep,tj,wav,fd,out=sys.argv[1:6]; T=json.load(open(tj)); P=[(f'{fd}/{i:02d}_{k:04d}.jpg',*z) for i,k,*z in plan(ep,T)]; N=len(P)
+    if len(sys.argv)>7: n=int(sys.argv[7]); Image.frombytes('RGB',(1080,1920),one((n,P[n]),ep,T)).save(out,quality=93); sys.exit()
+    miss=[n for n in range(N) if not os.path.exists(P[n][0])]; assert not miss,(len(miss),miss[:9])
+    p=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s','1080x1920','-r','30','-i','-','-i',wav,'-af','loudnorm=I=-14:TP=-1.5:LRA=11,volume=1.2dB,aresample=48000','-vf','scale=out_color_matrix=bt709:out_range=tv,format=yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-c:v','libx264','-preset','medium','-crf','23','-c:a','aac','-b:a','192k','-ac','2','-shortest','-movflags','+faststart',out],stdin=subprocess.PIPE)
     from concurrent.futures import ProcessPoolExecutor; import functools
     with ProcessPoolExecutor(4) as ex:
         for b in ex.map(functools.partial(one,ep=ep,T=T),enumerate(P),chunksize=8): p.stdin.write(b)
