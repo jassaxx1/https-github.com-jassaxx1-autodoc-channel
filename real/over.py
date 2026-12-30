@@ -28,6 +28,9 @@ def text(ep,T):
         def at(i,w): return S[i]['start']+w if not isinstance(w,str) else next(q for g in S[i]['words'] for q,x in zip(g['t'],g['words']) if w in x)
         _tx[ep]=([(at(i,w),S[i]['end'],ls) for i,w,ls in m.HEAD],[(at(i,w),S[i]['end'],*r) for i,w,*r in m.TAG])
     return _tx[ep]
+def cap(ep):
+    """caption centre and widest width; an episode file can set CAP to stay clear of the app buttons on the right"""
+    import importlib; return getattr(importlib.import_module('ep_'+ep),'CAP',(540,960))
 def pop(t): return 1 if t>.16 else .82+.18*(1-(1-t/.16)**2)
 def frame(im,t,ep,T):
     if im.size!=(1080,1920): im=im.resize((1080,1920),Image.LANCZOS).filter(ImageFilter.UnsharpMask(1.2,45,2))
@@ -44,7 +47,7 @@ def frame(im,t,ep,T):
     for s in T['scenes']:
         for w in s['words']:
             if w['a']<=t<w['b']:
-                on=max([i for i,q in enumerate(w['t']) if t>=q-.02] or [0]); put(im,label(tuple((x,Y if i==on else WH) for i,x in enumerate(w['words'])),84,960),540,1330,.9+.1*min(1,(t-w['a'])/.08))
+                on=max([i for i,q in enumerate(w['t']) if t>=q-.02] or [0]); put(im,label(tuple((x,Y if i==on else WH) for i,x in enumerate(w['words'])),84,cap(ep)[1]),cap(ep)[0],1330,.9+.1*min(1,(t-w['a'])/.08))
     return im
 def one(a,ep,T): return frame(Image.open(a[1]).convert('RGB'),a[0]/30,ep,T).tobytes()
 def names(T):
