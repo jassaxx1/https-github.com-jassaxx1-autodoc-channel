@@ -30,3 +30,32 @@ jobs:
           name: offline-test-render
           path: out/
           retention-days: 3
+
+  voice:   # the lively voice really installs and speaks here, laugh included
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libcairo2-dev pkg-config > /dev/null
+      - run: pip install -r requirements.txt
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/huggingface/hub/models--ResembleAI--chatterbox-turbo
+            ~/.cache/huggingface/hub/models--Systran--faster-whisper-small.en
+          key: voice-chatterbox-turbo-1
+      - run: bash scripts/setup_voice.sh
+      - name: Say a line and laugh
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from autodoc import tts
+          from autodoc.util import load_config
+          cfg = load_config()
+          nar = tts.Narrator({"tts": {**cfg["tts"], **cfg["formats"]["short"]["voice"], "fallback": []}})
+          print(nar.say("And you pee out more water than you drank. Worst deal ever!", Path("line.wav"), "laugh"), "seconds,", nar.used)
+          PY

@@ -20,6 +20,7 @@ class Scene:
     image: str = ""                 # "real" look: what the AI image shows (photoreal 3D render)
     label: str = ""                 # "real" look: a small on-screen callout ("dark spots")
     motion: str = ""                # "real" look: what moves in the AI video clip
+    sound: str = ""                 # a laugh, chuckle, sigh or gasp the voice makes with this line (never in the captions)
 
 
 @dataclass
@@ -42,12 +43,18 @@ class Script:
 
 
 def from_dict(d: dict) -> Script:
-    scenes = [Scene(**{k: v for k, v in sc.items() if k in ("narration", "visual_query", "fallback_query", "chapter", "image", "label", "motion")},
+    scenes = [Scene(**{k: v for k, v in sc.items() if k in ("narration", "visual_query", "fallback_query", "chapter", "image", "label", "motion", "sound")},
                     visual=anim.validate(sc.get("visual")))
               for sc in d["scenes"]]
     return Script(kind=d["kind"], title=d["title"], description=d.get("description", ""), tags=d.get("tags", []),
                   thumbnail_text=d.get("thumbnail_text", ""), scenes=scenes, factcheck=d.get("factcheck", {}),
                   captions=d.get("captions", {}))
+
+
+def joke_words(cfg: dict, kind: str) -> int:
+    """The most words a script may have once its jokes are in; 0 = this format gets no jokes. The lively voice talks fast:
+    146 words came out at 44 seconds."""
+    return int(word_budget(cfg, kind) * 1.3) if cfg["formats"][kind].get("jokes") else 0
 
 
 def word_budget(cfg: dict, kind: str) -> int:
@@ -161,6 +168,8 @@ For each flagged scene return a corrected narration of similar length, in the sa
 SOURCE fully supports. Saying a medical term in simple words is not an error if the meaning is right.
 
 JSON shape: {{"issues": [{{"scene": <index>, "claim": "...", "problem": "...", "fixed_narration": "..."}}]}}
+Jokes are not factual claims: leave playful exaggeration, silly comparisons and body parts that "talk" or "complain" alone.
+Do flag a joke if a viewer could believe something false because of it, or if it makes a warning sound harmless.
 Do NOT flag the show's framing, which is not a factual claim: the narrator introducing himself, the series intro
 ("Day N of 30:"), the teaser for tomorrow's episode, or a call to follow/subscribe.
 Return {{"issues": []}} if everything is supported.
@@ -375,7 +384,7 @@ def fact_check(llm: LLM, script: Script, research: Research) -> Script:
             if fixed and m and not fixed.lower().startswith("day "):   # keep the series intro line
                 fixed = m.group(1) + " " + fixed
             if fixed:
-                sc.narration = fixed
+                sc.narration, sc.sound = fixed, ""   # no laugh left over from the old wording
             if sc.visual and sc.visual.get("type") == "host":   # keep the narrator, drop his board's claim
                 sc.visual = dict(sc.visual, subtitle="")
             elif sc.visual and sc.visual.get("type") == "3d":   # the model shows no claim, only its card does

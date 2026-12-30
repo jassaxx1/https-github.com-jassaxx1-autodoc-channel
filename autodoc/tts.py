@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 import re
 import shutil
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -129,24 +131,86 @@ def _kokoro(text: str, out: Path, cfg: dict) -> None:
     raw.unlink(missing_ok=True)
 
 
-ENGINES = {"edge": _edge, "piper": _piper, "espeak": _espeak, "kokoro": _kokoro}
+SOUNDS = ("laugh", "chuckle", "sigh", "gasp")   # what the lively voice can do besides talking
+VOICES = Path(__file__).resolve().parent.parent / "assets" / "voices"
+_WORKER: dict = {}
+
+
+class _Voice:
+    """The lively voice lives in its own process (see autodoc/voice/worker.py), started once per run."""
+
+    def __init__(self):
+        py = Path(os.environ.get("AUTODOC_VOICE_PY") or CACHE / "chatterbox" / "venv" / "bin" / "python")
+        if not py.exists():
+            raise RuntimeError("the lively voice is not installed (scripts/setup_voice.sh)")
+        self.log = open(CACHE / "chatterbox.log", "w")  # noqa: SIM115
+        self.p = subprocess.Popen([str(py), str(Path(__file__).parent / "voice" / "worker.py")], stdin=subprocess.PIPE,
+                                  stdout=subprocess.PIPE, stderr=self.log, text=True)
+        self.answer(1200)   # the first run downloads the models
+
+    def answer(self, limit: int) -> dict:
+        timer = threading.Timer(limit, self.p.kill)
+        timer.start()
+        try:
+            line = self.p.stdout.readline()
+        finally:
+            timer.cancel()
+        if not line:
+            raise RuntimeError(f"the lively voice stopped (see {self.log.name})")
+        return json.loads(line)
+
+    def say(self, job: dict) -> None:
+        self.p.stdin.write(json.dumps(job) + "\n")
+        self.p.stdin.flush()
+        r = self.answer(600)
+        if not r.get("ok"):
+            raise RuntimeError(r.get("error"))
+
+
+def close() -> None:
+    """Stop the lively voice: it holds a few GB of memory the renderer can use."""
+    v = _WORKER.pop("voice", None)
+    if v:
+        v.p.kill()
+        v.p.wait()
+        v.log.close()
+
+
+def _chatterbox(text: str, out: Path, cfg: dict) -> None:
+    """Chatterbox-Turbo (MIT), run locally: acts the line, laughs and sighs. The voice is a computer-made one (Kokoro), no real person's."""
+    v = _WORKER.get("voice")
+    if v is None or v.p.poll() is not None:
+        v = _WORKER["voice"] = _Voice()
+    raw = out.with_suffix(".raw.wav")
+    v.say({"text": text, "sound": cfg.get("_sound", ""), "ref": str(VOICES / f"{cfg.get('chatterbox_voice', 'bm_fable')}.flac"),
+           "out": str(raw)})
+    run(["ffmpeg", "-y", "-v", "error", "-i", str(raw), "-af",
+         f"silenceremove=start_periods=1:start_threshold=-45dB,atempo={float(cfg.get('chatterbox_speed', 1.0))}",
+         "-ar", "44100", "-ac", "1", str(out)])
+    raw.unlink(missing_ok=True)
+
+
+ENGINES = {"edge": _edge, "piper": _piper, "espeak": _espeak, "kokoro": _kokoro, "chatterbox": _chatterbox}
+
+
+def fallbacks(cfg: dict) -> list[str]:
+    fb = cfg.get("fallback") or []
+    return [fb] if isinstance(fb, str) else list(fb)
 
 
 class Narrator:
     def __init__(self, cfg: dict, engine: str | None = None):
         self.cfg = cfg["tts"]
         self.order = [engine or self.cfg["engine"]]
-        fb = self.cfg.get("fallback")
-        if fb and fb not in self.order:
-            self.order.append(fb)
+        self.order += [fb for fb in fallbacks(self.cfg) if fb not in self.order]
         self.used: str | None = None
 
-    def say(self, text: str, out: Path) -> float:
-        """Synthesize one scene to WAV and return its length in seconds."""
+    def say(self, text: str, out: Path, sound: str = "") -> float:
+        """Synthesize one scene to WAV and return its length in seconds. `sound`: a laugh or sigh, for voices that can."""
         text = clean_for_speech(text)
         for engine in list(self.order):
             try:
-                ENGINES[engine](text, out, self.cfg)
+                ENGINES[engine](text, out, {**self.cfg, "_sound": sound if sound in SOUNDS else ""})
                 if self.used != engine:
                     log.info("TTS engine: %s", engine)
                 self.used = engine

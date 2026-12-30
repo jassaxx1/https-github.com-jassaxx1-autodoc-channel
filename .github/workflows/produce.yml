@@ -110,6 +110,20 @@ jobs:
 
       - run: pip install -r requirements.txt
 
+      - name: Cache the lively voice
+        id: voice_cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/huggingface/hub/models--ResembleAI--chatterbox-turbo
+            ~/.cache/huggingface/hub/models--Systran--faster-whisper-small.en
+          key: voice-chatterbox-turbo-1
+
+      - name: Install the lively voice
+        continue-on-error: true      # without it the bot talks in its calm backup voice
+        timeout-minutes: 12
+        run: bash scripts/setup_voice.sh
+
       - name: Make videos
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY || secrets.GEMINI }}

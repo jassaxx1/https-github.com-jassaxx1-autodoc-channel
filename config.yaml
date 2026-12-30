@@ -131,6 +131,12 @@ formats:
     max_seconds: 58            # stay under 60 s so it's a Short in every region and surface
     tts_rate: "+14%"           # energetic: top Shorts talk fast (Edge fallback)
     kokoro_speed: 1.18         # the same for the Kokoro voice
+    jokes: true                # the joke writer puts a few jokes in (never on a serious line)
+    voice:                     # a lively voice that acts, laughs and sighs; Shorts only
+      engine: chatterbox       # free and local (scripts/setup_voice.sh); the calm voice below takes over if it fails
+      chatterbox_voice: bm_fable   # assets/voices/: bm_fable = British storyteller, am_puck = playful American, af_bella = lively woman
+      chatterbox_speed: 1.08
+      fallback: [kokoro, edge]
     scene_pause: 0.06          # no dead air between scenes
     crossfade: 0.22            # snappy cuts
     tail: 0.6                  # a beat to read the answer card, then straight back to the question
@@ -140,7 +146,7 @@ formats:
     caption_words: 2
 
 tts:
-  engine: kokoro               # kokoro (natural open voice, runs locally) | edge (online, no key) | piper | espeak
+  engine: kokoro               # kokoro (natural open voice, runs locally) | chatterbox (lively, laughs) | edge (online, no key) | piper | espeak
   fallback: edge               # used automatically if the main engine fails
   kokoro_voice: am_michael     # picked by ear from 6 samples
   kokoro_speed: 1.12

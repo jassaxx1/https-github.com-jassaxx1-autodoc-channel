@@ -15,7 +15,8 @@ from . import actors as A
 from . import anim, body3d, stats, audio, captions, crew, render, research, script as scripting, thumbnail, topics, upload, instagram
 from .crew import analysts, inspectors, optimizer, publishers, writers
 from .llm import LLM
-from .tts import Narrator
+from . import tts
+from .tts import Narrator, fallbacks
 from .util import ROOT, duration, load_config, log, run, slugify, write_json
 from .visuals import AIImageFinder, ClipFinder, ImageFinder, Visual, callout, frame_image, overlay_png, prepare_clip, title_card
 
@@ -99,22 +100,24 @@ def produce(cfg: dict, script: scripting.Script, res: research.Research, workdir
 
     # 1. Voice. If the primary engine dies mid-video, redo everything with the fallback so the voice stays consistent.
     tcfg = cfg
-    if fmt.get("tts_rate") or fmt.get("kokoro_speed"):   # Shorts can talk a little faster
+    if fmt.get("tts_rate") or fmt.get("kokoro_speed") or fmt.get("voice"):   # Shorts: a livelier voice that talks a little faster
         tcfg = type(cfg)(cfg)
         tcfg["tts"] = {**cfg["tts"], **({"edge_rate": fmt["tts_rate"]} if fmt.get("tts_rate") else {}),
-                       **({"kokoro_speed": fmt["kokoro_speed"]} if fmt.get("kokoro_speed") else {})}
+                       **({"kokoro_speed": fmt["kokoro_speed"]} if fmt.get("kokoro_speed") else {}), **(fmt.get("voice") or {})}
 
     def narrate(engine):
         nar = Narrator(tcfg, engine)
-        return [(work / f"vo_{i:03d}.wav", nar.say(s.narration, work / f"vo_{i:03d}.wav")) for i, s in enumerate(script.scenes)], nar.used
+        return [(work / f"vo_{i:03d}.wav", nar.say(s.narration, work / f"vo_{i:03d}.wav", s.sound)) for i, s in enumerate(script.scenes)], nar.used
     try:
         voiced, engine_used = narrate(tts_engine)
     except Exception as e:  # noqa: BLE001
-        fb = cfg["tts"].get("fallback")
-        if not fb or fb == (tts_engine or cfg["tts"]["engine"]):
+        fb = next((x for x in fallbacks(tcfg["tts"]) if x != (tts_engine or tcfg["tts"]["engine"])), None)
+        if not fb:
             raise
         log.warning("Narration failed (%s); redoing with %s", e, fb)
         voiced, engine_used = narrate(fb)
+    finally:
+        tts.close()
     scenes, voiced = fit_to_length(voiced, script.scenes, fmt, pause)
     script.scenes = scenes
     scene_durs = [d + pause for _, d in voiced]
@@ -407,7 +410,7 @@ def main(argv=None) -> int:
                     help="upload videos that were already made (an out/<date-topic> folder) and stop")
     ap.add_argument("--style", choices=["default", "footage", "real"], default="default",
                     help="footage = real free-licensed video clips; real = photoreal AI 3D-render images with labels")
-    ap.add_argument("--tts", choices=["kokoro", "edge", "piper", "espeak"], help="override tts.engine")
+    ap.add_argument("--tts", choices=["chatterbox", "kokoro", "edge", "piper", "espeak"], help="override tts.engine")
     ap.add_argument("--out", default=str(ROOT / "out"))
     ap.add_argument("--config", default=None)
     ap.add_argument("-v", "--verbose", action="store_true")
@@ -549,7 +552,7 @@ def _make(a, cfg, llm, state, res, kinds, given) -> bool:
         else:
             s = scripting.write(llm, cfg, res, kind, teaser=(kind == "short" and "long" in kinds))
             if team and not llm.offline:
-                writers.before_factcheck(helper, s, res, report)
+                writers.before_factcheck(helper, s, res, report, scripting.joke_words(cfg, kind))
             s = scripting.fact_check(llm, s, res)
             if team and not llm.offline:
                 writers.after_factcheck(helper, s, res, report)

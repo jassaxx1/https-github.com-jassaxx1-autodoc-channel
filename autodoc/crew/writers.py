@@ -1,11 +1,12 @@
-"""Team 3, writers. The head writer and the fact-checker live in autodoc/script.py; these four work around them:
-write -> hook doctor -> plain-words editor -> packager -> fact-check -> safety editor."""
+"""Team 3, writers. The head writer and the fact-checker live in autodoc/script.py; these five work around them:
+write -> hook doctor -> plain-words editor -> joke writer -> packager -> fact-check -> safety editor."""
 from __future__ import annotations
 
 import re
 
 from .. import script as scripting
 from ..research import Research
+from ..tts import SOUNDS
 from ..util import log
 from . import Report
 
@@ -75,6 +76,52 @@ def plain(llm, s: scripting.Script, res: Research) -> str:
     return f"{len(done)} scene(s) put in simpler words" if done else "already plain"
 
 
+# No joke, laugh or giggle ever goes on a line like this.
+SERIOUS = re.compile(r"\b(dea(?:d|th|ths|dly)|die[sd]?|dying|fatal|kill\w*|cancer\w*|tumou?r\w*|seizures?|strokes?|heart attacks?|cardiac arrest|"
+                     r"suicid\w*|self-harm|overdos\w*|miscarr\w*|dement\w*|alzheimer\w*|emergency|hospital\w*|coma|dangerous|"
+                     r"life-threatening|doctor|warning)\b", re.I)
+
+
+def jokes(llm, s: scripting.Script, res: Research, budget: int = 0) -> str:
+    """Owner, 29 Dec 2026: "Not just flat make some jokes in voice". Runs before the fact-check, so every joke is checked."""
+    data = llm.json(
+        "You are the comedy writer of a health-science channel: warm, cheeky, quick. JSON only.",
+        "Make this voice-over funny without changing one fact. Rewrite 3 to 5 middle scenes so each keeps its fact and gets a "
+        "short joke. What works: a body part that talks or complains (\"Your kidneys shout: we got this! They do not got this.\"), "
+        "an everyday comparison (\"That's not a drink. That's soup!\"), a dry aside after the fact (\"Rude.\").\n"
+        "Rules:\n"
+        "- Keep every number, every hedge (may, can, about) and the meaning exactly. Add no new facts.\n"
+        "- Never joke about death, danger, warnings, serious illness, pain someone lives with, body size or looks, or any group "
+        "of people. If the whole topic is grave, return no rewrites.\n"
+        "- Never touch the first or the last scene. Under 22 words per scene, at most 8 words longer than before. No puns that "
+        "need reading, no emojis, no brackets.\n"
+        '- sound: what the voice does with that line, "laugh" or "chuckle" (after it), "sigh" or "gasp" (before it), or "". '
+        "At most 3 in the whole video.\n"
+        '{"rewrites": [{"index": scene number, "text": "the whole new line", "sound": "laugh|chuckle|sigh|gasp|"}]}\n\n'
+        f"SCRIPT:\n{_numbered(s)}", key="rewrites")
+    done, sounds = set(), 0
+    for r in data.get("rewrites") or []:
+        text = re.sub(r"\[[^\]]*\]", "", " ".join(str(r.get("text") or "").split())).strip() if isinstance(r, dict) else ""
+        i = r.get("index") if text else None
+        if not isinstance(i, int) or not 0 < i < len(s.scenes) - 1 or i in done:
+            continue
+        old = s.scenes[i].narration
+        if SERIOUS.search(old) or SERIOUS.search(text) or not 3 <= len(text.split()) <= min(30, len(old.split()) + 12):
+            continue
+        if sorted(re.findall(r"\d+", text)) != sorted(re.findall(r"\d+", old)):   # a number went missing or changed
+            continue
+        if budget and s.words + len(text.split()) - len(old.split()) > budget:   # too long: a scene would be cut
+            continue
+        log.info("Joke, scene %d: %r -> %r", i + 1, old, text)
+        s.scenes[i].narration = text
+        done.add(i)
+        sound = str(r.get("sound") or "").strip().lower()
+        if sound in SOUNDS and sounds < 3:
+            s.scenes[i].sound = sound
+            sounds += 1
+    return f"{len(done)} joke(s), {sounds} laugh(s) or sigh(s)" if done else "no jokes fit this one"
+
+
 def package(llm, s: scripting.Script, res: Research) -> str:
     """Title and thumbnail words, plus a caption written for each platform."""
     data = llm.json(
@@ -107,7 +154,8 @@ def safety(llm, s: scripting.Script, res: Research) -> str:
     data = llm.json(
         "You are the medical safety editor of a health channel. JSON only.",
         "Find text that gives personal medical advice, a dose, a diagnosis or a cure promise, encourages something "
-        "dangerous, or claims something the SOURCE does not support. Return a corrected version of similar length "
+        "dangerous, or claims something the SOURCE does not support. Jokes and body parts that talk are fine unless a joke "
+        "misleads or plays down a danger. Return a corrected version of similar length "
         "for each. Style is not your job. Leave good text alone.\n"
         '{"fixes": [{"where": "scene" or a field name, "index": scene number, "text": "corrected text", "reason": "..."}]}\n\n'
         f"FIELDS:\n{listing}\n\nSCENES:\n{_numbered(s)}\n\nSOURCE:\n{res.text}", key="fixes")
@@ -116,7 +164,7 @@ def safety(llm, s: scripting.Script, res: Research) -> str:
         text = " ".join(str(f.get("text") or "").split()) if isinstance(f, dict) else ""
         where = f.get("where") if text else None
         if where == "scene" and isinstance(f.get("index"), int) and 0 <= f["index"] < len(s.scenes):
-            s.scenes[f["index"]].narration = text
+            s.scenes[f["index"]].narration, s.scenes[f["index"]].sound = text, ""
         elif where == "title":
             s.title = scripting.finish_title(text.replace("#", "")[:70], res, s.kind)
         elif where in ("thumbnail_text", "description"):
@@ -129,10 +177,13 @@ def safety(llm, s: scripting.Script, res: Research) -> str:
     return f"{n} line(s) made safer" if n else "nothing to fix"
 
 
-def before_factcheck(llm, s: scripting.Script, res: Research, report: Report) -> None:
+def before_factcheck(llm, s: scripting.Script, res: Research, report: Report, joke_words: int = 0) -> None:
+    """joke_words: the most words the script may have with its jokes in; 0 = no joke writer (long films)."""
     report.add(TEAM, "Head writer", f"{len(s.scenes)} scenes, {s.words} words")
     report.run(TEAM, "Hook doctor", lambda: (None, hook(llm, s, res)))
     report.run(TEAM, "Plain-words editor", lambda: (None, plain(llm, s, res)))
+    if joke_words:
+        report.run(TEAM, "Joke writer", lambda: (None, jokes(llm, s, res, joke_words)))
     report.run(TEAM, "Packager", lambda: (None, package(llm, s, res)))
 
 
