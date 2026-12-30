@@ -70,18 +70,18 @@ def card(k=1):
     o=mesh('card',[(-9,0,-6),(9,0,-6),(9,0,8),(-9,0,8)],[(0,1,2,3)],m.m,False); o.location=(0,6.5,1.1)
 def bar(k=1):
     world('3a1c14','0a0403',.8); light((-3,-2.5,4),(0,0,.6),1.6,190*k,(1,.93,.85)); light((3,1.5,2.5),(0,0,.6),1.2,90*k,(1,.75,.5)); card(k); light((-2.2,.5,1),(0,0,.7),.35,45*k,(.8,.9,1),sy=2.5)
-def s_flute(mode):
+def s_flute(mode,dur):
     bar(); table(); bokeh(y=4.5,spread=4); c=cam(70,2.2 if mode!='two' else 3.2)
     if mode=='hero':
         f=flute(nb=210)
-        def g(t): f(t); u=t/1.75; aim(c,L3((.5,-5.4,1.6),(.12,-3.3,1.55),ease(.15+.85*u)),L3((0,0,.75),(0,0,1.12),u),.03*(1-u))
+        def g(t): f(t); u=t/dur; aim(c,L3((.5,-5.4,1.6),(.12,-3.3,1.55),ease(.15+.85*u)),L3((0,0,.75),(0,0,1.12),u),.03*(1-u))
     elif mode=='two':
         a=flute(-.52,seed=1); b=flute(.52,fizz=0)
         def g(t):
-            a(t); k=seg(t,3.3,4.2); aim(c,L3((-.35,-7.6,1.6),(.3,-6.8,1.45),ease(t/5.7)),L3((-.04,0,.55),(.05,0,.58),ease(t/5.7)))
+            a(t); aim(c,L3((-.35,-7.6,1.6),(.3,-6.8,1.45),ease(t/dur)),L3((-.04,0,.55),(.05,0,.58),ease(t/dur)))
     elif mode=='macro':
         f=flute(nb=330)
-        def g(t): f(t+3); aim(c,(.05,-1.55,lerp(.55,.95,t/1.3)),(0,0,lerp(.62,1.08,t/1.3)))
+        def g(t): f(t+3); aim(c,(.05,-1.55,lerp(.55,.95,t/dur)),(0,0,lerp(.62,1.08,t/dur)))
     return g
 # ---------------------------------------------------------------- tubes seen from inside
 def tube(mat,rad,length=16,nz=520,na=128,name='tube'):

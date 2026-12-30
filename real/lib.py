@@ -14,8 +14,9 @@ def reset():
     s.view_settings.view_transform='AgX'; s.view_settings.look='AgX - Medium High Contrast'
     s.render.image_settings.file_format='JPEG'; s.render.image_settings.quality=94
     s.render.fps=30; return s
+J2=json.load(open(D+'/body2.json')) if os.path.exists(D+'/body2.json') else {}; BIN2=open(D+'/body2.bin','rb').read() if J2 else b''
 def raw(k):
-    e=J[k]; v=np.frombuffer(BIN,'<f4',e['v']*3,e['pos']).reshape(-1,3); i=np.frombuffer(BIN,'<u4',e['i'],e['idx']).reshape(-1,3)
+    e=J2[k] if k in J2 else J[k]; BIN_=BIN2 if k in J2 else BIN; v=np.frombuffer(BIN_,'<f4',e['v']*3,e['pos']).reshape(-1,3); i=np.frombuffer(BIN_,'<u4',e['i'],e['idx']).reshape(-1,3)
     return np.stack([v[:,0],-v[:,2],v[:,1]],1)*10,i
 def mesh(name,v,f,mat=None,smooth=True):
     m=bpy.data.meshes.new(name); m.from_pydata(np.asarray(v).tolist(),[],[tuple(int(q) for q in x) for x in f]); m.validate(); m.update()
