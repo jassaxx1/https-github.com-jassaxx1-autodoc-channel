@@ -1,0 +1,9 @@
+"""What does creatine actually do inside you?"""
+from ep_champ import Y,WH,R,G
+B=(140,214,255)
+def shots():
+    from sets3 import s_powder,s_organs,s_arm,s_fibres,s_skin,s_kidneys,s_legs,s_abs
+    return [lambda d:s_powder(d),lambda d:s_organs(('side',d)),lambda d:s_abs(d,'blue',crunch=0),lambda d:s_arm(d),lambda d:s_arm(d,'hold','wine'),lambda d:s_fibres(d,'pull'),lambda d:s_fibres(d,'swell','blue'),lambda d:s_skin(d,0),lambda d:s_kidneys(d),lambda d:s_arm(d,'lift','violet')]
+CHEAP=set()
+HEAD=[(0,0,[('WHAT CREATINE',96,WH),('DOES INSIDE YOU',88,Y)]),(1,'HALF',[('ABOUT HALF',108,Y),('you make yourself',60,WH)]),(2,'95',[('95%',170,Y),('IN YOUR MUSCLES',88,WH)]),(3,'ATP',[('ATP',160,Y),('your fast fuel',60,WH)]),(4,'ONE',[('+1 REP',160,G)]),(5,'STEROID',[('NOT A STEROID',96,WH)]),(6,'WATER',[('IT IS WATER',112,B),('at first, some of it',56,WH)]),(7,0,[('HAIR LOSS?',112,WH),('mostly no link',64,G)]),(8,0,[('KIDNEYS?',120,WH),('PROBLEMS? ASK A DOCTOR',64,Y)]),(9,'BATTERY',[('SPARE BATTERY',98,Y),('YOU STILL LIFT',88,WH)])]
+TAG=[]

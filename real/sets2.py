@@ -103,13 +103,13 @@ def s_eye(dur,blinks=(.5,)):
 
 def s_cells(dur,n=170,cam_=((0,-6.5,.2),(.5,-4.6,.1)),bg='wine',fall=0):
     """red blood cells tumbling in the light"""
-    pr=[(x,.5*math.sqrt(max(0,1-x*x))*(.207+2.0*x*x-1.12*x**4)) for x in np.linspace(0,1,24)]; rb=lathe('rbc',[(max(x,.001),-z) for x,z in pr]+[(max(x,.001),z) for x,z in pr[::-1]],tissue('rbc','c4201e','8e0c10',sss=.3,rough=.33,coat=.7,bs=6,bst=.12),56); me=rb.data; bpy.data.objects.remove(rb); C=Many(me,n); studio(*BG[bg],k=.9,c=(0,0,0)); c=cam(50,2.0)
+    pr=[(x,.5*math.sqrt(max(0,1-x*x))*(.207+2.0*x*x-1.12*x**4)) for x in np.linspace(0,1,24)]; rb=lathe('rbc',[(max(x,.001),-z) for x,z in pr]+[(max(x,.001),z) for x,z in pr[::-1]],tissue('rbc','c4201e','8e0c10',sss=.35,rough=.48,coat=.28,bs=9,bst=.3),56); me=rb.data; bpy.data.objects.remove(rb); C=Many(me,n); studio(*BG[bg],k=.9,c=(0,0,0)); c=cam(50,2.0)
     def g(t):
         for i in range(n):
             y=lerp(-3.4,9,rnd(i,1)**1.0); w=1.0+.30*(y+4.5); s=.34*(.85+.3*rnd(i,4)); z=((rnd(i,3)+t*(.05+.05*rnd(i,5))*(1+fall))%1-.5)*3.9*w; x=(rnd(i,2)-.5)*2.3*w+.15*math.sin(t*.8+i)
             if i==0: x,y,z,s=.02,-.2,.05+.05*math.sin(t*1.5),.62
             elif abs(y+.2)<1.6 and math.hypot(x,z)<1.15: x+=1.3*(1 if x>0 else -1)
-            C.put(i,(x,y,z),s,(1.15+t*.35+i*1.7*(i>0),.35+t*(.2+.3*rnd(i,6)),i*2.1+t*.3))
+            C.put(i,(x,y,z),s,(.62+.22*math.sin(t*.9),.45+.15*t,t*.3) if i==0 else (1.15+t*.35+i*1.7,.35+t*(.2+.3*rnd(i,6)),i*2.1+t*.3))
         u=ease(.08+.92*t/dur); aim(c,L3(cam_[0],cam_[1],u),(0,-.2,0),focus=lerp(6.1,4.3,u))
     return g
 def s_water(dur,mode='above'):
@@ -126,9 +126,12 @@ def s_water(dur,mode='above'):
         F_=[tuple(range(nn))[::-1]]+[(l*nn+a,l*nn+(a+1)%nn,(l+1)*nn+(a+1)%nn,(l+1)*nn+a) for l in(0,1) for a in range(nn)]+[tuple(range(2*nn,3*nn))]; o=mesh('fl',V,F_,m.m); u=o.modifiers.new('r','REMESH'); u.mode='VOXEL'; u.voxel_size=.035; z=o.modifiers.new('s','SMOOTH'); z.iterations=3; displace(apply(o),.05,.25); P.append((o,x,y,i))
     # snowy shore with a tree line far behind
     sn=tissue('snow','f2f8fc','d6e6f0',sss=.7,rad=(.6,.8,1),scl=.2,bs=3,bst=.5,coat=.1,rough=.6); sh=mesh('shore',[(x,14+.8*math.sin(x*.7),.0) for x in np.linspace(-14,14,40)]+[(x,18,1.2+.5*math.sin(x*.5+1)) for x in np.linspace(-14,14,40)]+[(x,30,1.6) for x in np.linspace(-14,14,40)],[(l*40+i,l*40+i+1,(l+1)*40+i+1,(l+1)*40+i) for l in(0,1) for i in range(39)],sn); tr=tissue('pine','1c3a34','2f5a4c',bs=20,bst=1,coat=0,rough=.8,sss=0)
-    for i in range(46): h=1.7+1.8*rnd(i,30); x=(i-23)*.62+rnd(i,31)*.5; lathe('t',[(.02,h),(.24*h*.5,h*.62),(.10*h*.5,h*.62),(.36*h*.5,h*.34),(.16*h*.5,h*.34),(.46*h*.5,h*.04),(.02,h*.04)],tr,9).location=(x,20+3*rnd(i,32),1.1)
+    for i in range(150):
+        h=1.0+1.5*rnd(i,30)**1.5; x=(rnd(i,31)-.5)*30; n_=13; pr=[(.01,h)]
+        for q in range(n_): a=(q+1)/n_; w_=.21*h*a**.85*(.8+.4*rnd(i*20+q,33)); pr+=[(w_,h*(1-.93*a)),(w_*.55,h*(1-.93*a)+.01)]
+        o=lathe('t',pr+[(.01,.03*h)],tr,14); o.location=(x,20+7*rnd(i,32),1.0+.3*rnd(i,34)); o.rotation_euler=(0,0,i); displace(apply(o),.07*h,.12)
     wo=bpy.data.worlds.new('W'); bpy.context.scene.world=wo; wo.use_nodes=True; t_=wo.node_tree; g_=t_.nodes.new('ShaderNodeTexGradient'); mp=t_.nodes.new('ShaderNodeMapping'); mp.inputs['Rotation'].default_value=(0,math.pi/2,0); tc=t_.nodes.new('ShaderNodeTexCoord'); r_=t_.nodes.new('ShaderNodeValToRGB'); e=r_.color_ramp.elements; e[0].position=0; e[0].color=col('ffd9b8'); e[1].position=.55; e[1].color=col('5a9cc8'); t_.links.new(tc.outputs['Generated'],mp.inputs[0]); t_.links.new(mp.outputs[0],g_.inputs[0]); t_.links.new(g_.outputs[0],r_.inputs[0]); t_.links.new(r_.outputs[0],t_.nodes['Background'].inputs[0]); t_.nodes['Background'].inputs[1].default_value=.9
-    sun=bpy.data.lights.new('sun','SUN'); sun.energy=2.6; sun.angle=.05; sun.color=(1,.86,.70); so=bpy.data.objects.new('sun',sun); bpy.context.scene.collection.objects.link(so); so.rotation_euler=(1.15,0,-.7); c=cam(38,None)
+    sun=bpy.data.lights.new('sun','SUN'); sun.energy=2.6; sun.angle=.05; sun.color=(1,.86,.70); so=bpy.data.objects.new('sun',sun); bpy.context.scene.collection.objects.link(so); so.rotation_euler=(1.15,0,-.7); c=cam(38,1.4)
     def g(t):
         S(t)
         for o,x,y,i in P: z=float(wave(x,y,t)); o.location=(x+.04*math.sin(t*.6+i),y,z+.03); o.rotation_euler=(.05*math.sin(t*1.3+i),.05*math.cos(t*1.1+i*2),i*1.7)
@@ -146,14 +149,13 @@ def s_skin(dur,shiver=1):
     for x,y,a in B: bump+=a*np.exp(-(((X-x)**2+(Y_-y)**2)/.0052))
     fine=np.array([[noise.noise(Vector((x*7,y*7,0)))*.5+noise.noise(Vector((x*16,y*16,3)))*.3 for y in gy] for x in gx])*.018
     sk=tissue('skin','dfae98','c98c7a',vein='8a6a86',vs=1.1,vw=.05,bs=22,bst=.35,fine=80,coat=.35,rough=.42,sss=.45,rad=(1,.35,.22),scl=.10,spots='c07868'); o=mesh('sk',np.stack([X,Y_,base],-1).reshape(-1,3),f,sk); flat=(base+fine).ravel(); bu=bump.ravel(); S=shape(o,lambda a,k:np.stack([a[:,0],a[:,1],flat+bu*(.012+.085*k)],1))
-    cu=bpy.data.curves.new('h','CURVE'); cu.dimensions='3D'; cu.bevel_depth=.0062; cu.bevel_resolution=1; ho=bpy.data.objects.new('hair',cu); bpy.context.scene.collection.objects.link(ho); cu.materials.append(plain('hr','6a4226',.4)); SP=[]
-    for x,y,a in B: s=cu.splines.new('POLY'); s.points.add(7); [setattr(s.points[q],'radius',1-.8*q/7) for q in range(8)]; SP.append((s,x,y,a))
-    fr_=ball('drop',clear('dr',(1,1,1,1),1.33,0,.95),1,24); D=Many(fr_,70); studio(*BG['ice'],k=.42,c=(0,1.5,0)); light((-3,3.5,1.6),(0,1.2,0),1.2,150,(.75,.88,1)); light((3,-1,2.5),(0,1.2,0),1.5,60,(1,.85,.72)); c=cam(50,2.2); hz=lambda x,y:.10*math.sin(x*.9+.4)+.05*math.sin(y*1.1)-.05*x*x
+    cu=bpy.data.curves.new('h','CURVE'); cu.dimensions='3D'; cu.bevel_depth=.0036; cu.bevel_resolution=1; ho=bpy.data.objects.new('hair',cu); bpy.context.scene.collection.objects.link(ho); cu.materials.append(plain('hr','6a4226',.4)); SP=[]
+    for x,y,a in B[::2]: s=cu.splines.new('POLY'); s.points.add(7); [setattr(s.points[q],'radius',1-.8*q/7) for q in range(8)]; SP.append((s,x,y,a))
+    studio(*BG['ice'],k=.42,c=(0,1.5,0)); light((-3,3.5,1.6),(0,1.2,0),1.2,150,(.75,.88,1)); light((3,-1,2.5),(0,1.2,0),1.5,60,(1,.85,.72)); c=cam(50,2.2); hz=lambda x,y:.10*math.sin(x*.9+.4)+.05*math.sin(y*1.1)-.05*x*x
     def g(t):
         k=seg(t,.25,1.3); S(k); q_=.012*math.sin(t*46)*k*shiver
         for s,x,y,a in SP:
-            L=.55*(.7+.5*a); z=hz(x,y)+a*(.012+.085*k)*.95; lean=lerp(1.25,.18,k)+.12*math.sin(x*3+y); dx=.5*math.sin(y*2+x)
-            for q in range(8): u=q/7; A=lean*(.35+.65*u); s.points[q].co=(x+L*u*math.sin(A)*(.5+dx)+q_*u,y+L*u*math.sin(A)*.7,z+L*u*math.cos(A),1)
-        for i in range(70): x,y=(rnd(i,11)-.5)*4,-1.2+6*rnd(i,12); r=.03+.07*rnd(i,13)**2; D.put(i,(x,y,hz(x,y)+.04*k+r*.35),(r,r,r*.62))
+            L=.42*(.45+.85*a); z=hz(x,y)+a*(.012+.085*k)*.95; lean=lerp(1.25,.18,k)+.12*math.sin(x*3+y); dx=.5*math.sin(y*2+x)
+            for q in range(8): u=q/7; A=lean*(.3+.7*u)+.55*u*u*math.sin(x*9+y*5); s.points[q].co=(x+L*u*math.sin(A)*(.5+dx)+q_*u,y+L*u*math.sin(A)*.7,z+L*u*math.cos(A),1)
         u=ease(.08+.92*t/dur); aim(c,L3((.5,-2.5,1.9),(-.2,-2.1,1.25),u),(0,1.1,.10),focus=lerp(3.4,2.9,u))
     return g
