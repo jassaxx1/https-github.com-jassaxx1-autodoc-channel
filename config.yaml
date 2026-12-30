@@ -193,7 +193,7 @@ approval:
 crew:
   enabled: true
   models:                      # lighter models, so the head writer and fact-checker keep their own free quota
-    gemini: [gemini-flash-lite-latest]
+    gemini: [gemini-flash-lite-latest, gemini-flash-lite-latest]   # twice: a broken answer is asked again at once
   trends:                      # evening Short: ride a topic of the moment when it is good enough,
     enabled: true              # otherwise follow the calendar in topics.txt
     min_score: 7.5             # 0-10: 60% demand, 40% science and safety

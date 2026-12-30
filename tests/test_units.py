@@ -942,7 +942,7 @@ def test_jokes_keep_facts_and_stay_off_serious_lines():
     from autodoc.crew import writers
 
     class LLM:
-        def json(self, *a, **k):
+        def json(self, system, user, max_tokens=6000):   # the head writer's model takes no "key"
             return {"rewrites": [
                 {"index": 0, "text": "What happens if you drink the big soup?", "sound": "laugh"},
                 {"index": 1, "text": "Seawater is about 3.5% salt. That's not a drink, that's soup! [laugh]", "sound": "laugh"},

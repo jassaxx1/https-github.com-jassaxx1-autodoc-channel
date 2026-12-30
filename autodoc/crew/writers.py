@@ -103,7 +103,9 @@ def jokes(llm, s: scripting.Script, res: Research, budget: int = 0) -> str:
         '- sound: what the voice does with that line, "laugh" or "chuckle" (after it), "sigh" or "gasp" (before it), or "". '
         "At most 3 in the whole video.\n"
         '{"rewrites": [{"index": scene number, "text": "the whole new line", "sound": "laugh|chuckle|sigh|gasp|"}]}\n\n'
-        f"SCRIPT:\n{_numbered(s)}", key="rewrites")
+        f"SCRIPT:\n{_numbered(s)}")
+    if isinstance(data, list):   # models sometimes send the bare list
+        data = {"rewrites": data}
     done, sounds = set(), 0
     for r in data.get("rewrites") or []:
         text = re.sub(r"\[[^\]]*\]", "", " ".join(str(r.get("text") or "").split())).strip() if isinstance(r, dict) else ""
