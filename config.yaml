@@ -174,7 +174,7 @@ upload:
   # Unaudited YouTube API projects can only upload PRIVATE videos (see docs/SETUP.md).
   privacy: private             # private | unlisted | public
   category_id: "27"            # Education
-  synthetic_media: false       # set true if you add AI-generated realistic imagery
+  synthetic_media: true        # YouTube's altered-content (AI) label; jas wants it checked on every video
   upload_captions: true
   set_thumbnail: true          # needs a phone-verified channel
 
