@@ -1,7 +1,7 @@
 name: Render realistic Short
 
 # Renders one Short on several machines, joins it with its sound and saves it in ready/. Posts nothing.
-# real/render.txt holds: <episode> <folder in ready/>
+# real/render.txt holds: <episode> <folder in ready/> [run id of a stopped render to continue from]
 on:
   push:
     branches: ["claude/**"]
@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
   frames:
@@ -34,9 +35,20 @@ jobs:
           get open-anatomy-3d@0.1.0 open-anatomy-3d-0.1.0
           get three@0.188.0 three-0.188.0
           cd /tmp/x && python "$GITHUB_WORKSPACE/xray/prep.py" | tail -1 && node "$GITHUB_WORKSPACE/real/anatomy2.mjs"
+      - name: Find an earlier run to continue
+        id: prev
+        run: read EP NAME PREV < real/render.txt || true; echo "run=$PREV" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        if: steps.prev.outputs.run != ''
+        with:
+          pattern: frames-*
+          path: real/prev
+          merge-multiple: true
+          run-id: ${{ steps.prev.outputs.run }}
+          github-token: ${{ github.token }}
       - name: Render
         run: |
-          cd real && read EP NAME < render.txt
+          cd real && mkdir -p f && { read EP NAME PREV < render.txt || true; }
           for try in 1 2; do python run.py "$EP" ${{ matrix.part }} 16 | grep -E "FRAME|Error" || true; done
           ls f | wc -l
       - uses: actions/upload-artifact@v4
@@ -62,9 +74,21 @@ jobs:
           pattern: frames-*
           path: real/f
           merge-multiple: true
+      - name: Find an earlier run to continue
+        id: prev
+        run: read EP NAME PREV < real/render.txt || true; echo "run=$PREV" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        if: steps.prev.outputs.run != ''
+        with:
+          pattern: frames-*
+          path: real/prev
+          merge-multiple: true
+          run-id: ${{ steps.prev.outputs.run }}
+          github-token: ${{ github.token }}
       - name: Join and save
         run: |
-          read EP NAME < real/render.txt
+          read EP NAME PREV < real/render.txt || true
+          if [ -d real/prev ]; then cp -n real/prev/*.jpg real/f/; fi
           mkdir -p "ready/$NAME"
           python real/over.py "$EP" "real/sound/$EP.json" "real/sound/$EP.flac" real/f "ready/$NAME/$NAME.mp4"
           ffmpeg -v error -i "ready/$NAME/$NAME.mp4" -f null -
