@@ -1,0 +1,47 @@
+name: Render realistic Short
+
+# Renders the frames of one Short on several machines. Posts nothing.
+on:
+  push:
+    branches: ["claude/**"]
+    paths: ["real/render.txt"]
+
+permissions:
+  contents: read
+
+jobs:
+  frames:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 18
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6 libice6 > /dev/null
+      - run: pip install -q bpy==5.2.6 numpy scipy
+      - name: Get the anatomy model
+        run: |
+          mkdir -p /tmp/npm/dagno-anatomy-model-0.1.2 /tmp/x
+          cd /tmp/npm && npm pack --silent @dagno/anatomy-model@0.1.2 && tar xzf dagno-anatomy-model-0.1.2.tgz -C dagno-anatomy-model-0.1.2
+          cd /tmp/x && python "$GITHUB_WORKSPACE/xray/prep.py" | tail -1
+      - name: Render
+        env:
+          RW: "864"
+          RH: "1536"
+          SPP: "16"
+        run: |
+          cd real && read EP N < render.txt
+          python "$EP.py" ${{ matrix.part }} $((N-1)) 18 | grep -E "FRAME|Error"
+          ls f | wc -l
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: frames-${{ matrix.part }}
+          path: real/f/
+          retention-days: 3
