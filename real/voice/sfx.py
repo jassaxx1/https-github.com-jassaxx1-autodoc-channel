@@ -19,3 +19,16 @@ F['wrap']=wrap; STOP['wrap']=lambda at,S:[(at(2,'PLEASE'),S[3]),(at(7,'WHICH'),S
 def plunge(h):
     p,S,at,A=h['put'],h['S'],h['at'],h['audio']; p(0,A._pop(),.9); p(.02,A._boom(),.4); p(at(1,'GASP')-.1,h['swell'](.6),.25); p(S[3],A._boom(),.35); p(at(3,'BALANCE')+.4,h['rim'](),.26); p(at(4,'TOES'),h['boing'](),.25); p(S[6],h['ding'](),.14); p(at(7,'RUDE'),h['boing'](150,.5),.25); p(at(9,'COUSIN'),h['boing'](),.22)
 F['plunge']=plunge; STOP['plunge']=lambda at,S:[(S[2],S[3]),(at(7,'RUDE')-.1,S[9]),(at(9,'NOT'),S[10])]
+def simple(jokes,serious=(),start=None):
+    """hook hit on the first frame, a small sound on each joke word, music out for jokes marked with stop and for serious lines"""
+    def fx(h):
+        p,S,at,A=h['put'],h['S'],h['at'],h['audio']; p(0,A._pop(),.9); p(.02,A._boom(),.4); f=dict(boing=lambda:(h['boing'](),.24),low=lambda:(h['boing'](150,.5),.25),high=lambda:(h['boing'](320,.25),.2),rim=lambda:(h['rim'](),.26),ding=lambda:(h['ding'](),.14),boom=lambda:(A._boom(),.35),swell=lambda:(h['swell'](),.22))
+        for i,w,k,d,_ in jokes: s,v=f[k](); p((at(i,w) if w else S[i])+d,s,v)
+    def stop(at,S): return [(at(i,w)-.05,S[i+1]) for i,w,k,d,st in jokes if st]+[(S[i],S[i+1]) for i in serious]
+    return fx,stop
+def reg(ep,*a): F[ep],STOP[ep]=simple(*a)
+reg('belly',[(0,'RENT','rim',.35,0),(1,'LOYAL','ding',.4,0),(2,'NO','boom',0,0),(2,'OUCH','low',0,1),(4,'RUDE','low',0,1),(5,'GRANDMA','boing',0,0),(7,None,'ding',0,0),(8,'GOODBYE','high',0,0)],[6])
+reg('walk',[(0,'COUCH','boing',0,0),(1,'WHEEE','swell',-.1,0),(3,'FRIDGE','low',0,1),(4,'SNACKS','ding',0,0),(5,'LOWER','ding',0,0),(6,'AWKWARD','low',0,1),(8,'OUTFIT','rim',.4,0),(9,'DOG','high',0,0)])
+reg('crea',[(0,'MAGIC','ding',0,0),(3,'PHONE','low',0,0),(4,'UGLY','boing',0,0),(5,'RELAX','low',0,1),(6,'PANIC','high',0,0),(7,'PHEW','swell',-.1,0),(9,'SORRY','rim',.35,0)],[8])
+reg('sore',[(0,'OW','low',0,0),(1,'WE','rim',.7,1),(2,'DAMAGE','boom',0,0),(4,'ALIBI','rim',.35,0),(6,'STAIRS','boom',0,0),(6,'ENEMY','low',0,0),(7,'GOOD','ding',0,0),(8,'NICE','boing',0,1)],[9])
+reg('prot',[(0,'HA','low',0,1),(1,'CHOP','high',0,0),(3,'SHOPPING','ding',0,0),(4,'PIECE','boing',0,0),(5,'POCKETS','rim',.4,0),(6,'VERY','low',0,1),(7,'OOPS','boing',0,0),(8,'WORKOUT','boom',0,0)],[9])

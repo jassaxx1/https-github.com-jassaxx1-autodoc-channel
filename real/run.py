@@ -10,7 +10,7 @@ def main():
     os.makedirs(out,exist_ok=True); cur=None
     for i,k in J:
         p=f'{out}/{i:02d}_{k:04d}.jpg'
-        if os.path.exists(p): continue
+        if os.path.exists(p) or out=='f' and os.path.exists(p.replace('f/','prev/',1)): continue
         t=time.time()
         if i!=cur: reset(); f=sh[i](d[i]); cur=i
         f(k/30); shot(p,W,H,int(SPP*.65) if i in m.CHEAP else SPP); print('FRAME',i,k,'%.1f'%(time.time()-t),flush=True)
