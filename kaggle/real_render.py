@@ -20,7 +20,7 @@ gpus = max(1, subprocess.run("nvidia-smi -L | wc -l", shell=True, capture_output
 print("setup", round(time.time() - t0), "s,", gpus, "GPUs", flush=True)
 P = []
 for g in range(gpus):
-    env = dict(os.environ, CUDA_VISIBLE_DEVICES=str(g), RGPU="CUDA", RW="1080", RH="1920", SPP=str(job.get("spp", 48)))
+    env = dict(os.environ, CUDA_VISIBLE_DEVICES=str(g), RGPU="CUDA", RW="1080", RH="1920", SPP=str(job.get("spp", 48)), FROM=str(job.get("start", 0)))
     look = job.get("look")
     a = ["look"] + [str(x) for x in look[g::gpus]] if look else [str(job['part'][0] * gpus + g), str(job['part'][1] * gpus)]
     P.append(subprocess.Popen(["timeout", str(job.get("minutes", 170) * 60), "/tmp/v/bin/python", "run.py", job["ep"], *a], cwd=S, env=env, stdout=open(f"{W}/log{g}.txt", "w"), stderr=subprocess.STDOUT))

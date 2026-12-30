@@ -17,5 +17,5 @@ Wrapped and polar plunge also use heart, vessel and airway shapes from `open-ana
 - `xray/prep.py` and `anatomy2.mjs` build the model files, which are not kept in the repo.
 - Change the script or voice only before the render: a new voice means new timing, so every frame has to be made again.
 - Free GPU instead of the 16 machines: `SPP=18 python kaggle/real_push.py <kaggle user> <name> part 0 2` and `... part 1 2` start two private
-  Kaggle kernels (2 GPUs each); `python kaggle/kaggle_run.py output <user> mebodyo-<name>-film-0 <folder>` fetches `f.zip`. They can wait 15 minutes in the queue.
+  Kaggle kernels (2 GPUs each); `python kaggle/kaggle_run.py output <user> mebodyo-<name>-film-0 <folder>` fetches `f.zip`. They can wait 15 minutes in the queue. About 36 s a frame on each GPU at 1080p and SPP=18, and a kernel stops after 170 minutes: when frames are missing, run the same two commands again with `FROM=<number of the first missing frame>` and join both sets of frames.
   Then join with `over.py`. `... look 0 1 2` renders one check frame per line. Only sets that use the BodyParts3D model work there for now.
