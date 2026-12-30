@@ -13,6 +13,8 @@ def reset():
     c.use_fast_gi=False; s.render.use_persistent_data=True
     s.view_settings.view_transform='AgX'; s.view_settings.look='AgX - Medium High Contrast'
     s.render.image_settings.file_format='JPEG'; s.render.image_settings.quality=94
+    if os.environ.get('RGPU'):   # CUDA or OPTIX, on a machine with an Nvidia card
+        q=bpy.context.preferences.addons['cycles'].preferences; q.compute_device_type=os.environ['RGPU']; q.get_devices(); [setattr(d,'use',d.type!='CPU') for d in q.devices]; c.device='GPU'
     s.render.fps=30; return s
 J2=json.load(open(D+'/body2.json')) if os.path.exists(D+'/body2.json') else {}; BIN2=open(D+'/body2.bin','rb').read() if J2 else b''
 def raw(k):

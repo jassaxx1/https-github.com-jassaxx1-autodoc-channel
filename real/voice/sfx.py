@@ -19,3 +19,6 @@ F['wrap']=wrap; STOP['wrap']=lambda at,S:[(at(2,'PLEASE'),S[3]),(at(7,'WHICH'),S
 def plunge(h):
     p,S,at,A=h['put'],h['S'],h['at'],h['audio']; p(0,A._pop(),.9); p(.02,A._boom(),.4); p(at(1,'GASP')-.1,h['swell'](.6),.25); p(S[3],A._boom(),.35); p(at(3,'BALANCE')+.4,h['rim'](),.26); p(at(4,'TOES'),h['boing'](),.25); p(S[6],h['ding'](),.14); p(at(7,'RUDE'),h['boing'](150,.5),.25); p(at(9,'COUSIN'),h['boing'](),.22)
 F['plunge']=plunge; STOP['plunge']=lambda at,S:[(S[2],S[3]),(at(7,'RUDE')-.1,S[9]),(at(9,'NOT'),S[10])]
+def cinn(h):
+    p,S,at,A=h['put'],h['S'],h['at'],h['audio']; p(.13,A._boom(),.5); p(.36,A._pop(),.8); [p(S[i],h['ding'](),.12) for i in(1,2,3,4,5)]; p(at(3,'FANCY'),h['ding'](1760),.12); p(at(4,'BEAVER')+.35,h['rim'](),.26); p(at(5,'BAKERY')-.05,h['boing'](),.2); p(at(6,'SKIP')-.03,A._boom(),.4); [p(q,h['bub'](),.12) for q in h['rng'].uniform(S[7],S[7]+1.1,14)]; p(S[8],h['ding'](),.14); p(at(8,'AWKWARD')-.05,h['boing'](150,.5),.25); p(at(9,'DRY'),A._boom(),.35); p(S[10],h['swell'](),.2); p(S[11],A._boom(),.3); p(at(12,'RACK'),h['rim'](),.24); p(S[13],A._pop(),.7)
+F['cinn']=cinn; STOP['cinn']=lambda at,S:[(at(6,'SKIP')-.1,S[7]),(at(8,'AWKWARD')-.1,S[9]),(at(9,'NEVER'),S[10])]

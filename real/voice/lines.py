@@ -92,4 +92,19 @@ prot=[
 ("So your *LIVER strips off the *NITROGEN. Your *KIDNEYS flush it out... as *PEE. Very expensive *PEE.",.8),
 ("And what's *LEFT? It gets burned for *ENERGY. Or stored as *FAT. *OOPS!",.8),
 ("So more *PROTEIN doesn't mean more *MUSCLE. The *WORKOUT is what tells your muscles to *GROW.",.65),
-("Kidney *PROBLEMS? Talk to your *DOCTOR before a high protein diet.",.45)])
+("Kidney *PROBLEMS? Talk to your *DOCTOR before a high protein diet.",.45)],
+cinn=[
+("One *SPICE. {Six|*6} old Indian *REMEDIES. And there's one I'd *SKIP!",.85),
+("It's *DALCHINI. *CINNAMON! Number {one|*1}, bad *DIGESTION. A little powder, in *WATER.",.7),
+("Number {two|*2}, no *APPETITE. Cinnamon and *AJWAIN, chewed before *FOOD.",.65),
+("Number {three|*3}, *VOMITING. A pinch, with *HONEY. *FANCY!",.8),
+("Number {four|*4}, dry *COUGH. *CHEW a small piece. *SLOWLY. You're not a *BEAVER!",.8),
+("Number {five|*5}, *STRESS. Just *SMELL it, near your *PILLOW. Congratulations, your bed is a *BAKERY!",.8),
+("Number {six|*6}, *HEADACHE. A paste, on your *FOREHEAD. That's the one to *SKIP. It can irritate your *SKIN.",.6),
+("So, do they *WORK? In one test, {sixty four|*64} people with *INDIGESTION took cinnamon oil, or *FAKE capsules.",.65),
+("*BOTH groups felt better. About the *SAME! *AWKWARD.",.85),
+("So treat it like a *SPICE. Up to half a *TEASPOON a day, for *ADULTS. And never swallow it *DRY.",.5),
+("And look for *CEYLON. It has thin *LAYERS.",.65),
+("The thick one, *CASSIA, can bother your *LIVER, if you have too *MUCH.",.55),
+("Still *SICK? See a *DOCTOR. Not a *SPICE rack!",.8),
+("So, which one did your *GRANDMA use?",.8)])

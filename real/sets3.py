@@ -106,7 +106,10 @@ def lump(name,mat,seed=1,seg_=36):
     me.shade_smooth(); return me
 class Mix:
     """Many, but drawn from several shapes"""
-    def __init__(s,ms,n): s.m=[Many(m,n//len(ms)+1) for m in ms]; s.k=len(ms)
+    def __init__(s,ms,n):
+        s.m=[Many(m,n//len(ms)+1) for m in ms]; s.k=len(ms)
+        for m in s.m:
+            for o in m.o: o.hide_render=True
     def put(s,i,*a): s.m[i%s.k].put(i//s.k,*a)
 def s_fat(dur,bg='wine',shrink=0,a=((-1.6,-5.4,1.2),(.6,-4.2,.4)),leave=0):
     """fat tissue up close: soft yellow cells packed together, thin red vessels between them"""
@@ -168,9 +171,9 @@ def s_drink(dur,kind='sugar'):
         for i,p in enumerate(P): C.put(i,p,1,(0,0,.5*(rnd(i,1)-.5)))
         ic=clear('ice',(1,1,1,1),1.12,.03,.95); I=Many(rbox((-.13,-.13,-.13),(.13,.13,.13),ic,.03).data,3); [I.put(i,(.14*math.cos(i*2.1),.14*math.sin(i*2.1)-.03,top-.07+.03*i),.95,(i,.4*i,i*.8)) for i in range(3)]; bpy.data.objects.remove(bpy.data.objects['rb'])
     else:
-        mk=tissue('shake','d9b893','caa27a',sss=.5,rad=(1,.8,.6),scl=.15,bs=4,bst=.05,coat=.3,rough=.3); top=tumbler(.86,milk=mk,r=.46,h=1.5); f=froth(); F=Many(ball('fo',tissue('fo','ecd6ba','dcbf9c',sss=.4,bs=30,bst=.1,rough=.35),1,16),150)
+        yo=kind=='yogurt'; mk=tissue('shake','fbf3ec' if yo else 'd9b893','f3e2dc' if yo else 'caa27a',sss=.5,rad=(1,.8,.6),scl=.15,bs=4,bst=.05,coat=.3,rough=.3); top=tumbler(.86,milk=mk,r=.46,h=1.5); f=froth(); F=Many(ball('fo',tissue('fo','fffaf5' if yo else 'ecd6ba','f6ebe4' if yo else 'dcbf9c',sss=.4,bs=30,bst=.1,rough=.35),1,16),150)
         for i in range(150): a,q=6.28*rnd(i,1),.43*math.sqrt(rnd(i,2)); s=.012+.030*rnd(i,3)**2; F.put(i,(q*math.cos(a),q*math.sin(a),top+s*.05),(s,s,s*.45))
-        pw=tissue('pw','eadcc0','d8c4a0',bs=70,bst=.9,coat=0,rough=.85,sss=.3); heap(pw,(.95,-.30,-1.0),.55,.30); scoop((.98,-.62,-.80))
+        if not yo: pw=tissue('pw','eadcc0','d8c4a0',bs=70,bst=.9,coat=0,rough=.85,sss=.3); heap(pw,(.95,-.30,-1.0),.55,.30); scoop((.98,-.62,-.80))
     c=cam(58,2.8)
     def g(t): u=ease(.08+.92*t/dur); aim(c,L3((-1.2,-6.6,1.3),(.5,-5.5,.9),u),L3((.18,0,-.30),(.15,0,-.38),u),focus=lerp(6.5,5.5,u))
     return g
