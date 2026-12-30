@@ -12,3 +12,6 @@ asked. Ask only when authorisation or essential information is missing.
   comment replies without approval, buy views/engagement, or reuse other people's videos.
 - Always say clearly what was done, what is recommended, and what is pending.
 - Commits: run `python -m pytest -q` first; pull --rebase before pushing to main.
+- Nothing is scheduled, uploaded or posted without the owner's yes to that exact version (owner, 30 Dec 2026). The bot only
+  makes videos. Watch the real file, give PASS or FIX for the nine check lines, fix, show it, then run "Post an approved video"
+  with the approval code (`python -m autodoc.approval <folder>`).

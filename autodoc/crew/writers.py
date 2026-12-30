@@ -87,8 +87,13 @@ def jokes(llm, s: scripting.Script, res: Research, budget: int = 0) -> str:
     data = llm.json(
         "You are the comedy writer of a health-science channel: warm, cheeky, quick. JSON only.",
         "Make this voice-over funny without changing one fact. Rewrite 3 to 5 middle scenes so each keeps its fact and gets a "
-        "short joke. What works: a body part that talks or complains (\"Your kidneys shout: we got this! They do not got this.\"), "
-        "an everyday comparison (\"That's not a drink. That's soup!\"), a dry aside after the fact (\"Rude.\").\n"
+        "joke that could only be about THIS topic. A joke needs a surprise: first the fact, then a twist the listener did not see "
+        "coming. Three ways that work, use at least two of them:\n"
+        "- the body part as a character with a job, a mood or a complaint (kidneys asking for a raise);\n"
+        "- a picture from daily life that fits the fact exactly (a bus with no brakes, a neighbour who never leaves);\n"
+        "- the narrator teasing the viewer, kindly, about something everyone does.\n"
+        "For each scene think of three jokes and keep the one a friend would really laugh at. These examples show the kind only: "
+        "never reuse them. Empty tags are not jokes: no lone \"Rude.\", \"Thanks a lot.\", \"Awkward.\" or \"Yikes.\"\n"
         "Rules:\n"
         "- Keep every number, every hedge (may, can, about) and the meaning exactly. Add no new facts.\n"
         "- Never joke about death, danger, warnings, serious illness, pain someone lives with, body size or looks, or any group "
@@ -177,13 +182,13 @@ def safety(llm, s: scripting.Script, res: Research) -> str:
     return f"{n} line(s) made safer" if n else "nothing to fix"
 
 
-def before_factcheck(llm, s: scripting.Script, res: Research, report: Report, joke_words: int = 0) -> None:
-    """joke_words: the most words the script may have with its jokes in; 0 = no joke writer (long films)."""
+def before_factcheck(llm, s: scripting.Script, res: Research, report: Report, joke_words: int = 0, head=None) -> None:
+    """joke_words: the most words the script may have with its jokes in; 0 = no joke writer (long films). head: the stronger model, for the jokes."""
     report.add(TEAM, "Head writer", f"{len(s.scenes)} scenes, {s.words} words")
     report.run(TEAM, "Hook doctor", lambda: (None, hook(llm, s, res)))
     report.run(TEAM, "Plain-words editor", lambda: (None, plain(llm, s, res)))
     if joke_words:
-        report.run(TEAM, "Joke writer", lambda: (None, jokes(llm, s, res, joke_words)))
+        report.run(TEAM, "Joke writer", lambda: (None, jokes(head or llm, s, res, joke_words)))
     report.run(TEAM, "Packager", lambda: (None, package(llm, s, res)))
 
 

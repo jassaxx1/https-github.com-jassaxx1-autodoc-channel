@@ -134,7 +134,7 @@ formats:
     jokes: true                # the joke writer puts a few jokes in (never on a serious line)
     voice:                     # a lively voice that acts, laughs and sighs; Shorts only
       engine: chatterbox       # free and local (scripts/setup_voice.sh); the calm voice below takes over if it fails
-      chatterbox_voice: bm_fable   # assets/voices/: bm_fable = British storyteller, am_puck = playful American, af_bella = lively woman
+      chatterbox_voice: bm_fable   # jas picked it, 30 Dec 2026. assets/voices/: bm_fable = British storyteller, am_puck = playful American, af_bella = lively woman
       chatterbox_speed: 1.08
       fallback: [kokoro, edge]
     scene_pause: 0.06          # no dead air between scenes
@@ -180,9 +180,14 @@ upload:
   # Unaudited YouTube API projects can only upload PRIVATE videos (see docs/SETUP.md).
   privacy: private             # private | unlisted | public
   category_id: "27"            # Education
-  synthetic_media: false       # set true if you add AI-generated realistic imagery
+  synthetic_media: true        # YouTube's AI label: the voice and script are AI-made
   upload_captions: true
   set_thumbnail: true          # needs a phone-verified channel
+
+# Nothing is posted without the owner's yes (30 Dec 2026). Every run only makes the video; the "Post an approved video"
+# workflow then posts exactly the version the approval code stands for.
+approval:
+  required: true
 
 # The crew: five specialist agents per stage (autodoc/crew/). They use the same free AI keys.
 crew:

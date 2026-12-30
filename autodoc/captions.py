@@ -78,8 +78,8 @@ def write_ass(cues, path: Path, size: tuple[int, int], vertical: bool, style: st
         fs, outline, margin_v, upper = int(h * 0.066), 11, int(h * 0.29), True
         if style in ("cozy", "daylight"):   # keep the scene clear: smaller, low, above the app buttons
             fs, outline, margin_v = int(h * 0.05), 9, int(h * 0.17)
-        if style == "3d":   # clean and modern: heavier type, thinner outline, low and steady
-            fs, outline, margin_v = int(h * 0.044), 7, int(h * 0.17)
+        if style == "3d":   # clean and modern: heavier type, thinner outline, clear of the apps' buttons and text
+            fs, outline, margin_v = int(h * 0.044), 7, int(h * 0.25)
             family = "Inter Display Black" if has_font("Inter Display") else family
         if style == "real":   # clean top captions, normal case, the key word in a blue box
             fs, outline, margin_v, upper = int(h * 0.046), 4, int(h * 0.075), False

@@ -13,6 +13,7 @@ from pathlib import Path
 
 from . import actors as A
 from . import anim, body3d, stats, audio, captions, crew, render, research, script as scripting, thumbnail, topics, upload, instagram
+from . import approval
 from .crew import analysts, inspectors, optimizer, publishers, writers
 from .llm import LLM
 from . import tts
@@ -508,7 +509,7 @@ def _weekly_review(cfg: dict, state: dict) -> None:
 
 
 def _schedule_day(now: dt.datetime | None = None) -> str:
-    """The weekday ('wed') an automatic run belongs to. The evening run is due at 23:47 UTC but GitHub often
+    """The weekday ('wed') an automatic run belongs to. The evening run is due at 20:47 UTC but GitHub sometimes
     starts it after midnight, so the first hours of a UTC day still count as the evening before."""
     now = now or dt.datetime.now(dt.timezone.utc)
     return (now - dt.timedelta(hours=8)).strftime("%a").lower()
@@ -538,7 +539,8 @@ def _make(a, cfg, llm, state, res, kinds, given) -> bool:
     workdir.mkdir(parents=True, exist_ok=True)
     log.info("Topic: %s → %s", res.title, workdir)
 
-    posting = not a.no_upload and not a.offline
+    hold = bool((cfg.get("approval") or {}).get("required", True))   # owner, 30 Dec 2026: nothing goes out without a yes
+    posting = not a.no_upload and not a.offline and not hold
     if not (posting and upload.configured()):
         log.info("Upload disabled (no YT_* secrets, --no-upload, or --offline); files stay in %s", workdir)
     team = crew.enabled(cfg)
@@ -552,7 +554,7 @@ def _make(a, cfg, llm, state, res, kinds, given) -> bool:
         else:
             s = scripting.write(llm, cfg, res, kind, teaser=(kind == "short" and "long" in kinds))
             if team and not llm.offline:
-                writers.before_factcheck(helper, s, res, report, scripting.joke_words(cfg, kind))
+                writers.before_factcheck(helper, s, res, report, scripting.joke_words(cfg, kind), llm)
             s = scripting.fact_check(llm, s, res)
             if team and not llm.offline:
                 writers.after_factcheck(helper, s, res, report)
@@ -569,6 +571,8 @@ def _make(a, cfg, llm, state, res, kinds, given) -> bool:
         elif kind == "short":
             publishers.post_pack(meta, cfg, workdir)
         write_json(workdir / f"{kind}_meta.json", meta)
+        if hold and not a.offline:
+            log.info("Held for approval: %s, code %s", kind, approval.code(workdir, meta, cfg))
         metas.append(meta)
         scripts.append(s)
         if not a.offline:

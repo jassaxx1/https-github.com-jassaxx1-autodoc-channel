@@ -1,0 +1,68 @@
+name: Post an approved video
+
+# Posts one held video of a "Produce videos" run, once the owner has said yes to it. The approval code stands for the exact
+# video, title and texts that were shown: if anything differs, nothing is posted. What is already posted is skipped.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "The number in the address of the Produce videos run (…/actions/runs/NUMBER)"
+        required: true
+      code:
+        description: "Approval code of the version the owner said yes to"
+        required: true
+      platforms:
+        description: "Where to post it"
+        type: choice
+        options: ["youtube,instagram", youtube, instagram]
+        default: "youtube,instagram"
+
+permissions:
+  contents: write     # record the links
+  actions: read       # get the videos of the other run
+
+concurrency:
+  group: produce
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests pyyaml google-api-python-client google-auth
+      - name: Get the videos of that run
+        uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+          pattern: videos-*
+          path: /tmp/held
+      - name: Post
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}     # temporary public address when Instagram refuses an upload
+          CODE: ${{ inputs.code }}
+          PLATFORMS: ${{ inputs.platforms }}
+        run: |
+          set -o pipefail
+          python -m autodoc.approval /tmp/held --post "$CODE" --platforms "$PLATFORMS" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Record the links
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git add state/published.json
+          git diff --cached --quiet && exit 0
+          git commit -q -m "Record approved video [skip ci]"
+          for i in 1 2 3; do
+            git pull -q --rebase origin "$GITHUB_REF_NAME" && git push -q && exit 0
+            sleep $((i * 5))
+          done
+          exit 1

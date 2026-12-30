@@ -983,3 +983,32 @@ def test_lively_voice_falls_back_and_hears_missing_words(monkeypatch, tmp_path):
     nar = tts.Narrator({"tts": {"engine": "chatterbox", "fallback": ["kokoro", "edge"]}})
     nar.say("Rude!", tmp_path / "a.wav", "laugh")
     assert nar.used == "kokoro" and got == {"text": "Rude!", "sound": "laugh"}
+
+
+def test_nothing_is_posted_without_the_code_of_that_exact_version(monkeypatch, tmp_path):
+    import json
+    from autodoc import approval, instagram, missed_reel, upload
+    cfg = load_config()
+    assert cfg["approval"]["required"] is True
+    d = tmp_path / "videos-1" / "x"
+    d.mkdir(parents=True)
+    (d / "short.mp4").write_bytes(b"video")
+    meta = {"kind": "short", "title": "T #Shorts", "description": "D", "tags": ["a"], "video": "/other/machine/short.mp4",
+            "quality": {"verdict": "hold"}}
+    (d / "short_meta.json").write_text(json.dumps(meta))
+    monkeypatch.setattr(approval, "STATE", tmp_path / "state.json")
+    approval.STATE.write_text(json.dumps({"videos": [{"kind": "short", "title": "T #Shorts", "youtube_id": None}]}))
+    sent = []
+    monkeypatch.setattr(upload, "upload", lambda v, *a: sent.append(("yt", v.name)) or "ID")
+    monkeypatch.setattr(missed_reel, "find_posted", lambda *a: "")
+    monkeypatch.setattr(instagram, "post_reel", lambda v, *a: sent.append(("ig", v.name)) or {"id": "1", "permalink": "L"})
+    good, both = approval.code(d, meta, cfg), ["youtube", "instagram"]
+    (d / "short.mp4").write_bytes(b"changed after the yes")
+    assert approval.post(str(tmp_path / "videos-1"), good, both, cfg) == 1 and sent == []
+    (d / "short.mp4").write_bytes(b"video")
+    assert approval.code(d, {**meta, "title": "Other"}, cfg) != good
+    assert approval.post(str(tmp_path / "videos-1"), good, both, cfg) == 0
+    assert approval.post(str(tmp_path / "videos-1"), good, both, cfg) == 0   # a second press posts nothing more
+    assert sent == [("yt", "short.mp4"), ("ig", "short.mp4")]
+    v = json.loads(approval.STATE.read_text())["videos"]
+    assert len(v) == 1 and v[0]["youtube_id"] == "ID" and v[0]["instagram_url"] == "L"

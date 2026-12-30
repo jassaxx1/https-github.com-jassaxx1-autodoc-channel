@@ -244,7 +244,7 @@ def draft(cfg: dict, topic: str = "", kind: str = "short") -> str:
     llm, helper, report, state = _llm(cfg), crew.HelperLLM(cfg), crew.Report(), topics.load_state()
     res = research.fetch(topics.plan(llm, topic), cfg["llm"]["max_source_chars"]) if topic else topics.pick(llm, cfg, state, story=kind == "long")
     s = scripting.write(llm, cfg, res, kind)
-    writers.before_factcheck(helper, s, res, report, scripting.joke_words(cfg, kind))
+    writers.before_factcheck(helper, s, res, report, scripting.joke_words(cfg, kind), llm)
     s = scripting.fact_check(llm, s, res)
     writers.after_factcheck(helper, s, res, report)
     meta = {"title": s.title, "description": " ".join(res.sources) + " " + cfg["channel"]["disclaimer"]}
