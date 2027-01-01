@@ -1,0 +1,6 @@
+{
+  "big_model": { "on": true, "models": ["opus", "fable"] },
+  "long_chat": { "on": true, "tokens": 250000, "repeat_every": 150000 },
+  "short_messages": { "on": true, "count": 5, "minutes": 15, "max_letters": 60 },
+  "scheduled_tasks": { "on": true, "max_runs_a_day": 2 }
+}
