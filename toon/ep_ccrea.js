@@ -1,0 +1,20 @@
+import {who,A,cam,Y,PK,GR,R,B,WH,lerp,seg,pop,rnd,prop} from '/cast.js';
+import * as P from '/props.js';
+const MU=who('muscle'),C=who('creatine'),Cs=[1,2,3].map(i=>who('creatine',i,{shoe:[0xffc52e,0x18b57a,0x7b4dff][i-1]})),BR=who('brain'),K=who('kidney'),K2=who('kidney',1,{shoe:0x1f7fe0});P.wear(BR,P.specs(),0,.12,BR.fr(.2,.12)+.09);
+const hb=c=>{const g=P.tor(.5,.06,new P.T.MeshStandardMaterial({color:c,roughness:.5}));g.rotation.x=1.5;return g};P.wear(MU,hb(0xffd62e),.02,.56,0,1.02);
+const d1=prop(P.dumb()),d2=prop(P.dumb()),big=prop(P.dumb(0xff4f6d)),bt=prop(P.battery()),stk=prop(P.steak()),fsh=prop(P.fish()),sc=prop(P.scale());
+const bars=(n)=>bt.bars.forEach((b,i)=>b.visible=i<n);
+const lift=(t,sp=5)=>{const u=.5+.5*Math.sin(t*sp);return{L:[-1.15,1.05+.85*u,.6],R:[1.15,1.05+.85*u,.6],u}};
+const bells=(l,s=1,x=0)=>{P.put(d1,x-1.15*s,(l.L[1]+.02)*s,.72*s,.85*s);P.put(d2,x+1.15*s,(l.L[1]+.02)*s,.72*s,.85*s)};
+export const shots=[
+ {set:'party',cam:cam(1.55,7.2,6.2),head:[['CREATINE',200,Y],['WHAT DOES IT DO?',134,WH,2.0]],f:(t,d,p,T,k)=>{const l=lift(t,6);MU.pose(t,{mood:t<2?'happy':'worry',talk:k,L:l.L,R:l.R});bells(l)}},
+ {set:'sky',cam:cam(1.5,7.8,6.9),head:[['YOU MAKE HALF',146,Y,1.0],['MEAT + FISH: THE REST',104,WH,3.2]],f:(t,d,p,T,k)=>{C.pose(t,{mood:'happy',talk:k,...(t<3?A.up(t):{L:[-1.2,1.3,.5],R:[1.2,1.3,.5]}),hop:t<1.2?Math.abs(Math.sin(t*7))*.25:0});if(t>3){P.put(stk,-1.25,1.5,.6,pop(t,3.1)*1.0,0,.1*Math.sin(t*3),.6);P.put(fsh,1.25,1.65,.6,pop(t,3.7)*1.0,0,.15*Math.sin(t*4))}}},
+ {set:'coral',cam:cam(1.55,8.0,7.0),head:[['95%',240,Y,.5],['IN YOUR MUSCLES',140,WH,1.8]],f:(t,d,p,T,k)=>{MU.pose(t,{z:.2,s:.92,mood:'happy',talk:k,...A.wide(t)});Cs.forEach((c,i)=>{const j=i<2?pop(t,.4+i*.3,.4):0;if(j>.01)c.pose(t+i,{x:[-1.25,1.25,0][i],y:[0,0,1.95][i],z:[-1,-1,-1.5][i],s:.55*j,mood:'happy',...A.up(t+i),noleg:i==2,hop:Math.abs(Math.sin(t*6+i))*.18})})}},
+ {set:'sun',cam:cam(1.6,8.0,7.0,.08,.1),head:[['ATP = FUEL',170,Y,1.8],['LOW IN SECONDS',140,R,3.2]],f:(t,d,p,T,k)=>{const l=lift(t,4.5);MU.pose(t,{x:-.62,s:.74,mood:t>3?'wow':'angry',talk:k,L:l.L,R:l.R});bells(l,.74,-.62);P.put(bt,1.22,.25,.3,1.0,0,0);bars(t<1.6?4:Math.max(1,4-Math.floor((t-1.6)/.6)))}},
+ {set:'mint',cam:cam(1.55,8.0,7.0,.08,.1),head:[['REFILL!',210,GR,.5],['ONE MORE REP',150,WH,1.7]],f:(t,d,p,T,k)=>{C.pose(t,{x:-.55,s:.86,ry:.25,mood:'happy',talk:k,L:[-1.0,1.0,.4],R:[1.2,1.5+.2*Math.sin(t*9),.6]});P.put(bt,1.2,.25,.3,1.1);bars(Math.min(4,1+Math.floor(t/.4)));P.stream(P.sparks,24,t,[.2,1.5,.7],[1.2,1.7,.3],{s:.07,arc:.6,sp:.9})}},
+ {set:'coral',cam:cam(1.55,7.2,6.0),head:[['WORK BUILDS MUSCLE',112,WH,.6],['NOT A STEROID',150,Y,2.4]],f:(t,d,p,T,k)=>{const q=seg(t,.3,1.8);MU.pose(t,{s:.95,fat:.16*q,mood:t>2.3?'smug':'happy',talk:k,L:[-1.25,1.75,.35],R:[1.25,1.75,.35],sq:.03*Math.sin(t*8)})}},
+ {set:'lilac',cam:cam(1.65,7.8,6.8),head:[['SCALE GOES UP?',140,WH,.3],['SOME IS WATER',150,B,2.0]],f:(t,d,p,T,k)=>{P.put(sc,0,0,0,1.35);sc.n.rotation.z=lerp(.9,-.9,seg(t,.4,2.2));C.pose(t,{y:.23,s:.86,fat:.14*seg(t,1.8,3.4),mood:t<1.6?'worry':'happy',talk:k,...A.shrug(t)});P.stream(P.drops,30,t,[-2.2,2.6,.3],[-.4,1.3,.3],{s:.10,arc:.4,sp:.7});for(let i=30;i<60;i++){const u=(rnd(i)+t*.7)%1;P.drops.put(i,lerp(2.2,.4,u),lerp(2.6,1.3,u)+.4*Math.sin(u*3.1),.3,.1*Math.min(1,u*8,(1-u)*8),0)}}},
+ {set:'sky',cam:cam(1.55,6.8,5.8),head:[['HAIR LOSS?',170,WH],['MOSTLY NO LINK',140,GR,1.4]],f:(t,d,p,T,k)=>{BR.pose(t,{mood:t<1?'worry':'happy',talk:k,...(t<1?A.hold():A.one(t))})}},
+ {set:'lemon',cam:cam(1.5,8.2,7.2),head:[['HEALTHY KIDNEYS: OK',110,WH,.8],['KIDNEY PROBLEMS?',124,R,4.0],['ASK YOUR DOCTOR',124,Y,4.8]],f:(t,d,p,T,k)=>{K.pose(t,{x:-.75,s:.9,ry:.15,mood:t>4?'worry':'happy',talk:k,...(t>4?A.one(t):A.hips())});K2.pose(t,{x:.95,z:-.3,s:.86,ry:-.15,mood:t>4?'worry':'happy',...(t>4?A.hold():A.up(t))})}},
+ {set:'party',cam:cam(1.55,7.8,6.6),head:[['NOT MAGIC',170,WH,.3],['YOU STILL LIFT',150,Y,2.4]],f:(t,d,p,T,k)=>{C.pose(t,{x:-.7,s:.84,mood:'smug',talk:k,...(t<1.6?A.shrug(t):A.me(t))});const l=lift(t,6);MU.pose(t,{x:1.0,z:-.7,s:.74,mood:'angry',L:l.L,R:l.R});bells(l,.74,1.0);d1.position.z=d2.position.z=-.17}},
+];

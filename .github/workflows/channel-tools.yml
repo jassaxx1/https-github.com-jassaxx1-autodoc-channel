@@ -15,7 +15,7 @@ on:
         type: boolean
         default: false
       topic:
-        description: "draft / draft-film: any idea (empty = the next topic in topics.txt or long_topics.txt)"
+        description: "draft / draft-film: any idea (empty = the next topic in topics.txt or long_topics.txt). rivals: searches split by ;"
         required: false
   schedule:
     - cron: "17 9 * * 1"   # every Monday: weekly audit

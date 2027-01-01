@@ -6,3 +6,6 @@ client_secret*.json
 token*.json
 .env
 samples/
+real/f/
+real/look/
+real/prev/

@@ -1,6 +1,7 @@
 """Competitor scout: what other body-science channels post, how often, and what breaks out. Read-only.
 
   python -m autodoc.channel rivals
+  python -m autodoc.channel rivals --topic "polar plunge body; champagne cork eye"   # these searches instead
 
 Cost: about 100 quota units per search in config.yaml (rivals.searches) plus ~3 per channel, of the free
 10,000 a day. Titles are shown for comparison only; never copy them.
@@ -104,8 +105,10 @@ def _sources(days: int = 28) -> list[str]:
     return out
 
 
-def run(cfg: dict) -> str:
-    c = cfg.get("rivals") or {}
+def run(cfg: dict, searches: str = "") -> str:
+    c = dict(cfg.get("rivals") or {})
+    if searches.strip():   # a one-off look at given subjects: skip the big channels, they don't change
+        c.update(searches=[q.strip() for q in searches.split(";") if q.strip()], handles=[], peers=0)
     yt, now = upload._client(), dt.datetime.now(dt.timezone.utc)
     max_subs = int(c.get("small_channel_subs", 100000))
     out, notes = [f"# Competitors ({now:%d %b %Y})", ""], []

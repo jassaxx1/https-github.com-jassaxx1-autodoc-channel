@@ -1,0 +1,17 @@
+import {who,A,cam,Y,PK,GR,R,B,WH,lerp,seg,pop,rnd,prop} from '/cast.js';
+import * as P from '/props.js';
+const H=who('heart'),L=who('lung'),BR=who('brain'),C=who('cell'),Cs=[1,2,3,4].map(i=>who('cell',i,{shoe:[0xffc52e,0x18b57a,0x7b4dff,0xff5fa8][i-1]})),tr=prop(P.trophy());P.wear(BR,P.hat(0xffc52e,0xff5fa8),0,.74,0);P.wear(H,P.hat(0x7b4dff),0,.6,.1,1,.1);
+const cnt=(v,u='')=>t=>t;const num=(t,a,b,v)=>Math.round(v*seg(t,a,b));
+const cells=(t,n)=>P.reds.visible&&0;
+export const shots=[
+ {set:'party',cam:cam(1.65,6.8,5.7),head:[['YOUR BODY’S',130,WH],['2026 WRAPPED',165,Y,.7]],f:(t,d,p,T,k)=>{P.confetti(t);BR.pose(t,{mood:t>2.4?'wow':'happy',talk:k,...A.up(t),hop:Math.abs(Math.sin(t*6))*.12})}},
+ {set:'coral',cam:cam(1.55,6.8,5.8),head:[['37 MILLION',185,Y,.8],['HEARTBEATS',150,WH,1.4]],f:(t,d,p,T,k)=>{const b=Math.pow(Math.abs(Math.sin(t*5.5)),4);H.pose(t,{sq:.17*b,mood:t>2.2?'smug':'happy',talk:k,...A.me(t)})}},
+ {set:'sky',cam:cam(1.7,7.8,6.9),head:[['3 MILLION LITERS',134,Y,.7],['MORE THAN AN OLYMPIC POOL',88,WH,2.6]],f:(t,d,p,T,k)=>{P.water.visible=true;const y=lerp(.05,1.0,seg(t,.6,3));P.water.position.set(0,y-.5+.04*Math.sin(t*3),0);H.pose(t,{y:Math.max(0,y-.75)+.05*Math.sin(t*3),mood:'happy',talk:k,...A.wide(t*2)});P.rain(P.reds,40,t,{w:5,h:4.5,s:.1,sp:.35,rot:1,z:-1.2})}},
+ {set:'lilac',cam:cam(1.55,6.8,5.9),head:[['7 MILLION+',185,Y,.7],['BREATHS',170,WH,1.5]],f:(t,d,p,T,k)=>{const b=.5+.5*Math.sin(t*3.4);L.pose(t,{fat:.16*b,sq:.05*b,mood:t>2.1?'smug':'happy',talk:k,...(t>2.1?A.hips():A.wide(t))});P.bubbles(t,20,{w:4.5,h:4.5,z:-1.4,s:.12})}},
+ {set:'sun',cam:cam(1.6,5.6,4.6),head:[['5 MILLION',190,Y,.8],['BLINKS',170,WH,1.5]],f:(t,d,p,T,k)=>{const b=t<2.4?Math.pow(Math.abs(Math.sin(t*4.2)),6):(t>3.1&&t<3.3?1:0);BR.pose(t,{mood:'happy',look:[0,0],blink:b,talk:k,...A.hips()})}},
+ {set:'party',cam:cam(1.5,7.6,6.4),head:[['NUMBER 1',200,Y],['RED BLOOD CELLS',140,WH,1.7]],f:(t,d,p,T,k)=>{P.confetti(t);const j=pop(t,.9,.45);C.pose(t,{x:-.3,y:lerp(-3,0,j),z:.3,mood:'happy',talk:k,...A.up(t),hop:t>1.4?Math.abs(Math.sin(t*7))*.25:0});P.put(tr,1.02,.15,.75,pop(t,1.6)*1.05,-.3);}},
+ {set:'coral',cam:cam(1.6,8.4,7.4),head:[['2 MILLION',190,Y,.8],['EVERY SECOND',150,WH,2.0]],f:(t,d,p,T,k)=>{P.rain(P.reds,60,t,{w:5.6,h:5.6,s:.17,sp:.4,rot:1,z:-1.6,d:2.4});C.pose(t,{z:.7,mood:'wow',talk:k,...A.shrug(t)});Cs.forEach((c,i)=>{const j=pop(t,.5+i*.35,.4);if(j>.01)c.pose(t+i,{x:[-1.35,1.35,-.8,.85][i],z:[-.4,-.4,-1.7,-1.7][i],s:.72*j,mood:'happy',...A.up(t+i),hop:Math.abs(Math.sin(t*6+i))*.3})})}},
+ {set:'lemon',cam:cam(1.6,7.6,6.4),head:[['75 TRILLION',180,R,.5],['IN ONE YEAR',150,WH,1.8]],f:(t,d,p,T,k)=>{P.rain(P.reds,60,t,{w:5.6,h:5.6,s:.14,sp:.5,rot:1,z:-1.2,d:3});C.pose(t,{mood:'smug',talk:k,...A.hips(),lean:.1*Math.sin(t*5)});P.confetti(t)}},
+ {set:'night',cam:cam(1.5,8.2,7.4),head:[['ALL WHILE YOU WERE',108,WH],['ASLEEP',150,B,1.2],['OR ON YOUR PHONE',116,Y,2.5]],f:(t,d,p,T,k)=>{BR.pose(t,{z:.4,s:.92,mood:t>1.1&&t<1.7?'sleep':t<2.6?'worry':'smug',talk:k,...A.shrug(t)});H.pose(t,{x:-1.2,z:-1.3,s:.72,mood:'happy',sq:.12*Math.pow(Math.abs(Math.sin(t*5)),4)});L.pose(t,{x:1.2,z:-1.3,s:.7,mood:'happy',fat:.08*Math.sin(t*3)})}},
+ {set:'party',cam:cam(1.55,7.0,5.8),head:[['SEND THIS TO',140,WH],['SOMEONE YOU LOVE',122,PK,1.0]],f:(t,d,p,T,k)=>{P.confetti(t);const b=Math.pow(Math.abs(Math.sin(t*5)),4);H.pose(t,{mood:'happy',talk:k,...A.hold(),sq:.12*b,blush:.8})}},
+];

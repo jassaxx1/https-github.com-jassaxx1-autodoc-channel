@@ -1,0 +1,99 @@
+name: Render realistic Short
+
+# Renders one Short on several machines, joins it with its sound and saves it in ready/. Posts nothing.
+# real/render.txt holds: <episode> <folder in ready/> [run id of a stopped render to continue from]
+on:
+  push:
+    branches: ["claude/**"]
+    paths: ["real/render.txt"]
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  frames:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 16
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6 libice6 > /dev/null
+      - run: pip install -q bpy==5.2.6 numpy scipy pillow
+      - name: Get the anatomy models
+        run: |
+          mkdir -p /tmp/npm /tmp/x && cd /tmp/npm
+          get() { npm pack --silent "$1" > /dev/null; mkdir -p "$2"; tar xzf "$2.tgz" -C "$2"; }
+          get @dagno/anatomy-model@0.1.2 dagno-anatomy-model-0.1.2
+          get open-anatomy-3d@0.1.0 open-anatomy-3d-0.1.0
+          get three@0.188.0 three-0.188.0
+          cd /tmp/x && python "$GITHUB_WORKSPACE/xray/prep.py" | tail -1 && node "$GITHUB_WORKSPACE/real/anatomy2.mjs"
+      - name: Find an earlier run to continue
+        id: prev
+        run: read EP NAME PREV < real/render.txt || true; echo "run=$PREV" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        if: steps.prev.outputs.run != ''
+        with:
+          pattern: frames-*
+          path: real/prev
+          merge-multiple: true
+          run-id: ${{ steps.prev.outputs.run }}
+          github-token: ${{ github.token }}
+      - name: Render
+        run: |
+          cd real && mkdir -p f && { read EP NAME PREV < render.txt || true; }
+          for try in 1 2; do python run.py "$EP" ${{ matrix.part }} 16 | grep -E "FRAME|Error" || true; done
+          ls f | wc -l
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: frames-${{ matrix.part }}
+          path: real/f/
+          retention-days: 5
+
+  join:
+    needs: frames
+    if: always() && !cancelled()
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null && pip install -q pillow
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: frames-*
+          path: real/f
+          merge-multiple: true
+      - name: Find an earlier run to continue
+        id: prev
+        run: read EP NAME PREV < real/render.txt || true; echo "run=$PREV" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        if: steps.prev.outputs.run != ''
+        with:
+          pattern: frames-*
+          path: real/prev
+          merge-multiple: true
+          run-id: ${{ steps.prev.outputs.run }}
+          github-token: ${{ github.token }}
+      - name: Join and save
+        run: |
+          read EP NAME PREV < real/render.txt || true
+          if [ -d real/prev ]; then cp -n real/prev/*.jpg real/f/; fi
+          mkdir -p "ready/$NAME"
+          python real/over.py "$EP" "real/sound/$EP.json" "real/sound/$EP.flac" real/f "ready/$NAME/$NAME.mp4"
+          ffmpeg -v error -i "ready/$NAME/$NAME.mp4" -f null -
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "ready/$NAME/$NAME.mp4"
+          git commit -m "Rendered $NAME [skip ci]"
+          for i in 1 2 3; do git pull --rebase -q && git push && break; sleep 5; done

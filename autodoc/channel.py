@@ -269,7 +269,7 @@ def coach(cfg: dict) -> str:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="autodoc.channel")
     ap.add_argument("tool", choices=["audit", "comments", "retention", "imagetest", "trending", "scout", "draft", "draft-film", "postiz", "coach", "rivals", "optimize"])
-    ap.add_argument("--topic", default="", help="draft: any idea (default: the next one in topics.txt)")
+    ap.add_argument("--topic", default="", help="draft: any idea (default: the next one in topics.txt). rivals: searches to use instead of the usual ones, split by ;")
     ap.add_argument("--post", action="store_true", help="comments: publish the replies (default: drafts only)")
     a = ap.parse_args(argv)
     if a.tool == "imagetest":
@@ -296,7 +296,7 @@ def main(argv=None) -> int:
         return 2
     cfg = load_config()
     try:
-        print({"audit": audit, "coach": coach, "retention": retention, "trending": trending, "rivals": rivals.run}.get(a.tool, lambda c: comments(c, a.post))(cfg))
+        print({"audit": audit, "coach": coach, "retention": retention, "trending": trending, "rivals": lambda c: rivals.run(c, a.topic)}.get(a.tool, lambda c: comments(c, a.post))(cfg))
     except Exception as e:  # noqa: BLE001
         log.error("%s failed: %s", a.tool, e)
         print(f"{a.tool} failed: {str(e)[:400]}")
