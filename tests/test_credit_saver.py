@@ -91,7 +91,7 @@ def test_premium_always_asks_even_after_a_yes():
 
 def test_plugin_files_are_valid():
     hooks = json.loads((PLUGIN / "hooks" / "hooks.json").read_text())["hooks"]
-    assert set(hooks) == {"SessionStart", "PreToolUse", "PostToolUse"}
+    assert set(hooks) == {"SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse"}
     assert json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text())["name"] == "credit-saver"
 
 
