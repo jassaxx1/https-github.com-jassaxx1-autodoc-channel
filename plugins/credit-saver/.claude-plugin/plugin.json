@@ -1,0 +1,6 @@
+{
+  "name": "credit-saver",
+  "version": "0.1.0",
+  "license": "MIT",
+  "description": "Saves credits and tokens in every project: tries free tools first, then the cheapest paid option, and asks before paid calls on Higgsfield, ElevenLabs, vidIQ, OpenArt and others."
+}
