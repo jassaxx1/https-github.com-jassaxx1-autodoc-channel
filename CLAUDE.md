@@ -12,3 +12,9 @@ asked. Ask only when authorisation or essential information is missing.
   comment replies without approval, buy views/engagement, or reuse other people's videos.
 - Always say clearly what was done, what is recommended, and what is pending.
 - Commits: run `python -m pytest -q` first; pull --rebase before pushing to main.
+
+## Credits
+Free first, then the cheapest paid model, then premium (`plugins/credit-saver`). Tell the owner the price before any paid call.
+
+## abofles overrides
+- Matrix = economy
