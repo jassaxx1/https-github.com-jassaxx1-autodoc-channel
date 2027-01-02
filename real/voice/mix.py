@@ -4,7 +4,7 @@ sys.path.insert(0,'/home/user/https-github.com-jassaxx1-autodoc-channel'); sys.p
 from autodoc import audio; from faster_whisper import WhisperModel; from lines import L; import sfx
 ep,d=sys.argv[1:3]; R=44100; OUT='/home/user/https-github.com-jassaxx1-autodoc-channel/real/sound/'; m=WhisperModel('base.en' if 0 else 'tiny.en',compute_type='int8',cpu_threads=4)
 def rd(p,r=R): return np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',p,'-ar',str(r),'-ac','1','-f','f32le','-'],capture_output=True).stdout,np.float32).astype(float)
-NUM=dict(twelve='12',seven='7',five='5',two='2',three='3',thirty='30',six='6',ten='10')
+NUM=dict(twelve='12',seven='7',five='5',two='2',three='3',thirty='30',six='6',ten='10',four='4',one='1',half='1/2')
 def norm(s): return [NUM.get(w,w) for w in re.findall(r"[a-z0-9']+",s.lower().replace('-',' ').replace('%',''))]
 def hear(x): s,_=m.transcribe(np.asarray(x,np.float32),word_timestamps=True,language='en'); return [w for q in s for w in q.words]
 def trim(x):
