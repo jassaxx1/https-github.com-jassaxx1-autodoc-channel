@@ -3,6 +3,9 @@
 One small skill that points Claude to free open-source tools for story videos. Only its short description loads in each
 chat; a tool's file is read when it is needed.
 
+`creator-guide.md` turns nine creator skills (story, hooks, rhythm, pattern interrupts, curiosity, emotion, retention, post
+captions, analytics) into steps and a checklist.
+
 Build the plugin file to upload at claude.ai/customize/plugins:
 
 ```bash

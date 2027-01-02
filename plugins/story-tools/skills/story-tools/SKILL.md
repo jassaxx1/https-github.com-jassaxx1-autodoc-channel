@@ -1,15 +1,16 @@
 ---
 name: story-tools
-description: Free open-source tools for story videos. Use when finding story ideas, writing or improving a script, making a voiceover, titles, animated scenes or captions, or editing clips.
+description: Free open-source tools for story videos. Use when finding story ideas, writing or improving a script, hook or post caption, making a voiceover, titles, animated scenes or captions, editing clips, or reviewing how a video performed.
 ---
 
 # Story tools
 
-Pick the one tool the step needs. Read only that tool's file, never the whole library.
+Start with the part of `creator-guide.md` the step needs, then pick one tool. Open a `library/` file only when the step needs more depth.
 The project's own rules and tools come first: if it already has a way to do the step, use that.
 
 | Step | Use | Cost |
 |---|---|---|
+| Any idea, hook, script, scene plan, edit, post caption or results review | `creator-guide.md` first: its table says which sections to read | Free |
 | Topic research | Web search first. gpt-researcher for a long cited report | Needs a Google Gemini key |
 | What people ask | PRAW (Reddit) | Needs the user's own Reddit app |
 | Plot, hook, ending | `library/sw-story-structure/guide.md` | Free |
@@ -28,6 +29,7 @@ The project's own rules and tools come first: if it already has a way to do the 
 
 ## Rules
 
+- Before showing a script or a finished video, go through the checklist at the end of `creator-guide.md`.
 - Say the price and ask before anything paid. These tools also offer paid services: leave those off.
 - Never ask for a key in chat. Use the environment's secure form for keys.
 - Reddit posts are for spotting what people care about. Never copy someone's post, story or video.
