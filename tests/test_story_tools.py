@@ -27,3 +27,9 @@ def test_creator_guide_has_nine_sections_and_the_skill_points_to_it():
     guide = (PLUGIN / "skills" / "story-tools" / "creator-guide.md").read_text()
     assert re.findall(r"^## (\d)\. ", guide, re.M) == [str(n) for n in range(1, 10)]
     assert "`creator-guide.md`" in SKILL
+
+
+def test_every_guide_file_is_named_in_the_skill():
+    folder = PLUGIN / "skills" / "story-tools"
+    guides = {f.name for f in folder.glob("*.md")} - {"SKILL.md"}
+    assert guides == set(re.findall(r"`([a-z-]+\.md)`", SKILL))
