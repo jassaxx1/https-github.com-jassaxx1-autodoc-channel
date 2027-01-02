@@ -9,5 +9,5 @@ pip install -q uv
 rm -rf "$home/venv"
 uv venv -q --python 3.11 "$home/venv"
 uv pip install -q -p "$py" torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
-uv pip install -q -p "$py" chatterbox-tts==0.1.7 faster-whisper==1.2.1 "setuptools<81"
+uv pip install -q -p "$py" -c "$(dirname "$0")/voice-constraints.txt" chatterbox-tts==0.1.7 faster-whisper==1.2.1 setuptools
 "$py" -c "import chatterbox, faster_whisper; print('Voice installed')"
