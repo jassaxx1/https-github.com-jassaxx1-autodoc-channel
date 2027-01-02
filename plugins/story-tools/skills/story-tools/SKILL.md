@@ -50,9 +50,10 @@ npx -y hyperframes@0.10.86 render --output out.mp4
 ```
 `docs` shows help. Don't use `cloud`, `publish`, `share` or `auth`: they upload the project or need an account.
 
-**Chatterbox** (downloads about 3.5 GB the first time)
+**Chatterbox** (downloads about 4.5 GB the first time; about 13 seconds of work per second of speech without a
+graphics card; adds an inaudible AI watermark)
 ```bash
-python3 -m venv /tmp/chatterbox && /tmp/chatterbox/bin/pip install chatterbox-tts --extra-index-url https://download.pytorch.org/whl/cpu
+python3 -m venv /tmp/chatterbox && /tmp/chatterbox/bin/pip install chatterbox-tts "setuptools<81" --extra-index-url https://download.pytorch.org/whl/cpu
 ```
 ```python
 import soundfile as sf
