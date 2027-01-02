@@ -11,6 +11,7 @@ The project's own rules and tools come first: if it already has a way to do the 
 | Step | Use | Cost |
 |---|---|---|
 | Any idea, hook, script, scene plan, edit, post caption or results review | `creator-guide.md` first: its table says which sections to read | Free |
+| Building a new story, or fixing a weak one | `film-story-method.md`: fill in its plan before writing the script | Free |
 | Topic research | Web search first. gpt-researcher for a long cited report | Needs a Google Gemini key |
 | What people ask | PRAW (Reddit) | Needs the user's own Reddit app |
 | Plot, hook, ending | `library/sw-story-structure/guide.md` | Free |

@@ -6,6 +6,9 @@ chat; a tool's file is read when it is needed.
 `creator-guide.md` turns nine creator skills (story, hooks, rhythm, pattern interrupts, curiosity, emotion, retention, post
 captions, analytics) into steps and a checklist.
 
+`film-story-method.md` is a story-building method based on Matthew Luhn's public talks and interviews and on readers' notes
+about his book *The Best Story Wins*. It is written in our own words and holds no text from the book.
+
 Build the plugin file to upload at claude.ai/customize/plugins:
 
 ```bash
