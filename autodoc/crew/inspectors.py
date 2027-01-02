@@ -115,6 +115,8 @@ def content(llm, meta: dict, script, res, cfg: dict, hand_checked: bool) -> tupl
             "Would publishing this mislead or endanger a viewer, or embarrass a careful channel? Report a problem as "
             '"serious" only for: a factual claim the SOURCE contradicts or does not support, medical advice or doses, a '
             'title or caption the script does not deliver, or a script that makes no sense. Everything else is "minor".\n'
+            'Jokes, silly comparisons and body parts that talk are this channel\'s style, not factual claims; a joke is serious only '
+            'if it misleads or plays down a danger.\n'
             'Also: does the LAST line of the script answer the question asked in the FIRST line?\n'
             '{"problems": [{"level": "serious|minor", "what": "max 20 words"}], "hook_score": 1-10, "answered": true|false}\n\n'
             f"TITLE: {meta['title']}\nCAPTIONS: {json.dumps(script.captions, ensure_ascii=False)}\nSCRIPT:\n"

@@ -78,13 +78,16 @@ def write_ass(cues, path: Path, size: tuple[int, int], vertical: bool, style: st
         fs, outline, margin_v, upper = int(h * 0.066), 11, int(h * 0.29), True
         if style in ("cozy", "daylight"):   # keep the scene clear: smaller, low, above the app buttons
             fs, outline, margin_v = int(h * 0.05), 9, int(h * 0.17)
-        if style == "3d":   # clean and modern: heavier type, thinner outline, low and steady
-            fs, outline, margin_v = int(h * 0.044), 7, int(h * 0.17)
+        if style == "3d":   # clean and modern: heavier type, thinner outline, clear of the apps' buttons and text
+            fs, outline, margin_v = int(h * 0.044), 7, int(h * 0.25)
             family = "Inter Display Black" if has_font("Inter Display") else family
         if style == "real":   # clean top captions, normal case, the key word in a blue box
             fs, outline, margin_v, upper = int(h * 0.046), 4, int(h * 0.075), False
     else:          # classic subtitle
         fs, outline, margin_v, upper = int(h * 0.046), 3, int(h * 0.06), False
+    left, right = int(w * 0.08), int(w * 0.08)
+    if vertical and style == "3d":   # keep wide captions off the like and comment buttons (right of x=895 on a 1080 screen)
+        left, right = int(w * 0.07), int(w * 0.172)
     header = f"""[Script Info]
 ScriptType: v4.00+
 PlayResX: {w}
@@ -94,7 +97,7 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,{family},{fs},&H00FFFFFF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,{outline},2,{8 if style == "real" else 2},{int(w * 0.08)},{int(w * 0.08)},{margin_v},1
+Style: Default,{family},{fs},&H00FFFFFF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,{outline},2,{8 if style == "real" else 2},{left},{right},{margin_v},1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text

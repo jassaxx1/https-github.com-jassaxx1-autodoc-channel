@@ -2,10 +2,11 @@ name: Produce videos
 
 on:
   schedule:
-    # 13:23 UTC: the next episode of the 30-day series (a Short).
-    - cron: "23 13 * * *"
-    # 23:47 UTC: a "viral pick" Short from topics.txt, plus a long video on config.schedule.long_days.
-    - cron: "47 23 * * *"
+    # Nothing is posted here: every video waits for the owner's yes (config.yaml, approval).
+    # Posts go out at 6-7 PM Halifax time, so both runs are done by early afternoon. 10:23 UTC: the next episode of the 30-day series (a Short).
+    - cron: "23 10 * * *"
+    # 14:47 UTC: a "viral pick" Short from topics.txt, plus a long video on config.schedule.long_days.
+    - cron: "47 14 * * *"
   issues:
     # One-click from the phone: New issue → "🎬 Make a video" (only the repo owner's issues run).
     types: [opened]
@@ -31,7 +32,7 @@ on:
         options: [default, real, footage]
         default: default
       upload:
-        description: "Upload to YouTube (if secrets are set)"
+        description: "Upload (does nothing while approval is required in config.yaml)"
         type: boolean
         default: true
 
@@ -110,6 +111,20 @@ jobs:
 
       - run: pip install -r requirements.txt
 
+      - name: Cache the lively voice
+        id: voice_cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/huggingface/hub/models--ResembleAI--chatterbox-turbo
+            ~/.cache/huggingface/hub/models--Systran--faster-whisper-small.en
+          key: voice-chatterbox-turbo-1
+
+      - name: Install the lively voice
+        continue-on-error: true      # without it the bot talks in its calm backup voice
+        timeout-minutes: 12
+        run: bash scripts/setup_voice.sh
+
       - name: Make videos
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY || secrets.GEMINI }}
@@ -128,7 +143,7 @@ jobs:
           TOPIC: ${{ steps.form.outputs.topic || inputs.topic }}
           SCRIPT_DIR: ${{ steps.form.outputs.script || inputs.script }}
           DAY: ${{ inputs.day }}
-          EVENING: ${{ github.event.schedule == '47 23 * * *' && 'yes' || 'no' }}
+          EVENING: ${{ github.event.schedule == '47 14 * * *' && 'yes' || 'no' }}
           STYLE: ${{ steps.form.outputs.style || inputs.style || 'default' }}
           # scheduled runs have no inputs: inputs.upload is null, and null == false is TRUE in GitHub
           # expressions, so only a manual run with the box unticked may skip the upload
@@ -157,13 +172,13 @@ jobs:
         if: always()
         run: cat out/*/REVIEW.md 2>/dev/null | tee -a "$GITHUB_STEP_SUMMARY" || true
 
-      - name: Keep the videos for review (7 days)
+      - name: Keep the videos for review (14 days)
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: videos-${{ github.run_number }}
           path: out/
-          retention-days: 7
+          retention-days: 14
           if-no-files-found: ignore
 
       - name: Reply on the issue with the result
@@ -178,7 +193,7 @@ jobs:
             if [ "$OUTCOME" = success ]; then
               echo "✅ **Your video is ready!**"
               echo
-              echo "⬇️ Download it: open $run , scroll to **Artifacts** and tap **videos-$GITHUB_RUN_NUMBER** (a zip with the .mp4 files, kept 7 days)."
+              echo "⬇️ Download it: open $run , scroll to **Artifacts** and tap **videos-$GITHUB_RUN_NUMBER** (a zip with the .mp4 files, kept 14 days)."
             else
               echo "❌ Something went wrong. Details: $run"
             fi

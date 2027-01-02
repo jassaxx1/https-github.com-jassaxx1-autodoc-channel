@@ -39,8 +39,8 @@
 5. **Long story films** twice a week for watch hours (the second YPP route) and binge sessions.
 
 ## 3. Production capacity (all automatic)
-- **Every morning 13:23 UTC:** 30-day series episode (Short).
-- **Every evening 23:47 UTC:** calendar Short (topics.txt, in the order below).
+- **Every morning 10:23 UTC:** 30-day series episode (Short).
+- **Every day 14:47 UTC:** calendar Short (topics.txt, in the order below).
 - **Wed + Sun evening:** a ~5 min story film with chapters (long_topics.txt).
 - About 2 Shorts a day + 2 films a week. More would not help reach and would hurt quality.
 - **3D look:** about 2 hours of Kaggle GPU per Short (free: ~30 h/week), so at most one a day, in the

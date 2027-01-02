@@ -929,3 +929,100 @@ def test_broken_json_goes_to_the_next_model_without_waiting(monkeypatch):
         return '{"options": [="broken' if model == "a" else '{"ok": 1}'
     monkeypatch.setattr(L.LLM, "_call_url", reply)
     assert L.LLM(cfg).json("s", "u") == {"ok": 1} and asked == ["a", "b"]
+
+
+def _joke_script():
+    from autodoc import script as S
+    return S.Script("short", "Seawater", "d", [], "", [S.Scene(x, "") for x in (
+        "What happens if you drink seawater?", "Seawater is about 3.5% salt.", "Your kidneys try to flush the salt out.",
+        "It can cause seizures and dangerous heartbeats.", "It dries you out.")])
+
+
+def test_jokes_keep_facts_and_stay_off_serious_lines():
+    from autodoc.crew import writers
+
+    class LLM:
+        def json(self, system, user, max_tokens=6000):   # the head writer's model takes no "key"
+            return {"rewrites": [
+                {"index": 0, "text": "What happens if you drink the big soup?", "sound": "laugh"},
+                {"index": 1, "text": "Seawater is about 3.5% salt. That's not a drink, that's soup! [laugh]", "sound": "laugh"},
+                {"index": 2, "text": "Your 2 kidneys try to flush the salt out. Rude!", "sound": "sigh"},
+                {"index": 3, "text": "It can cause seizures. Ha!", "sound": "laugh"}]}
+    s = _joke_script()
+    before = [x.narration for x in s.scenes]
+    assert writers.jokes(LLM(), s, None).startswith("1 joke(s), 1 laugh")
+    assert s.scenes[1].narration == "Seawater is about 3.5% salt. That's not a drink, that's soup!" and s.scenes[1].sound == "laugh"
+    assert [x.narration for i, x in enumerate(s.scenes) if i != 1] == [x for i, x in enumerate(before) if i != 1]
+    s = _joke_script()
+    assert writers.jokes(LLM(), s, None, budget=s.words) == "no jokes fit this one"   # never so long that a scene is cut
+
+
+def test_a_corrected_line_loses_its_laugh():
+    from types import SimpleNamespace
+    from autodoc import script as S
+    s = _joke_script()
+    s.scenes[1].sound = "laugh"
+    llm = SimpleNamespace(offline=False, json=lambda *a, **k: {"issues": [{"scene": 1, "fixed_narration": "Seawater is salty."}]})
+    S.fact_check(llm, s, SimpleNamespace(text="x"))
+    assert (s.scenes[1].narration, s.scenes[1].sound) == ("Seawater is salty.", "")
+    s.scenes[2].sound = "sigh"
+    assert S.from_dict(s.to_dict()).scenes[2].sound == "sigh"
+
+
+def test_lively_voice_falls_back_and_hears_missing_words(monkeypatch, tmp_path):
+    from autodoc import tts
+    from autodoc.voice import worker
+    assert worker.tagged("Rude!", "laugh") == "Rude! [laugh]" and worker.tagged("Oh no.", "sigh") == "[sigh] Oh no."
+    assert worker.heard_share("Seawater is about three and a half percent salt.", "Sea water is about 3.5% salt.") == 1
+    assert worker.heard_share("Your kidneys jump up and shout, we got this!", "We got this.") < 0.75
+    monkeypatch.setenv("AUTODOC_VOICE_PY", str(tmp_path / "missing"))
+    tts._WORKER.clear()
+    got = {}
+    monkeypatch.setitem(tts.ENGINES, "kokoro", lambda t, out, cfg: got.update(text=t, sound=cfg["_sound"]))
+    monkeypatch.setattr(tts, "duration", lambda p: 1.0)
+    nar = tts.Narrator({"tts": {"engine": "chatterbox", "fallback": ["kokoro", "edge"]}})
+    nar.say("Rude!", tmp_path / "a.wav", "laugh")
+    assert nar.used == "kokoro" and got == {"text": "Rude!", "sound": "laugh"}
+
+
+def test_nothing_is_posted_without_the_code_of_that_exact_version(monkeypatch, tmp_path):
+    import json
+    from autodoc import approval, instagram, missed_reel, upload
+    cfg = load_config()
+    assert cfg["approval"]["required"] is True
+    d = tmp_path / "videos-1" / "x"
+    d.mkdir(parents=True)
+    (d / "short.mp4").write_bytes(b"video")
+    meta = {"kind": "short", "title": "T #Shorts", "description": "D", "tags": ["a"], "video": "/other/machine/short.mp4",
+            "quality": {"verdict": "hold"}}
+    (d / "short_meta.json").write_text(json.dumps(meta))
+    monkeypatch.setattr(approval, "STATE", tmp_path / "state.json")
+    approval.STATE.write_text(json.dumps({"videos": [{"kind": "short", "title": "T #Shorts", "youtube_id": None}]}))
+    sent = []
+    monkeypatch.setattr(upload, "upload", lambda v, *a: sent.append(("yt", v.name)) or "ID")
+    monkeypatch.setattr(missed_reel, "find_posted", lambda *a: "")
+    monkeypatch.setattr(instagram, "post_reel", lambda v, *a: sent.append(("ig", v.name)) or {"id": "1", "permalink": "L"})
+    good, both = approval.code(d, meta, cfg), ["youtube", "instagram"]
+    (d / "short.mp4").write_bytes(b"changed after the yes")
+    assert approval.post(str(tmp_path / "videos-1"), good, both, cfg) == 1 and sent == []
+    (d / "short.mp4").write_bytes(b"video")
+    assert approval.code(d, {**meta, "title": "Other"}, cfg) != good
+    assert approval.post(str(tmp_path / "videos-1"), good, both, cfg) == 0
+    assert approval.post(str(tmp_path / "videos-1"), good, both, cfg) == 0   # a second press posts nothing more
+    assert sent == [("yt", "short.mp4"), ("ig", "short.mp4")]
+    v = json.loads(approval.STATE.read_text())["videos"]
+    assert len(v) == 1 and v[0]["youtube_id"] == "ID" and v[0]["instagram_url"] == "L"
+
+
+def test_json_with_a_missing_opening_quote_is_repaired():
+    from autodoc.llm import parse_json
+    bad = '{\n  "options": [\n    Why does it growl when hungry?",\n    "What is that noise?"\n  ],\n  "pick": "current"\n}'
+    assert parse_json(bad) == {"options": ["Why does it growl when hungry?", "What is that noise?"], "pick": "current"}
+    assert parse_json(bad.replace('hungry?"', "hungry?"))["options"][0] == "Why does it growl when hungry?"
+
+
+def test_3d_captions_stay_off_the_app_buttons(tmp_path):
+    from autodoc import captions
+    captions.write_ass([(0, 1, "dangerous heartbeats")], tmp_path / "a.ass", (1080, 1920), True, "3d")
+    style = next(x for x in (tmp_path / "a.ass").read_text().splitlines() if x.startswith("Style:")).split(",")
+    assert 1080 - int(style[20]) <= 895 and int(style[21]) >= 480

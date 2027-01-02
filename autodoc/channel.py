@@ -244,14 +244,14 @@ def draft(cfg: dict, topic: str = "", kind: str = "short") -> str:
     llm, helper, report, state = _llm(cfg), crew.HelperLLM(cfg), crew.Report(), topics.load_state()
     res = research.fetch(topics.plan(llm, topic), cfg["llm"]["max_source_chars"]) if topic else topics.pick(llm, cfg, state, story=kind == "long")
     s = scripting.write(llm, cfg, res, kind)
-    writers.before_factcheck(helper, s, res, report)
+    writers.before_factcheck(helper, s, res, report, scripting.joke_words(cfg, kind), llm)
     s = scripting.fact_check(llm, s, res)
     writers.after_factcheck(helper, s, res, report)
     meta = {"title": s.title, "description": " ".join(res.sources) + " " + cfg["channel"]["disclaimer"]}
     bad, note, hold = inspectors.content(helper, meta, s, res, cfg, False)
     report.add("Inspectors", "Content", "; ".join([f"BLOCK: {b}" for b in bad] + [f"HOLD: {h}" for h in hold] + note) or "ok")
     out = [f"# Draft: {s.title}", "", f"Thumbnail: {s.thumbnail_text}", ""]
-    out += [f"{i}. {sc.narration}" for i, sc in enumerate(s.scenes, 1)]
+    out += [f"{i}. {sc.narration}" + (f" [{sc.sound}]" if sc.sound else "") for i, sc in enumerate(s.scenes, 1)]
     out += ["", "Pictures, scene by scene:"] + [f"SCENE {json.dumps(sc.visual, ensure_ascii=False)}" for sc in s.scenes]
     out += [""] + [f"**{k.title()}:** {v}\n" for k, v in s.captions.items()]
     return "\n".join(out + ["Sources: " + ", ".join(res.sources), "", report.markdown()])

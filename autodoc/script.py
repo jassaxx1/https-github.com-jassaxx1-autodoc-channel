@@ -20,6 +20,7 @@ class Scene:
     image: str = ""                 # "real" look: what the AI image shows (photoreal 3D render)
     label: str = ""                 # "real" look: a small on-screen callout ("dark spots")
     motion: str = ""                # "real" look: what moves in the AI video clip
+    sound: str = ""                 # a laugh, chuckle, sigh or gasp the voice makes with this line (never in the captions)
 
 
 @dataclass
@@ -42,12 +43,18 @@ class Script:
 
 
 def from_dict(d: dict) -> Script:
-    scenes = [Scene(**{k: v for k, v in sc.items() if k in ("narration", "visual_query", "fallback_query", "chapter", "image", "label", "motion")},
+    scenes = [Scene(**{k: v for k, v in sc.items() if k in ("narration", "visual_query", "fallback_query", "chapter", "image", "label", "motion", "sound")},
                     visual=anim.validate(sc.get("visual")))
               for sc in d["scenes"]]
     return Script(kind=d["kind"], title=d["title"], description=d.get("description", ""), tags=d.get("tags", []),
                   thumbnail_text=d.get("thumbnail_text", ""), scenes=scenes, factcheck=d.get("factcheck", {}),
                   captions=d.get("captions", {}))
+
+
+def joke_words(cfg: dict, kind: str) -> int:
+    """The most words a script may have once its jokes are in; 0 = this format gets no jokes. The lively voice talks fast:
+    146 words came out at 44 seconds."""
+    return int(word_budget(cfg, kind) * 1.3) if cfg["formats"][kind].get("jokes") else 0
 
 
 def word_budget(cfg: dict, kind: str) -> int:
@@ -161,6 +168,8 @@ For each flagged scene return a corrected narration of similar length, in the sa
 SOURCE fully supports. Saying a medical term in simple words is not an error if the meaning is right.
 
 JSON shape: {{"issues": [{{"scene": <index>, "claim": "...", "problem": "...", "fixed_narration": "..."}}]}}
+Jokes are not factual claims: leave playful exaggeration, silly comparisons and body parts that "talk" or "complain" alone.
+Do flag a joke if a viewer could believe something false because of it, or if it makes a warning sound harmless.
 Do NOT flag the show's framing, which is not a factual claim: the narrator introducing himself, the series intro
 ("Day N of 30:"), the teaser for tomorrow's episode, or a call to follow/subscribe.
 Return {{"issues": []}} if everything is supported.
@@ -226,13 +235,15 @@ Use about 60% "closeup" and 40% "pov"; never the same closeup subject twice in a
 - Scene 1 is a closeup of the thing itself, already happening."""
 
 MODEL_GUIDE = """
-LOOK: clean, bright, professional 3D medical animation: real 3D models of the body, one camera shot per scene.
-The narrator is only a VOICE: no cartoon people, no presenter, no rooms. EVERY scene's "visual" is this one type:
+LOOK: realistic 3D medical animation: lifelike body parts with real tissue colours, wet surfaces and tiny vessels, in soft
+studio light, one camera shot per scene. Never cartoon characters or faces on organs, and never an x-ray or see-through body.
+The narrator is only a VOICE: no people, no presenter, no rooms. EVERY scene's "visual" is this one type:
 - {{"type":"3d","subject":"{subjects}","action":"{actions}","item":"optional: {items}","sign":"2-5 words shown on a card at the top","rate":"slow|normal|fast"}}
 Choose what the sentence is ABOUT, so the picture always shows the thing being said:
 - Subjects: skin, blister, bruise, scab, splinter, pimple, goosebumps, wrinkle, bite, sunburn = a block cut through the skin;
   blood = flying through a vessel; nerve = a nerve cell firing; fibres = muscle fibres close up; tonsils = the back of an open mouth;
-  toenail = the big toe; vessels = heart and blood vessels; body = the whole see-through person (use it at most twice).
+  toenail = the big toe; vessels = heart and blood vessels; body = a person with the chest and belly opened to show the organs (use it at most twice);
+  head, nose, throat = a head cut down the middle, so you see inside.
 - Actions: pain = throbbing red; swell / shrink = grows or squeezes; flow = particles move through it (food, drops, air, smoke, take
   the colour of the item); fill = stomach or bladder fills up; glow = switched on; shake = spasm; heal = repair; fight = white cells
   against germs (blood); bleed = blood under a toenail; change = a bruise changing colour; still = just look at it.
@@ -373,7 +384,7 @@ def fact_check(llm: LLM, script: Script, research: Research) -> Script:
             if fixed and m and not fixed.lower().startswith("day "):   # keep the series intro line
                 fixed = m.group(1) + " " + fixed
             if fixed:
-                sc.narration = fixed
+                sc.narration, sc.sound = fixed, ""   # no laugh left over from the old wording
             if sc.visual and sc.visual.get("type") == "host":   # keep the narrator, drop his board's claim
                 sc.visual = dict(sc.visual, subtitle="")
             elif sc.visual and sc.visual.get("type") == "3d":   # the model shows no claim, only its card does
