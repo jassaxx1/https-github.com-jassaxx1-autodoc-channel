@@ -21,3 +21,9 @@ def test_every_guide_the_skill_names_is_packed():
 def test_outside_files_come_from_fixed_versions():
     gets = re.findall(r"^get \S+ (\S+)", BUILD, re.M)
     assert len(gets) == 2 and all(re.fullmatch(r"[0-9a-f]{40}", c) for c in gets)
+
+
+def test_creator_guide_has_nine_sections_and_the_skill_points_to_it():
+    guide = (PLUGIN / "skills" / "story-tools" / "creator-guide.md").read_text()
+    assert re.findall(r"^## (\d)\. ", guide, re.M) == [str(n) for n in range(1, 10)]
+    assert "`creator-guide.md`" in SKILL
