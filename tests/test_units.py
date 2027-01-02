@@ -1012,3 +1012,17 @@ def test_nothing_is_posted_without_the_code_of_that_exact_version(monkeypatch, t
     assert sent == [("yt", "short.mp4"), ("ig", "short.mp4")]
     v = json.loads(approval.STATE.read_text())["videos"]
     assert len(v) == 1 and v[0]["youtube_id"] == "ID" and v[0]["instagram_url"] == "L"
+
+
+def test_json_with_a_missing_opening_quote_is_repaired():
+    from autodoc.llm import parse_json
+    bad = '{\n  "options": [\n    Why does it growl when hungry?",\n    "What is that noise?"\n  ],\n  "pick": "current"\n}'
+    assert parse_json(bad) == {"options": ["Why does it growl when hungry?", "What is that noise?"], "pick": "current"}
+    assert parse_json(bad.replace('hungry?"', "hungry?"))["options"][0] == "Why does it growl when hungry?"
+
+
+def test_3d_captions_stay_off_the_app_buttons(tmp_path):
+    from autodoc import captions
+    captions.write_ass([(0, 1, "dangerous heartbeats")], tmp_path / "a.ass", (1080, 1920), True, "3d")
+    style = next(x for x in (tmp_path / "a.ass").read_text().splitlines() if x.startswith("Style:")).split(",")
+    assert 1080 - int(style[20]) <= 895 and int(style[21]) >= 480

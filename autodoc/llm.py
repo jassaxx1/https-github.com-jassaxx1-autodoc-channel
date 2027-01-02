@@ -148,4 +148,7 @@ def parse_json(text: str) -> dict:
         m = re.search(r"\{.*\}", text, re.S)
         if not m:
             raise
-        return json.loads(m.group(0))
+        try:
+            return json.loads(m.group(0))
+        except json.JSONDecodeError:   # the light Gemini model forgets the opening quote of a list's first text
+            return json.loads(re.sub(r'(\[\s*\n\s*)(?=[A-Za-z][^"\n]*"?,?\s*\n)(?!(?:true|false|null)\b)([^"\n]*?)"?(,?)(?=\s*\n)', r'\1"\2"\3', m.group(0)))

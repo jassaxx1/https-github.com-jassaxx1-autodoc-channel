@@ -15,3 +15,9 @@ asked. Ask only when authorisation or essential information is missing.
 - Nothing is scheduled, uploaded or posted without the owner's yes to that exact version (owner, 30 Dec 2026). The bot only
   makes videos. Watch the real file, give PASS or FIX for the nine check lines, fix, show it, then run "Post an approved video"
   with the approval code (`python -m autodoc.approval <folder>`).
+
+## Credits
+Free first, then the cheapest paid model, then premium (`plugins/credit-saver`). Tell the owner the price before any paid call.
+
+## abofles overrides
+- Matrix = economy

@@ -3,10 +3,10 @@ name: Produce videos
 on:
   schedule:
     # Nothing is posted here: every video waits for the owner's yes (config.yaml, approval).
-    # 10:23 UTC, so there is time to check it before the morning slot: the next episode of the 30-day series (a Short).
+    # Posts go out at 6-7 PM Halifax time, so both runs are done by early afternoon. 10:23 UTC: the next episode of the 30-day series (a Short).
     - cron: "23 10 * * *"
-    # 20:47 UTC: a "viral pick" Short from topics.txt, plus a long video on config.schedule.long_days.
-    - cron: "47 20 * * *"
+    # 14:47 UTC: a "viral pick" Short from topics.txt, plus a long video on config.schedule.long_days.
+    - cron: "47 14 * * *"
   issues:
     # One-click from the phone: New issue → "🎬 Make a video" (only the repo owner's issues run).
     types: [opened]
@@ -143,7 +143,7 @@ jobs:
           TOPIC: ${{ steps.form.outputs.topic || inputs.topic }}
           SCRIPT_DIR: ${{ steps.form.outputs.script || inputs.script }}
           DAY: ${{ inputs.day }}
-          EVENING: ${{ github.event.schedule == '47 20 * * *' && 'yes' || 'no' }}
+          EVENING: ${{ github.event.schedule == '47 14 * * *' && 'yes' || 'no' }}
           STYLE: ${{ steps.form.outputs.style || inputs.style || 'default' }}
           # scheduled runs have no inputs: inputs.upload is null, and null == false is TRUE in GitHub
           # expressions, so only a manual run with the box unticked may skip the upload

@@ -509,7 +509,7 @@ def _weekly_review(cfg: dict, state: dict) -> None:
 
 
 def _schedule_day(now: dt.datetime | None = None) -> str:
-    """The weekday ('wed') an automatic run belongs to. The evening run is due at 20:47 UTC but GitHub sometimes
+    """The weekday ('wed') an automatic run belongs to. The evening run is due at 14:47 UTC but GitHub sometimes
     starts it after midnight, so the first hours of a UTC day still count as the evening before."""
     now = now or dt.datetime.now(dt.timezone.utc)
     return (now - dt.timedelta(hours=8)).strftime("%a").lower()
